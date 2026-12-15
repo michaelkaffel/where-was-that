@@ -1,0 +1,426 @@
+# Where Was That v2: design
+
+Exported 2026-12-14 from the Claude Doc "Where Was That: redesign exploration" (https://claude.ai/artifact/5MooTguCpP3Mnxm2tmh9q1), where the decisions were worked out. **From here on, this file is the source of truth:** change it through PRs, alongside the code it describes. The Claude Doc is the historical record of how the decisions were reached and is no longer updated.
+
+The sections on cost, backend language and architecture options record the comparison that led to the chosen stack; the **Decisions** table near the end is the authoritative summary.
+
+## Goals and constraints
+
+The redesign turns a first-course capstone into a demo of how Michael builds a complex web app now: social features, a real data model, and production-grade backend and DevOps. It has to run comfortably for a few hundred users before a paid tier exists, so cost at low traffic matters more than cost at scale. The stack is chosen to make the best product, not to show off a particular language.
+
+- **Keep:** places (campsite, hike, overlook) with photos, notes, map pins and favorites; local and Google login.
+- **Add:** friends (request, accept, remove), sharing chosen places with chosen friends, custom categories, adding places offline with sync, and a redesigned personal dashboard.
+- **Revisit:** backend language (JavaScript or Python), database (MongoDB or something relational), and styling (Bootstrap is out).
+- **Scale target:** about 200 users on near-free infrastructure, with a clear path to a paid tier later.
+- **Constraint:** solo developer, one PR per change, CI-gated, so the stack should keep operations simple.
+
+## Does a JavaScript stack cost less to run?
+
+Mostly no. At 200 users, the language barely moves the bill. What sets the cost is the hosting model (scale-to-zero or always-on) and the managed database. A Node or a Python backend on the same platform will both sit at or near $0.
+
+Node does have some real advantages, but they are small at this scale:
+
+| Factor | Node / TypeScript | Python (FastAPI) | Matters at 200 users? |
+| --- | --- | --- | --- |
+| Memory per instance | Lower, about 50 to 100 MB idle | Higher, about 80 to 150 MB with SQLAlchemy and Pydantic loaded | No. The smallest Cloud Run instance covers both |
+| Cold start | Faster with a small dependency tree | Slower with heavy imports; tunable | A little. Both are under about 2 s on Cloud Run |
+| Concurrency in one process | Event loop, async by default | Async with FastAPI and uvicorn, comparable for I/O-bound work | No. This app waits on the DB and storage, not the CPU |
+| Edge runtimes (Cloudflare Workers) | First-class | Python Workers exist but are limited | Only if the API itself moves to Workers |
+| Image processing | Sharp (libvips) | pyvips (same libvips) or Pillow | No. Same engine underneath |
+
+The one place JavaScript is clearly cheaper is edge hosting. Running the API on Cloudflare Workers is cheaper and has no cold starts, but only for JS or TS. The current Cloudflare plan already keeps the API off Workers because of Sharp, so that edge does not apply here.
+
+Figures above are approximate, from general experience rather than a benchmark of this app.
+
+## Backend language: TypeScript or Python
+
+Both are good choices. Since cost doesn't decide it, the deciding question is what the portfolio should show. A Python backend with a TypeScript React frontend shows range. An all-TypeScript stack shows depth and shared types.
+
+|  | TypeScript (Node, e.g. Fastify or Hono, with Drizzle or Prisma) | Python (FastAPI, SQLAlchemy 2, Alembic, Pydantic) |
+| --- | --- | --- |
+| Portfolio signal | One language, end-to-end types | A second backend language, the most common pairing in backend and data roles |
+| Shared types with React | Direct: shared zod schemas | Generated: FastAPI's OpenAPI spec feeds a typed TS client (openapi-typescript) |
+| API docs | Added by hand or with a plugin | Interactive /docs for free, which is a strong demo |
+| Migrations | Drizzle Kit or Prisma Migrate | Alembic, mature and explicit |
+| Testing | Vitest plus supertest | pytest plus httpx, with a throwaway Postgres in CI |
+| Reuse from today | High: auth logic, Sharp pipeline, Express habits | Low: rewrite, but the app is small |
+| Fits the new course | No | Yes, directly |
+
+Either way, the rewrite should drop Cloud Functions for Cloud Run (a container). That removes the `restoreRawBody` and pre-parsed-body workarounds, which only exist because of Cloud Functions.
+
+## Database: relational over MongoDB
+
+Move to a relational database: D1 under the chosen option 3, or Postgres under option 1. MongoDB is robust and would handle 200 users easily, so robustness isn't the issue. The issue is fit: friends and sharing are relationships between users and places, and "what can I see" becomes a join on every request. A relational database enforces those rules itself.
+
+What the new features need from the database:
+
+- **Integrity:** foreign keys and unique constraints stop duplicate friendships and shares that point to deleted places. Today the cascade deletes are hand-written Mongoose hooks.
+- **Visibility queries:** "my places plus places shared with me" is one indexed query. On D1 the API applies that rule in every query, since D1 has no row-level security.
+- **Dashboard aggregates:** counts by type, recent activity from friends, and places by month are plain `GROUP BY` queries.
+- **Geospatial:** on D1, "places near me" is a lat/lng box query refined in code, which is fine at this scale. PostGIS (option 1) would do it properly if geo search becomes central.
+- **Search:** a `tsvector` column replaces the Mongo text index under Postgres; on D1, SQLite's FTS5 does the same job.
+- **Notes:** become a normal child table, so they can later show the author when friends can comment on shared places.
+
+Draft schema:
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| users | id, email (unique), username (unique), display\_name, is\_admin, plan (free, paid), is\_demo, demo\_expires\_at (nullable), created\_at; managed by Better Auth, whose session, account and verification tables hold sessions, passwords and Google links | Fresh start: no existing users or data are migrated |
+| categories | id, owner\_id → users, name, is\_default, sort\_order, created\_at | UNIQUE(owner\_id, lower(name)); Campsites, Hikes and Overlooks created at signup with is\_default set. All are renamable; defaults can't be deleted |
+| places | id, owner\_id → users, category\_id → categories, title, description, lat, lng, address\_text, visited\_on, image\_key, is\_sample, copied\_from\_place\_id → places (nullable), created\_at | Index on (lat, lng) for nearby box queries; index on (owner\_id, category\_id). copied\_from\_place\_id marks a saved copy of a friend's place and is set to null if the original is deleted |
+| place\_favorites | user\_id, place\_id, PK(user\_id, place\_id) | Per user, so a friend can favorite a place shared with them |
+| notes | id, place\_id → places, author\_id → users, body, created\_at | ON DELETE CASCADE from places; only the owner writes notes in v1 |
+| friendships | user\_low\_id, user\_high\_id, requested\_by, status (pending, accepted, blocked), created\_at, accepted\_at | CHECK user\_low\_id < user\_high\_id makes each pair unique regardless of direction |
+| place\_shares | place\_id, shared\_with\_user\_id, include\_notes, shared\_at | PK(place\_id, shared\_with\_user\_id); view only in v1, so no permission column yet; rows deleted when the friendship ends |
+| activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC) |
+| notifications | id, user\_id → users, type (friend\_request, friend\_accepted, place\_shared), actor\_id → users, place\_id → places (nullable), read\_at (nullable), created\_at | In-app only; index on (user\_id, read\_at, created\_at DESC) for the unread badge |
+| invites | token\_hash, inviter\_id → users, created\_at, expires\_at, used\_by → users (nullable), used\_at | Personal invite links; only the token's hash is stored; signing up through one sends a friend request from the inviter |
+
+On D1 (option 3), the schema keeps its tables with three changes. Location becomes `lat` and `lng` columns with an index, in place of a PostGIS point. Enum columns become text with CHECK constraints. Multi-step writes such as unfriending use D1's atomic `batch()`.
+
+Sharing decisions:
+
+- Share only with individual friends. (may add groups to V2)
+- Unfriending should revoke existing shares. Yes
+
+## Custom categories
+
+Users can add their own categories beyond campsites, hikes and overlooks, rename any of them after creation, and each category keeps its own page.
+
+- Every user starts with Campsites, Hikes and Overlooks as ordinary category rows, so the defaults can be renamed like any other, but never deleted. A custom category can be deleted only when it has no places. Otherwise the API answers 409 Conflict, and the UI asks the user to move or delete its places first.
+- One category page at `/categories/:id` replaces the three separate pages. Using the id in the URL means a rename never breaks a link. This also closes the backlog item to unify the category pages.
+- The place form's category picker lists the user's own categories, with an inline "New category" option.
+- Places shared by a friend don't belong to any of your categories, so they show in a separate "Shared with me" view.
+
+## Dashboard
+
+The dashboard needs a fuller design pass later. In v1 it holds four panes:
+
+- **Recently added places:** a scrollable column, newest first.
+- **Quick links:** one per category page, custom categories included.
+- **Friends:** the friend list and pending requests.
+- **Activity:** a feed filtered by All, Mine or Friends, read from `activity_events`. A friend's activity shows only for places they have shared with you.
+
+## Offline capture and sync
+
+Users can add a place with no signal. It's saved on the device, with photo and GPS, and syncs when the device is back online. In v1, offline mode creates new places and adds notes. Both only add data, while edits and deletes need a connection, so there are no sync conflicts to resolve.
+
+How it works:
+
+1. **Installable app (PWA):** a service worker caches the app itself, so it opens with no signal. Users are prompted to add it to their home screen.
+2. **Capture:** GPS works without data, so the pin is accurate offline. The photo is compressed in the browser when it's taken, along with its thumbnail, so it's stored small.
+3. **Local outbox:** new places, photos and notes go into IndexedDB (through Dexie), marked as pending. A note on a place saved offline syncs after its place. The UI shows them as "Waiting to sync".
+4. **Device-made ids:** each place gets its id (UUIDv7) on the device. If a sync is retried, the server sees the same id and ignores the duplicate.
+5. **Sync:** when the app opens or the device comes back online, each pending place uploads its photo to R2 with a presigned URL, then posts the place. It's marked synced only after both succeed.
+6. **Filled in after sync:** the street address (reverse geocoding needs network) and any activity event.
+
+Platform constraints:
+
+- iOS Safari has no Background Sync API, so sync runs when the app is open, not in the background.
+- iOS can clear stored data for sites that aren't on the home screen and haven't been used for about 7 days. Prompting the home-screen install and calling `navigator.storage.persist()` protects pending places.
+- Offline maps: users download a map area before a trip. OpenStreetMap's public tile servers don't allow bulk downloading for offline use, so the map moves from Leaflet with image tiles to MapLibre with vector tiles, served from a self-hosted Protomaps (PMTiles) file on R2. A park-sized area is a few MB, and the map can be styled in the brand colors.
+- The API is designed for this from the start: `POST /places` accepts a device-made id, and records both the device's capture time and the server's receive time.
+
+## Authentication
+
+Auth uses Better Auth on the Hono API, with sessions stored in D1 and held in an httpOnly cookie. Nothing auth-related lives in localStorage, so a script injected into the page can't steal a session.
+
+- **Same origin:** one Worker serves the React app and the API at `where-was-that.com/api/*`. There's no CORS to configure, and the cookie can use the `__Host-` prefix with `Secure; HttpOnly; SameSite=Lax; Path=/`. Requests that change data also check the `Origin` header.
+- **Sessions:** a row per session in D1, lasting 30 days and renewed while in use. Sessions can be revoked: logout, "sign out other devices", and automatically after a password change.
+- **Passwords:** PBKDF2-SHA256 through Web Crypto at 600,000 iterations, with the settings stored beside each hash so they can be raised later. It plugs into Better Auth's custom hash option, because the default (scrypt) is too CPU-heavy for Workers. Needs the $5 Workers plan.
+- **Google login:** OAuth with PKCE and a state check. A Google sign-in links to an existing account only when Google reports the email as verified.
+- **Email (Resend):** verification at signup, and forgot-password with single-use reset tokens, stored hashed and expiring after 30 minutes. The response is identical whether or not the email has an account. Friend lookup by email matches verified addresses only.
+- **Rate limits:** on login, signup and password reset, using Workers' rate-limiting binding.
+- **Offline:** the IndexedDB outbox survives logout and an expired session, and syncs after the next login.
+
+Better Auth owns the user, session, account and verification tables. The app's tables reference its user id.
+
+## Demo mode
+
+A "Try the demo" button gives each visitor a private, temporary account, pre-filled with sample data and with every feature unlocked. Each click starts a fresh copy, deleted after 24 hours unless the visitor turns it into a real account.
+
+- **One sandbox per visitor, not a shared login.** A shared demo account would show one visitor's edits to the next, invite vandalism, and break when two people use it at once.
+- **Seeded content:** about 15 places across the default categories plus one custom category, with photos and notes. The sample photos are shared files in R2, so each new demo copies rows, not images.
+- **Demo friends:** three seeded "bot" accounts are already friends and have shared places with the demo user. A pending friend request and unread notifications show the social features on first load.
+- **Walled off from real users:** a demo account can't find, friend or share with real accounts, and real users can't find it. Changing email, password or Google linking is disabled.
+- **Everything else works**, including the paid-tier features, uploads and offline mode.
+- **Cleanup:** a Workers Cron Trigger deletes expired demo users hourly, with their data cascading. The same job deletes the R2 photos those accounts uploaded. Sample photos live under a `seed/` prefix and are never deleted.
+- **Abuse protection:** demo creation is rate-limited per IP address and protected by Cloudflare Turnstile (a free, invisible CAPTCHA).
+
+**Keeping a demo.** A "Create an account to keep this" banner turns the demo into a real account in place:
+
+1. The visitor adds an email and password, or links Google. The usual verification email follows.
+2. What they added themselves stays: their places, notes, photos and categories.
+3. Sample data goes: the seeded places (marked `is_sample`), the demo friends and their shares, and the seeded notifications. The new account starts with no friends, ready for real ones.
+4. `is_demo` and `demo_expires_at` are cleared, and the plan becomes free. If they added more than the free limits, the lapse rules apply: nothing is deleted, but they can't add more until they upgrade or go under the limits.
+
+## Friends and sharing
+
+Friendship is mutual and needs consent: one person asks, the other accepts. Nothing is visible to a friend until the owner shares a specific place with them. A place without a share row stays private, whatever the friendship status.
+
+Friendship lifecycle (4 states):
+
+- **None** → send a request → **Pending**
+- **Pending** → accept → **Friends**; decline or cancel → **None**
+- **Friends** → unfriend → **None** (every share between the two is deleted)
+- **Any state** → block → **Blocked** (friendship and shares deleted; no new requests from the blocked person)
+
+Only the Friends state lets places be shared. Leaving it by unfriending or blocking deletes every share between the two people.
+
+**Finding a friend**
+
+- By exact username or email only. There is no public directory or search, so nobody can browse users or check whether an email has an account.
+- By invite link: each user has a personal link to text to someone. A new user who signs up through it gets a friend request from the sender automatically.
+
+**Request and friendship rules**
+
+- The recipient can accept or decline. Declining is silent: the sender's request simply never turns into a friendship.
+- The sender can cancel a pending request.
+- Either friend can unfriend at any time. Unfriending deletes the shares in both directions, in the same `batch()`.
+- Blocking removes the friendship and its shares, and stops the blocked person from sending new requests. They aren't told.
+- Friend requests are rate-limited per user per day.
+
+**Sharing a place**
+
+- From a place's page, Share opens a list of friends to tick. Only accepted friends appear.
+- The owner sees who a place is shared with, and can remove anyone from it.
+- The friend gets an in-app notification (no email), and an activity event is recorded. Sharing a whole category in one step comes in v2.
+
+**What a friend sees**
+
+| Shared | Not shared |
+| --- | --- |
+| Title, description, photo, pin, date visited, the owner's category name | The owner's other places, favorites and friend list |
+| The owner's notes, if the owner ticks "include notes" when sharing | Anything once the share or the friendship ends |
+
+A friend can save a copy of a shared place into one of their own categories. The copy is theirs: its photo is copied to a new R2 object, and it stays when the share or the friendship ends. A share always shows the exact pin; there is no approximate-location option.
+
+**Where friends' places appear**
+
+- **Shared with me:** a list and map of every place shared with you, filterable by friend.
+- **Friend's page:** only the places that friend has shared with you.
+- **Main map:** a "Friends" layer toggle, with friends' pins in a different marker style.
+- **Dashboard activity:** for example, "Sam shared Blue Lake campsite with you".
+- **Offline:** places shared with you are cached for viewing without signal.
+
+**API endpoints**
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /friends/requests` | Send a request by username or email |
+| `GET /friends/requests` | Incoming and outgoing pending requests |
+| `POST /friends/requests/:id/accept`, `/decline`, `DELETE /friends/requests/:id` | Accept, decline, cancel |
+| `GET /friends`, `DELETE /friends/:userId` | List friends, unfriend |
+| `POST /blocks/:userId` | Block |
+| `PUT /places/:id/shares` | Set the friends a place is shared with |
+| `GET /shared` | Places shared with me |
+| `POST /shared/:placeId/copy` | Save a copy of a shared place into one of my categories |
+| `GET /friends/:userId/places` | One friend's places shared with me |
+| `GET /notifications`, `POST /notifications/read` | In-app notifications, mark as read |
+| `POST /invites/accept/:token` | Use an invite link |
+
+## Image optimization
+
+Images don't cost anything in the database: D1 stores only each photo's R2 key, a short string. What image optimization saves is R2 storage, upload time on weak signal, and page load time. At 200 users, a well-compressed library should stay inside R2's 10 GB free tier.
+
+**Plan**
+
+- **Compress in the browser at capture.** Make two versions: a 1600 px display image (about 200 to 400 KB) and a 400 px thumbnail (about 20 to 40 KB) for cards, lists and map popups.
+- **Format:** WebP where the browser can encode it, with JPEG as the fallback. Safari has historically ignored a WebP request when encoding from a canvas and returned PNG, which is much larger, so check the output type and fall back to JPEG. AVIF is smaller still, but encoding it in the browser is slow on phones, so leave it for later.
+- **Strip metadata.** Redrawing through a canvas drops EXIF, including the camera's embedded GPS and device details. The place's own pin is stored separately, and only the owner decides who sees it.
+- **Fix orientation first.** Use `createImageBitmap(file, { imageOrientation: 'from-image' })`, so phone photos aren't sideways after EXIF is dropped.
+- **Serve from R2 through a custom domain** with Cloudflare's cache and a long, immutable cache header. Each photo's key never changes, so cached copies are always right, and most views never touch R2.
+- **Load efficiently:** `loading="lazy"` on images below the fold, thumbnails in every list, and the full image only on the place page.
+- **Clean up:** deleting a place deletes both of its R2 objects, as the current GCS hook does.
+
+**Rough storage estimate** (assumes 200 users with 100 photos each)
+
+| Item | Size |
+| --- | --- |
+| One display image plus thumbnail | About 330 KB |
+| 20,000 photos | About 6.6 GB, inside the 10 GB free tier |
+| Beyond the free tier | About $0.015 per GB a month, no egress fees |
+
+The alternative to making sizes in the browser is Cloudflare's image transformations, which resize on request. That would mean storing only one original, but it is metered past a monthly free allowance. Making the two sizes at capture costs nothing and also works offline. Prices and allowances are approximate; check them before deciding.
+
+## Brand kit
+
+This is a starting proposal to react to, not a finished identity. The direction is a field-guide feel: earthy, calm and readable outdoors in bright sun. Every color becomes a CSS custom property, so the palette can change in one place.
+
+**Palette (from the logo, plus Bark)**
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| `--color-pine` | #16323E | Primary: buttons, links, headers |
+| `--color-river` | #49838C | Secondary: map water, info states, focus rings. Check contrast before using it for small text |
+| `--color-sunset` | #EB8942 | Accent: favorites, highlights, the map pin. Icons and large text only, since it's too light for body text |
+| `--color-peach` | #F6B37F | Soft highlight: selected rows, badges, hover backgrounds |
+| `--color-olive` | #868B58 | Success, "synced" state |
+| `--color-cream` | #FBF5EA | Page background |
+| `--color-ink` | #0A1621 | Logo outline, dark surfaces such as the header and footer |
+| `--color-bark` | #1F2421 | Body text |
+| `--color-gray` | #868B88 | Borders, dividers, disabled states. Too light for body text on cream |
+
+Check every text and background pair for WCAG AA contrast (4.5:1 for body text) before locking the palette. Custom categories also need a set of about 8 marker colors that stay distinct from each other and readable on the map.
+
+**Light and dark mode.** Colors work in two layers. Palette tokens (`--pine`, `--sunset`) are used only to define semantic tokens (`--color-bg`, `--color-text`, `--color-accent`), and components use only the semantic ones. Dark mode is then a second mapping of the same semantic tokens, chosen by the device setting. Both modes ship in v1: a dim screen matters at a campsite at night.
+
+**Fonts (draft, all free Google Fonts)**
+
+| Role | Font | Why |
+| --- | --- | --- |
+| Headings | Fraunces | A warm serif with a field-guide, printed-map feel |
+| Body and UI | Inter | Very readable at small sizes and on phones |
+| Coordinates and data | JetBrains Mono | Fixed-width digits, so coordinates line up |
+
+Self-host the fonts with the app, so they work offline and load without a third-party request.
+
+**Logo set to design**
+
+| Logo | Form | Used in |
+| --- | --- | --- |
+| Primary | Mark plus "Where Was That" wordmark, side by side | Site header, landing page, social cards |
+| Secondary | Mark above a stacked wordmark | Splash screen, about page, square spaces |
+| Tertiary | The mark alone, for example a map pin holding a small landscape | Favicon, home-screen icon (192 and 512 px, with a maskable version), notifications |
+
+The mark needs to read at 16 px for the favicon, which favors one simple shape over detail.
+
+The current logo is a detailed PNG badge. The logo work starts with an SVG master of it, then the simplified mark for small sizes, then a one-page usage guide in the repo: full-color, one-color and reversed versions, minimum sizes, and clear space.
+
+## Styling: CSS Modules
+
+Chosen: CSS Modules. They fit this redesign well. The brand kit already lives in CSS custom properties, and modern CSS now covers most of what Tailwind used to add. The cost is more files and naming, and nothing stops one-off values unless tokens are used consistently.
+
+|  | CSS Modules | Tailwind |
+| --- | --- | --- |
+| How it works | One `.module.css` file per component; class names are scoped automatically | Utility classes in the JSX |
+| Design tokens | CSS custom properties in one `tokens.css` | The Tailwind theme config, also exported as custom properties |
+| Markup | Clean JSX, styling in its own file | Long class lists in the JSX |
+| Consistency | Depends on always using tokens; add a lint rule (Stylelint) to enforce it | Built in: you pick from a fixed scale |
+| Modern CSS | Native nesting, container queries, `:has()`, cascade layers | Supported, through utilities and variants |
+| Unused CSS | Harder to spot when components change | Removed automatically at build |
+| TypeScript | A plugin adds typed class names and catches typos | Not needed |
+| Speed of building UI | Slower to start, easier to read later | Fast once fluent |
+
+How the frontend is set up:
+
+- **Build with Vite, not Create React App.** CRA is deprecated, and Vite supports CSS Modules out of the box. This applies whichever styling approach is chosen.
+- **Use unstyled accessible components** for dialogs, menus, popovers and tabs (for example Radix Primitives), styled with CSS Modules. That gives keyboard and screen-reader support without fighting a theme.
+- **Global layers:** `tokens.css` (brand colors, type scale, spacing), `base.css` (reset and typography), then one module per component.
+
+## Hosting and cost at about 200 users
+
+Option 3 should cost about $5 a month at 200 users, almost all of it the Workers paid plan. Nothing in the stack suspends when idle, so there are no cold starts to pay to remove.
+
+| Layer | Service | Approx. monthly cost at 200 users | Notes |
+| --- | --- | --- | --- |
+| API | Cloudflare Workers, paid plan | $5 | Likely needed once login ships, because password hashing exceeds the free plan's 10 ms CPU limit per request. Includes about 10 million requests a month |
+| Database | D1 | $0, included in the Workers plan | About 5 GB storage included |
+| Images | R2 | $0 (10 GB free, no egress fees) | Photos and thumbnails, compressed in the browser |
+| Frontend | Cloudflare Pages | $0 | Served by the API's Worker as static assets, on the same origin; also serves the installable offline app |
+| Email | Resend | $0 on the free tier | Transactional email, already in use |
+
+Prices are approximate, from memory; check current free-tier limits before choosing. The first costs past these come with growth: D1 storage beyond the included amount, and R2 past 10 GB of photos.
+
+## Architecture options
+
+Chosen: option 3 (TypeScript on Cloudflare Workers with D1), as the best product: no cold starts, about $0 to $5 a month, one vendor, and shared types from database to UI. Option 1 (Python on Cloud Run with Neon) stays the fallback if geo search becomes central. Choosing D1 means choosing Workers, because D1 is only practical to reach from Workers.
+
+|  | 1: Python, Cloud Run, Neon | 2: TypeScript, Workers, Neon via Hyperdrive | 3: TypeScript, Workers, D1 | 3-Py: FastAPI on Python Workers, D1 |
+| --- | --- | --- | --- | --- |
+| Languages | Python API, TS frontend | TS everywhere | TS everywhere, shared types | Python API, TS frontend |
+| Database | Postgres with PostGIS | Postgres with PostGIS | SQLite (D1), no PostGIS; nearby search by lat/lng box | SQLite (D1), no PostGIS |
+| Data tooling | SQLAlchemy, Alembic | Drizzle | Drizzle, D1 migrations | Hand-written SQL, wrangler migrations; no SQLAlchemy |
+| Cold starts at $0 | API and database | Database only | None | Small |
+| Image compression | Server side (pyvips or Pillow) | In the browser, then straight to R2 | In the browser, then straight to R2 | In the browser, then straight to R2 |
+| Monthly cost at 200 users | About $0 | About $0 to $5 | About $0 to $5 | About $0 to $5 |
+| Vendors | Google Cloud, Neon, Cloudflare | Cloudflare, Neon | Cloudflare only | Cloudflare only |
+| Maturity | High | High | High | GA since Sep 2026; package support still early |
+| Portfolio story | Python and Postgres backends | Edge TypeScript with real Postgres | Fast, edge-native, full-stack TypeScript | Python at the edge |
+
+D1 has no open-ended transactions, but its atomic `batch()` covers "unfriend and revoke shares". Login on Workers needs the $5 paid plan, because password hashing exceeds the free plan's CPU limit per request. Python Workers sources: [GA announcement](https://blog.cloudflare.com/python-workers-ga/), [InfoQ](https://infoq.com/news/2026/09/cloudflare-python-workers-ga), [packages docs](https://developers.cloudflare.com/workers/languages/python/packages/index.md). Other limits are approximate, from memory.
+
+## Python on Cloudflare Workers: feasibility
+
+A FastAPI backend on Workers is feasible. The runtime is generally available, FastAPI is officially supported, and cold starts are about 1 second. The weak spot is the data layer. D1 is reached through raw SQL or a community SQLAlchemy dialect, and migrations run through Cloudflare's `wrangler` tool rather than Alembic.
+
+| Area | Status for this app | Source |
+| --- | --- | --- |
+| Language support | Generally available since 21 Sep 2026. FastAPI, Django and Flask supported | [GA post](https://blog.cloudflare.com/python-workers-ga/) |
+| Running FastAPI | Built-in ASGI adapter (`asgi.entrypoint(app)`), no uvicorn | [GA post](https://blog.cloudflare.com/python-workers-ga/), [FastAPI docs](https://developers.cloudflare.com/workers/languages/python/packages/fastapi/index.md) |
+| Cold start | About 1.0 s importing fastapi, httpx and pydantic, using memory snapshots. Cloudflare's benchmark puts Cloud Run at about 3.1 s | [Python Workers redux](https://blog.cloudflare.com/python-workers-advancements) |
+| Packages | Pure Python and Pyodide or PyEmscripten builds only. Ordinary compiled wheels don't work. Cloudflare calls package support "early stages" | [packages docs](https://developers.cloudflare.com/workers/languages/python/packages/index.md) |
+| Pydantic, httpx | Work | [Python Workers redux](https://blog.cloudflare.com/python-workers-advancements) |
+| Pillow | Available; which features work isn't stated | [Python Workers redux](https://blog.cloudflare.com/python-workers-advancements) |
+| D1 queries | Through the binding: `env.DB.prepare(sql).bind(...).all()` | [Query D1 from Python Workers](https://developers.cloudflare.com/d1/examples/query-d1-from-python-workers/) |
+| ORM | Community `sqlalchemy-cloudflare-d1` dialect, sync engine only (the async engine needs greenlet, which can't run there) | [PyPI](https://pypi.org/project/sqlalchemy-cloudflare-d1/) |
+| Migrations | `wrangler d1 migrations` with plain SQL files. Alembic with the community dialect is unverified | Not documented |
+| Postgres instead of D1 | Hyperdrive is supported from Python. Only a MySQL example is published; asyncpg should work through the socket bridge | [GA post](https://blog.cloudflare.com/python-workers-ga/) |
+| Password hashing | Not documented. The free plan's 10 ms CPU limit rules out bcrypt and argon2. Calling the platform's PBKDF2 through the JavaScript bridge is the likely path, on the $5 paid plan (same as TypeScript) | Inference |
+| Testing | No documented pytest approach. `pywrangler dev` runs the app locally | Not documented |
+
+Compared with option 3 in TypeScript, the infrastructure and cost are identical. The difference is tooling. Drizzle supports D1 directly and shares types with the React frontend. The Python version relies on a community dialect and has little published guidance. If TypeScript throughout is the lean, option 3 is the safer path. Python on Workers works for a demo, as an early adopter.
+
+Leaving Google Cloud doesn't require Workers. A FastAPI container on Fly.io, Railway or Render with Neon keeps option 1's tooling (SQLAlchemy, Alembic, PostGIS) without Google Cloud. Cloudflare Containers is another candidate, but its current status is unverified here.
+
+## Recommendation and next steps
+
+Chosen stack (option 3): TypeScript throughout. A Hono API on Cloudflare Workers, D1 through Drizzle, a React and TypeScript frontend built with Vite and styled with CSS Modules, served by the same Worker as the API on one origin, and images compressed in the browser, then stored on R2. It runs entirely on Cloudflare, has no cold starts, costs about $0 to $5 a month, and shares types from database to UI. The fallback is option 1 (Python on Cloud Run with Neon), if PostGIS or Python becomes the priority.
+
+The earlier Cloudflare migration plan for v1 (moving its images to R2 and its frontend to Pages) is dropped: v1 stays as it is until v2 launches, then is retired.
+
+Suggested order, each as its own PR:
+
+1. Set up the new monorepo (pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`), as a sibling folder of v1, and rename the v1 repo to where-was-that-v1 (archived only at launch, since archiving makes it read-only and would block v1 fixes).
+2. Write the new API contract and schema as shared zod schemas: categories, friends, sharing, activity, notifications, invites, device-made ids for offline sync, and the plan limits module (free and paid).
+3. Scaffold the backend: a Hono app on Workers, Drizzle with D1 migrations, staging and production environments, Vitest, Playwright, error tracking, CI with a preview deploy per PR, and a pinned `wrangler` version. From here, v2 deploys continuously to beta.where-was-that.com.
+4. Add auth with Better Auth: sessions, Google login, email verification, password reset and rate limits.
+5. Port the existing features (places, notes, images) onto the new schema, with custom categories in place of the fixed three, plan limits enforced in the API, address search on the place form, and browser-side image compression with a presigned upload to R2.
+6. Add friends, invites and notifications, then view-only sharing and saved copies.
+7. Build the dashboard, the activity feed, and the admin panel (including the plan field).
+8. Add demo mode: seed data and demo friends, per-visitor demo accounts, the hourly cleanup job (rows and uploaded photos), Turnstile on demo creation, and converting a demo into a real account.
+9. Redesign the frontend: brand tokens for light and dark mode, CSS Modules, the dashboard wireframe, and upgrade prompts at the plan limits.
+10. Add offline mode: installable app, IndexedDB outbox for places and notes, sync (including the plan-limit hold), and downloadable map areas.
+11. Launch: point where-was-that.com at v2, then retire Firebase, the Cloud Function, Atlas, GCS and the api-proxy Worker, archive the where-was-that-v1 repo, and consolidate the Google Cloud projects.
+12. When charging starts: Stripe Checkout, the Customer Portal, webhooks that set the plan, and pricing, terms, refunds and sales tax.
+
+Decisions:
+
+| Question | Decision |
+| --- | --- |
+| Priority | Best product over showcasing a language |
+| Architecture | Option 3: TypeScript throughout. One Worker serves the React app and the Hono API on one origin (`where-was-that.com/api`); D1 via Drizzle; images on R2 |
+| Auth | Better Auth: sessions in D1 behind an httpOnly `__Host-` cookie (no localStorage), PBKDF2 hashing through Web Crypto, Google login with PKCE |
+| Email flows | In v1: email verification and password reset through Resend; friend lookup by email matches verified addresses only |
+| Paid tier | Free: up to 50 places and 3 custom categories. Paid: unlimited. Limits are checked in the API with a count query, so no counter columns are needed. Saved copies of friends' places count toward the 50; places shared with you don't. If a paid plan lapses, nothing is deleted or hidden; only adding past the limits is blocked. Offline places that would sync past the limit wait in the outbox with an upgrade prompt, and the app warns before saving offline once the limit is reached |
+| Payments | v1 builds the seams only: plan limits defined once in `packages/shared`, the `plan` column, upgrade prompts ("coming soon"), an empty billing area in the API, and a plan field in the admin panel. Stripe Checkout, the Customer Portal (which handles cancellation), webhooks and Better Auth's Stripe plugin come when charging starts, along with pricing, terms, refunds and sales tax |
+| Demo mode | A private, temporary account per visitor, pre-filled with sample places, photos, notes and demo friends, with every feature unlocked. Walled off from real users. Deleted after 24 hours, unless the visitor creates an account to keep it: their own additions stay, the sample data and demo friends go, and the plan becomes free |
+| Styling | CSS Modules, with brand tokens as CSS custom properties |
+| Heading font | Chosen during the frontend and dashboard design |
+| Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared); the v1 repo renamed where-was-that-v1 now and archived at launch |
+| Environments | Staging and production, each with its own D1 database; a preview deploy for every PR |
+| Testing | Vitest for unit and API tests (API tests run against a local D1), plus Playwright end-to-end tests carried over from `feature/playwright-setup`; all run in CI on every PR |
+| Monitoring | Yes, in v1: Workers Logs for request logs, plus an error tracker for the API and the browser (for example Sentry's free tier) |
+| Admin panel | In v1: list and search users, change roles and plans, delete users (Better Auth's admin plugin covers much of this) |
+| Address search | In v1: autocomplete on the place form through a hosted geocoder called from the API, so its key stays server-side; provider chosen at build time (for example Geoapify, LocationIQ or Stadia Maps, after checking free-tier terms). The same provider handles "Find my location" lookups |
+| Cutover | v1 stays live until v2 reaches rough parity; v2 deploys continuously to beta.where-was-that.com; then where-was-that.com switches and v1 infrastructure is retired |
+| Logo | SVG master of the current logo, a simplified mark for small sizes, and a one-page usage guide |
+| Color modes | Light and dark in v1, via semantic tokens, following the device setting |
+| Existing users and data | Start fresh (no active users) |
+| Friend permissions on shared places | View only in v1 |
+| Saving a shared place | A friend can save a copy into their own collection |
+| Approximate locations | No: a share always shows the exact pin |
+| Always-on database | Not needed: D1 doesn't suspend when idle |
+| Share with groups | Individual friends only; groups maybe in v2 |
+| Share a whole category | v2 |
+| Unfriending | Revokes existing shares |
+| Notifications | In-app only, no email |
+| Categories | Users can add and rename categories; each keeps its own page. Free tier: 3 custom categories beyond the three defaults; paid: unlimited |
+| Deleting a category | Blocked until it's empty; the three defaults can never be deleted |
+| Dashboard | Wireframe the layout at the frontend stage |
+| Offline | Add places and notes with no signal; they sync when back online |
+| Offline maps | Yes: downloadable map areas |
+
+Open questions:
+
+No open questions remain. The next step is step 1 of the build order.

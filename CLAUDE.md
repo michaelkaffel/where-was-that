@@ -1,0 +1,74 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## What This Is
+
+**Where Was That v2** — a ground-up rebuild of Where Was That (https://where-was-that.com), an app for logging and revisiting outdoor places (campsites, hikes, overlooks) with photos, notes, map pins and favorites. v2 adds friends and view-only sharing, custom categories, offline capture with sync, downloadable maps, a redesigned dashboard, a free tier with payment seams, and a per-visitor demo mode.
+
+Built and maintained solo by Michael. It is a portfolio piece for his freelance practice, "Down By The River Development", so code quality, docs and the PR history are part of the product.
+
+**`docs/DESIGN.md` is the source of truth** for every product and architecture decision: schema, auth, sharing rules, offline sync, plan limits, demo mode, brand kit and the build order. Read the relevant section before building a feature. If a decision changes, update DESIGN.md in the same PR.
+
+## Status
+
+_Last updated: 2026-12-14_
+
+Design complete; nothing built yet. The next step is **build order step 1**: set up the pnpm monorepo. See "Build order" at the end of DESIGN.md. Each step ships as one or more PRs.
+
+Done already (outside this repo):
+- The v1 GitHub repo was renamed `where-was-that-v1`. It will be archived only at v2 launch (archiving makes it read-only and would block v1 fixes).
+- This folder was created with this file, `docs/DESIGN.md`, a `.gitignore` and a README. No GitHub remote yet: Michael creates the repo and decides public or private.
+
+## Stack (decided)
+
+| Layer | Choice |
+|---|---|
+| Language | TypeScript throughout |
+| Repo | pnpm workspaces: `apps/web`, `apps/api`, `packages/shared` |
+| Runtime and hosting | One Cloudflare Worker serves the React app (static assets) and the API under `/api/*` on the same origin |
+| API | Hono |
+| Database | Cloudflare D1 (SQLite) via Drizzle, with D1 migrations |
+| Images | R2; compressed in the browser (1600 px display plus 400 px thumbnail, WebP with JPEG fallback), uploaded with presigned URLs |
+| Auth | Better Auth: D1 sessions in an httpOnly `__Host-` cookie (never localStorage), PBKDF2 via Web Crypto at 600k iterations, Google login with PKCE, email verification and password reset |
+| Email | Resend |
+| Frontend | React + Vite, CSS Modules with design tokens (light and dark), Radix Primitives for accessible components |
+| Maps | MapLibre with Protomaps (PMTiles) on R2, for downloadable offline areas |
+| Offline | PWA, IndexedDB outbox (Dexie), device-made UUIDv7 ids |
+| Shared contract | zod schemas in `packages/shared`, used by API and web; plan limits defined once there |
+| Testing | Vitest (unit, and API against a local D1), Playwright end-to-end |
+| Monitoring | Workers Logs plus an error tracker (for example Sentry) |
+| Environments | Staging and production (separate D1 databases); a preview deploy per PR; v2 deploys continuously to `beta.where-was-that.com` until launch |
+
+Not used in v2: Express, MongoDB/Mongoose, Google Cloud (Cloud Functions, GCS, Firebase), React-Bootstrap, Tailwind, Create React App, server-side Sharp.
+
+## Dev Patterns & Workflow
+
+Carried over from v1; Michael expects these:
+
+- **Each change ships as its own PR**, validated through CI, merged before the next begins. Branch first; never commit to `main` directly once the remote exists.
+- **Infrastructure before features:** tooling, CI and config fixes ship as separate PRs before the features that need them.
+- **Conventional commits.** Draft a markdown PR description for non-trivial changes.
+- **Docs in the same PR:** update `docs/DESIGN.md` (and this file's Status section) when a change affects them; flag it when that hasn't happened.
+- **Step-by-step verification:** share terminal output before moving on; don't skip ahead. Test locally before deploying; spot-check after deploying.
+- **Log deferred decisions** with their rationale, in DESIGN.md.
+- **Pin CLI versions** in CI (for example `wrangler`). A lesson from v1: wrapper actions that call `@latest` broke deploys.
+- React: arrow-function components with a separate `export default`; single quotes; `async/await`, not `.then()` chains.
+- Data flow to keep in mind: UI → shared zod schema → Hono route → Drizzle/D1 → JSON → UI.
+
+## v1 (reference only)
+
+v1 lives at `../where-was-that-fullstack` (GitHub: `where-was-that-v1`). It is a MERN app (React-Bootstrap, Express on Cloud Functions gen2, MongoDB Atlas, GCS) and **stays live in production until v2 launches**. A session here may be started with `--add-dir ../where-was-that-fullstack` to read it.
+
+- **Read it** to port behavior: place and notes routes (`server/routes/placeRouter.js`), the category map (`client/src/components/CategoryMap.js`), onboarding carousel copy, Google OAuth flow (`server/routes/users.js`, `server/authenticate.js`), and the Playwright tests on its `feature/playwright-setup` branch.
+- **Don't copy its patterns.** Most of its workarounds (`restoreRawBody`, manual Passport auth, Sharp binary targets) exist only because of Cloud Functions and don't apply here.
+- **Never edit v1 from a v2 session.** v1 fixes happen in a separate Claude session opened in the v1 folder, using v1's own CLAUDE.md, branches and CI.
+- Data is not migrated: v2 starts fresh.
+
+## Infrastructure notes
+
+- **Domain:** `where-was-that.com` DNS is already on Cloudflare. `api.where-was-that.com` is taken by v1's `api-proxy` Worker (it fronts the v1 Cloud Function). Don't reuse that hostname until v1 is retired. v2 uses `beta.where-was-that.com` until launch, then takes over the apex.
+- **Google OAuth:** v1's OAuth client lives in the GCP project `wherewasthat-auth`. v2 should get its own OAuth client with its own redirect URIs, so v2 work can't break v1 login.
+- **Workers paid plan ($5/month)** is needed once login ships: PBKDF2 hashing exceeds the free plan's CPU limit per request.
+- **Node:** wrangler needs Node 22.19 or later; Michael uses nvm and has Node 24. Pin it with `.nvmrc`.
+- **Launch (build step 11):** point `where-was-that.com` at v2, then retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker; archive the v1 repo; consolidate or delete the Google Cloud projects.
