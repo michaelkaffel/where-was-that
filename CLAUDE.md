@@ -18,7 +18,8 @@ Design complete; nothing built yet. The next step is **build order step 1**: set
 
 Done already (outside this repo):
 - The v1 GitHub repo was renamed `where-was-that-v1`. It will be archived only at v2 launch (archiving makes it read-only and would block v1 fixes).
-- This folder was created with this file, `docs/DESIGN.md`, a `.gitignore` and a README. No GitHub remote yet: Michael creates the repo and decides public or private.
+- This folder was created with this file, `docs/DESIGN.md`, a `.gitignore` and a README.
+- The GitHub repo exists: `michaelkaffel/where-was-that`, **public**. Never commit secrets or machine-specific files.
 
 ## Stack (decided)
 
@@ -46,7 +47,7 @@ Not used in v2: Express, MongoDB/Mongoose, Google Cloud (Cloud Functions, GCS, F
 
 Carried over from v1; Michael expects these:
 
-- **Each change ships as its own PR**, validated through CI, merged before the next begins. Branch first; never commit to `main` directly once the remote exists.
+- **Each change ships as its own PR**, validated through CI, merged before the next begins. Branch first; never commit to `main` directly.
 - **Infrastructure before features:** tooling, CI and config fixes ship as separate PRs before the features that need them.
 - **Conventional commits.** Draft a markdown PR description for non-trivial changes.
 - **Docs in the same PR:** update `docs/DESIGN.md` (and this file's Status section) when a change affects them; flag it when that hasn't happened.
@@ -58,7 +59,7 @@ Carried over from v1; Michael expects these:
 
 ## v1 (reference only)
 
-v1 lives at `../where-was-that-fullstack` (GitHub: `where-was-that-v1`). It is a MERN app (React-Bootstrap, Express on Cloud Functions gen2, MongoDB Atlas, GCS) and **stays live in production until v2 launches**. A session here may be started with `--add-dir ../where-was-that-fullstack` to read it.
+v1 lives at `../where-was-that-fullstack` (GitHub: `where-was-that-v1`). It is a MERN app (React-Bootstrap, Express on Cloud Functions gen2, MongoDB Atlas, GCS) and **stays live in production until v2 launches**. Sessions here can read it automatically: Michael's git-ignored `.claude/settings.local.json` adds it via `permissions.additionalDirectories`. Without that file, start a session with `--add-dir ../where-was-that-fullstack`.
 
 - **Read it** to port behavior: place and notes routes (`server/routes/placeRouter.js`), the category map (`client/src/components/CategoryMap.js`), onboarding carousel copy, Google OAuth flow (`server/routes/users.js`, `server/authenticate.js`), and the Playwright tests on its `feature/playwright-setup` branch.
 - **Don't copy its patterns.** Most of its workarounds (`restoreRawBody`, manual Passport auth, Sharp binary targets) exist only because of Cloud Functions and don't apply here.
