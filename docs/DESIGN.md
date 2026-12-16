@@ -4,6 +4,8 @@ Exported 2026-12-14 from the Claude Doc "Where Was That: redesign exploration" (
 
 The sections on cost, backend language and architecture options record the comparison that led to the chosen stack; the **Decisions** table near the end is the authoritative summary.
 
+**Terms used here:** *v1* is the current live app (MERN, repo `where-was-that-v1`), which this rebuild replaces. *v2* is this rebuild. *At launch* means what v2 ships with when it replaces v1; *after launch* marks features deliberately deferred.
+
 ## Goals and constraints
 
 The redesign turns a first-course capstone into a demo of how Michael builds a complex web app now: social features, a real data model, and production-grade backend and DevOps. It has to run comfortably for a few hundred users before a paid tier exists, so cost at low traffic matters more than cost at scale. The stack is chosen to make the best product, not to show off a particular language.
@@ -30,6 +32,8 @@ Node does have some real advantages, but they are small at this scale:
 
 The one place JavaScript is clearly cheaper is edge hosting. Running the API on Cloudflare Workers is cheaper and has no cold starts, but only for JS or TS. The current Cloudflare plan already keeps the API off Workers because of Sharp, so that edge does not apply here.
 
+> **Superseded:** this paragraph was written when v1's API ran on Cloud Functions and resized images on the server with Sharp. The chosen design compresses images in the browser, so Sharp is no longer a constraint and the API moves to Workers after all (see Architecture options).
+
 Figures above are approximate, from general experience rather than a benchmark of this app.
 
 ## Backend language: TypeScript or Python
@@ -47,6 +51,8 @@ Both are good choices. Since cost doesn't decide it, the deciding question is wh
 | Fits the new course | No | Yes, directly |
 
 Either way, the rewrite should drop Cloud Functions for Cloud Run (a container). That removes the `restoreRawBody` and pre-parsed-body workarounds, which only exist because of Cloud Functions.
+
+> **Superseded:** this assumed the backend stayed on Google Cloud. The chosen stack (option 3) runs the API on Cloudflare Workers instead, which removes the same workarounds.
 
 ## Database: relational over MongoDB
 
@@ -69,9 +75,9 @@ Draft schema:
 | categories | id, owner\_id → users, name, is\_default, sort\_order, created\_at | UNIQUE(owner\_id, lower(name)); Campsites, Hikes and Overlooks created at signup with is\_default set. All are renamable; defaults can't be deleted |
 | places | id, owner\_id → users, category\_id → categories, title, description, lat, lng, address\_text, visited\_on, image\_key, is\_sample, copied\_from\_place\_id → places (nullable), created\_at | Index on (lat, lng) for nearby box queries; index on (owner\_id, category\_id). copied\_from\_place\_id marks a saved copy of a friend's place and is set to null if the original is deleted |
 | place\_favorites | user\_id, place\_id, PK(user\_id, place\_id) | Per user, so a friend can favorite a place shared with them |
-| notes | id, place\_id → places, author\_id → users, body, created\_at | ON DELETE CASCADE from places; only the owner writes notes in v1 |
+| notes | id, place\_id → places, author\_id → users, body, created\_at | ON DELETE CASCADE from places; only the owner writes notes at launch |
 | friendships | user\_low\_id, user\_high\_id, requested\_by, status (pending, accepted, blocked), created\_at, accepted\_at | CHECK user\_low\_id < user\_high\_id makes each pair unique regardless of direction |
-| place\_shares | place\_id, shared\_with\_user\_id, include\_notes, shared\_at | PK(place\_id, shared\_with\_user\_id); view only in v1, so no permission column yet; rows deleted when the friendship ends |
+| place\_shares | place\_id, shared\_with\_user\_id, include\_notes, shared\_at | PK(place\_id, shared\_with\_user\_id); view only at launch, so no permission column yet; rows deleted when the friendship ends |
 | activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC) |
 | notifications | id, user\_id → users, type (friend\_request, friend\_accepted, place\_shared), actor\_id → users, place\_id → places (nullable), read\_at (nullable), created\_at | In-app only; index on (user\_id, read\_at, created\_at DESC) for the unread badge |
 | invites | token\_hash, inviter\_id → users, created\_at, expires\_at, used\_by → users (nullable), used\_at | Personal invite links; only the token's hash is stored; signing up through one sends a friend request from the inviter |
@@ -80,7 +86,7 @@ On D1 (option 3), the schema keeps its tables with three changes. Location becom
 
 Sharing decisions:
 
-- Share only with individual friends. (may add groups to V2)
+- Share only with individual friends. (groups may come after launch)
 - Unfriending should revoke existing shares. Yes
 
 ## Custom categories
@@ -94,7 +100,7 @@ Users can add their own categories beyond campsites, hikes and overlooks, rename
 
 ## Dashboard
 
-The dashboard needs a fuller design pass later. In v1 it holds four panes:
+The dashboard needs a fuller design pass later. At launch it holds four panes:
 
 - **Recently added places:** a scrollable column, newest first.
 - **Quick links:** one per category page, custom categories included.
@@ -103,7 +109,7 @@ The dashboard needs a fuller design pass later. In v1 it holds four panes:
 
 ## Offline capture and sync
 
-Users can add a place with no signal. It's saved on the device, with photo and GPS, and syncs when the device is back online. In v1, offline mode creates new places and adds notes. Both only add data, while edits and deletes need a connection, so there are no sync conflicts to resolve.
+Users can add a place with no signal. It's saved on the device, with photo and GPS, and syncs when the device is back online. At launch, offline mode creates new places and adds notes. Both only add data, while edits and deletes need a connection, so there are no sync conflicts to resolve.
 
 How it works:
 
@@ -184,7 +190,7 @@ Only the Friends state lets places be shared. Leaving it by unfriending or block
 
 - From a place's page, Share opens a list of friends to tick. Only accepted friends appear.
 - The owner sees who a place is shared with, and can remove anyone from it.
-- The friend gets an in-app notification (no email), and an activity event is recorded. Sharing a whole category in one step comes in v2.
+- The friend gets an in-app notification (no email), and an activity event is recorded. Sharing a whole category in one step comes after launch.
 
 **What a friend sees**
 
@@ -263,7 +269,7 @@ This is a starting proposal to react to, not a finished identity. The direction 
 
 Check every text and background pair for WCAG AA contrast (4.5:1 for body text) before locking the palette. Custom categories also need a set of about 8 marker colors that stay distinct from each other and readable on the map.
 
-**Light and dark mode.** Colors work in two layers. Palette tokens (`--pine`, `--sunset`) are used only to define semantic tokens (`--color-bg`, `--color-text`, `--color-accent`), and components use only the semantic ones. Dark mode is then a second mapping of the same semantic tokens, chosen by the device setting. Both modes ship in v1: a dim screen matters at a campsite at night.
+**Light and dark mode.** Colors work in two layers. Palette tokens (`--pine`, `--sunset`) are used only to define semantic tokens (`--color-bg`, `--color-text`, `--color-accent`), and components use only the semantic ones. Dark mode is then a second mapping of the same semantic tokens, chosen by the device setting. Both modes ship at launch: a dim screen matters at a campsite at night.
 
 **Fonts (draft, all free Google Fonts)**
 
@@ -317,7 +323,7 @@ Option 3 should cost about $5 a month at 200 users, almost all of it the Workers
 | API | Cloudflare Workers, paid plan | $5 | Likely needed once login ships, because password hashing exceeds the free plan's 10 ms CPU limit per request. Includes about 10 million requests a month |
 | Database | D1 | $0, included in the Workers plan | About 5 GB storage included |
 | Images | R2 | $0 (10 GB free, no egress fees) | Photos and thumbnails, compressed in the browser |
-| Frontend | Cloudflare Pages | $0 | Served by the API's Worker as static assets, on the same origin; also serves the installable offline app |
+| Frontend | Workers static assets | $0 | Served by the API's Worker as static assets (not Cloudflare Pages), on the same origin; also serves the installable offline app |
 | Email | Resend | $0 on the free tier | Transactional email, already in use |
 
 Prices are approximate, from memory; check current free-tier limits before choosing. The first costs past these come with growth: D1 storage beyond the included amount, and R2 past 10 GB of photos.
@@ -371,7 +377,7 @@ The earlier Cloudflare migration plan for v1 (moving its images to R2 and its fr
 
 Suggested order, each as its own PR:
 
-1. Set up the new monorepo (pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`), as a sibling folder of v1, and rename the v1 repo to where-was-that-v1 (archived only at launch, since archiving makes it read-only and would block v1 fixes).
+1. Set up the new monorepo (pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`), as a sibling folder of v1, and rename the v1 repo to where-was-that-v1 (done; archived only at launch, since archiving makes it read-only and would block v1 fixes).
 2. Write the new API contract and schema as shared zod schemas: categories, friends, sharing, activity, notifications, invites, device-made ids for offline sync, and the plan limits module (free and paid).
 3. Scaffold the backend: a Hono app on Workers, Drizzle with D1 migrations, staging and production environments, Vitest, Playwright, error tracking, CI with a preview deploy per PR, and a pinned `wrangler` version. From here, v2 deploys continuously to beta.where-was-that.com.
 4. Add auth with Better Auth: sessions, Google login, email verification, password reset and rate limits.
@@ -391,28 +397,28 @@ Decisions:
 | Priority | Best product over showcasing a language |
 | Architecture | Option 3: TypeScript throughout. One Worker serves the React app and the Hono API on one origin (`where-was-that.com/api`); D1 via Drizzle; images on R2 |
 | Auth | Better Auth: sessions in D1 behind an httpOnly `__Host-` cookie (no localStorage), PBKDF2 hashing through Web Crypto, Google login with PKCE |
-| Email flows | In v1: email verification and password reset through Resend; friend lookup by email matches verified addresses only |
+| Email flows | At launch: email verification and password reset through Resend; friend lookup by email matches verified addresses only |
 | Paid tier | Free: up to 50 places and 3 custom categories. Paid: unlimited. Limits are checked in the API with a count query, so no counter columns are needed. Saved copies of friends' places count toward the 50; places shared with you don't. If a paid plan lapses, nothing is deleted or hidden; only adding past the limits is blocked. Offline places that would sync past the limit wait in the outbox with an upgrade prompt, and the app warns before saving offline once the limit is reached |
-| Payments | v1 builds the seams only: plan limits defined once in `packages/shared`, the `plan` column, upgrade prompts ("coming soon"), an empty billing area in the API, and a plan field in the admin panel. Stripe Checkout, the Customer Portal (which handles cancellation), webhooks and Better Auth's Stripe plugin come when charging starts, along with pricing, terms, refunds and sales tax |
+| Payments | The launch builds the seams only: plan limits defined once in `packages/shared`, the `plan` column, upgrade prompts ("coming soon"), an empty billing area in the API, and a plan field in the admin panel. Stripe Checkout, the Customer Portal (which handles cancellation), webhooks and Better Auth's Stripe plugin come when charging starts, along with pricing, terms, refunds and sales tax |
 | Demo mode | A private, temporary account per visitor, pre-filled with sample places, photos, notes and demo friends, with every feature unlocked. Walled off from real users. Deleted after 24 hours, unless the visitor creates an account to keep it: their own additions stay, the sample data and demo friends go, and the plan becomes free |
 | Styling | CSS Modules, with brand tokens as CSS custom properties |
 | Heading font | Chosen during the frontend and dashboard design |
 | Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared); the v1 repo renamed where-was-that-v1 now and archived at launch |
 | Environments | Staging and production, each with its own D1 database; a preview deploy for every PR |
 | Testing | Vitest for unit and API tests (API tests run against a local D1), plus Playwright end-to-end tests carried over from `feature/playwright-setup`; all run in CI on every PR |
-| Monitoring | Yes, in v1: Workers Logs for request logs, plus an error tracker for the API and the browser (for example Sentry's free tier) |
-| Admin panel | In v1: list and search users, change roles and plans, delete users (Better Auth's admin plugin covers much of this) |
-| Address search | In v1: autocomplete on the place form through a hosted geocoder called from the API, so its key stays server-side; provider chosen at build time (for example Geoapify, LocationIQ or Stadia Maps, after checking free-tier terms). The same provider handles "Find my location" lookups |
+| Monitoring | Yes, at launch: Workers Logs for request logs, plus an error tracker for the API and the browser (for example Sentry's free tier) |
+| Admin panel | At launch: list and search users, change roles and plans, delete users (Better Auth's admin plugin covers much of this) |
+| Address search | At launch: autocomplete on the place form through a hosted geocoder called from the API, so its key stays server-side; provider chosen at build time (for example Geoapify, LocationIQ or Stadia Maps, after checking free-tier terms). The same provider handles "Find my location" lookups |
 | Cutover | v1 stays live until v2 reaches rough parity; v2 deploys continuously to beta.where-was-that.com; then where-was-that.com switches and v1 infrastructure is retired |
 | Logo | SVG master of the current logo, a simplified mark for small sizes, and a one-page usage guide |
-| Color modes | Light and dark in v1, via semantic tokens, following the device setting |
+| Color modes | Light and dark at launch, via semantic tokens, following the device setting |
 | Existing users and data | Start fresh (no active users) |
-| Friend permissions on shared places | View only in v1 |
+| Friend permissions on shared places | View only at launch |
 | Saving a shared place | A friend can save a copy into their own collection |
 | Approximate locations | No: a share always shows the exact pin |
 | Always-on database | Not needed: D1 doesn't suspend when idle |
-| Share with groups | Individual friends only; groups maybe in v2 |
-| Share a whole category | v2 |
+| Share with groups | Individual friends only; groups maybe after launch |
+| Share a whole category | After launch |
 | Unfriending | Revokes existing shares |
 | Notifications | In-app only, no email |
 | Categories | Users can add and rename categories; each keeps its own page. Free tier: 3 custom categories beyond the three defaults; paid: unlimited |
