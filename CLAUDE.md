@@ -16,7 +16,7 @@ Built and maintained solo by Michael. It is a portfolio piece for his freelance 
 
 _Last updated: 2026-12-15_
 
-**Build order step 1 is in progress:** the pnpm monorepo, with `@wwt/api`, `@wwt/web` and `@wwt/shared` as placeholder packages, plus TypeScript, ESLint with type-aware rules, and Prettier. Next: a CI workflow (install, typecheck, lint, format check), then **step 2**, the shared zod schemas. See "Build order" near the end of DESIGN.md. Each step ships as one or more PRs.
+**Build order step 1 is done:** the pnpm monorepo (`@wwt/api`, `@wwt/web`, `@wwt/shared` as placeholders) with TypeScript, type-aware ESLint and Prettier, and a CI workflow (`.github/workflows/ci.yml`: typecheck, lint, format check on every PR and push to `main`). Next: **step 2**, the shared zod schemas. See "Build order" near the end of DESIGN.md. Each step ships as one or more PRs.
 
 Done already (outside this repo):
 - The v1 GitHub repo was renamed `where-was-that-v1`. It will be archived only at v2 launch (archiving makes it read-only and would block v1 fixes).
