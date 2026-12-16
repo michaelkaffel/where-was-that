@@ -1,0 +1,106 @@
+# Roadmap
+
+Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
+
+**Now:** step 2, shared contract.
+
+| Step | | Status |
+| --- | --- | --- |
+| 1 | Monorepo | ✅ Done |
+| 2 | Shared contract (zod schemas) | 🚧 Next |
+| 3 | Backend and web app scaffold | ⬜ |
+| 4 | Auth | ⬜ |
+| 5 | Port existing features | ⬜ |
+| 6 | Friends, sharing and notifications | ⬜ |
+| 7 | Dashboard, activity and admin | ⬜ |
+| 8 | Demo mode | ⬜ |
+| 9 | Frontend redesign | ⬜ |
+| 10 | Offline mode | ⬜ |
+| 11 | Launch | ⬜ |
+| 12 | Payments (when charging starts) | ⬜ |
+
+## 1. Monorepo ✅
+
+- [x] Rename the v1 repo to `where-was-that-v1` (outside this repo)
+- [x] Pin Node 24; DESIGN.md terms and hosting cleanup ([#2](https://github.com/michaelkaffel/where-was-that/pull/2))
+- [x] pnpm workspaces (`@wwt/api`, `@wwt/web`, `@wwt/shared`), TypeScript, ESLint, Prettier ([#3](https://github.com/michaelkaffel/where-was-that/pull/3))
+- [x] CI: typecheck, lint, format check ([#4](https://github.com/michaelkaffel/where-was-that/pull/4))
+- [x] `main` ruleset: PR and passing CI required, no bypass (GitHub settings)
+
+## 2. Shared contract (zod schemas)
+
+- [ ] Vitest in the workspace and CI
+- [ ] Foundations: zod, UUIDv7 ids, timestamps, lat/lng; the plan limits module (free and paid)
+- [ ] Categories, places and notes, including device-made ids and capture time for offline sync
+- [ ] Friends, sharing (view only, saved copies) and invites
+- [ ] Activity events and notifications
+
+## 3. Backend and web app scaffold
+
+- [ ] Hono app on Workers, serving `/api/*`
+- [ ] React + Vite app, served by the same Worker as static assets
+- [ ] Drizzle with D1 migrations
+- [ ] Staging and production environments, each with its own D1 database
+- [ ] API tests with Vitest against a local D1; Playwright end-to-end, ported from v1's `feature/playwright-setup`
+- [ ] Error tracking (API and browser) and Workers Logs
+- [ ] CI: preview deploy per PR, pinned `wrangler`
+- [ ] Continuous deploy to `beta.where-was-that.com`
+
+## 4. Auth
+
+- [ ] Better Auth with D1 sessions in an httpOnly `__Host-` cookie; PBKDF2 (600k iterations) as the custom hash; Workers paid plan
+- [ ] Google login with PKCE, with v2's own OAuth client
+- [ ] Email verification and password reset through Resend
+- [ ] Rate limits on login, signup and password reset
+
+## 5. Port existing features
+
+- [ ] Custom categories, with the three defaults created at signup
+- [ ] Places and notes, with plan limits enforced in the API
+- [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
+- [ ] Address search on the place form (geocoder chosen at build time)
+
+## 6. Friends, sharing and notifications
+
+- [ ] Friend requests, accept, decline, cancel, unfriend and block
+- [ ] Invite links
+- [ ] In-app notifications
+- [ ] View-only sharing, "Shared with me", and saved copies
+
+## 7. Dashboard, activity and admin
+
+- [ ] Dashboard panes: recent places, quick links, friends, activity
+- [ ] Activity feed (All, Mine, Friends)
+- [ ] Admin panel, including the plan field
+
+## 8. Demo mode
+
+- [ ] Seed data, sample photos under `seed/`, and demo friends
+- [ ] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit
+- [ ] Hourly cleanup job (rows and uploaded photos)
+- [ ] Convert a demo into a real account
+
+## 9. Frontend redesign
+
+- [ ] Brand tokens for light and dark mode; CSS Modules
+- [ ] Logo set: SVG master, simplified mark, usage guide
+- [ ] Dashboard wireframe and layout
+- [ ] Upgrade prompts at the plan limits
+
+## 10. Offline mode
+
+- [ ] Installable PWA with a cached app shell
+- [ ] IndexedDB outbox (Dexie) for places and notes
+- [ ] Sync, including the plan-limit hold
+- [ ] Downloadable map areas (MapLibre with Protomaps on R2)
+
+## 11. Launch
+
+- [ ] Point `where-was-that.com` at v2
+- [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker
+- [ ] Archive the `where-was-that-v1` repo; consolidate the Google Cloud projects
+
+## 12. Payments (when charging starts)
+
+- [ ] Stripe Checkout, Customer Portal and webhooks that set the plan
+- [ ] Pricing, terms, refunds and sales tax
