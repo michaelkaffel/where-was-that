@@ -375,11 +375,11 @@ Chosen stack (option 3): TypeScript throughout. A Hono API on Cloudflare Workers
 
 The earlier Cloudflare migration plan for v1 (moving its images to R2 and its frontend to Pages) is dropped: v1 stays as it is until v2 launches, then is retired.
 
-Suggested order, each as its own PR:
+Suggested order, each step as one or more PRs. Progress is tracked in [`ROADMAP.md`](ROADMAP.md).
 
 1. Set up the new monorepo (pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`), as a sibling folder of v1, and rename the v1 repo to where-was-that-v1 (done; archived only at launch, since archiving makes it read-only and would block v1 fixes).
 2. Write the new API contract and schema as shared zod schemas: categories, friends, sharing, activity, notifications, invites, device-made ids for offline sync, and the plan limits module (free and paid).
-3. Scaffold the backend: a Hono app on Workers, Drizzle with D1 migrations, staging and production environments, Vitest, Playwright, error tracking, CI with a preview deploy per PR, and a pinned `wrangler` version. From here, v2 deploys continuously to beta.where-was-that.com.
+3. Scaffold the backend and the web app: a Hono app on Workers, the React + Vite app served by the same Worker as static assets, Drizzle with D1 migrations, staging and production environments, Vitest, Playwright, error tracking, CI with a preview deploy per PR, and a pinned `wrangler` version. From here, v2 deploys continuously to beta.where-was-that.com.
 4. Add auth with Better Auth: sessions, Google login, email verification, password reset and rate limits.
 5. Port the existing features (places, notes, images) onto the new schema, with custom categories in place of the fixed three, plan limits enforced in the API, address search on the place form, and browser-side image compression with a presigned upload to R2.
 6. Add friends, invites and notifications, then view-only sharing and saved copies.

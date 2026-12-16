@@ -6,7 +6,7 @@ A rebuild of [Where Was That](https://where-was-that.com), an app for logging an
 
 TypeScript throughout: React + Vite and a Hono API served by one Cloudflare Worker, D1 via Drizzle, images on R2.
 
-Work in progress. The design and build order are in [`docs/DESIGN.md`](docs/DESIGN.md).
+Work in progress. The design and build order are in [`docs/DESIGN.md`](docs/DESIGN.md); progress is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Development
 

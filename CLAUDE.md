@@ -16,7 +16,9 @@ Built and maintained solo by Michael. It is a portfolio piece for his freelance 
 
 _Last updated: 2026-12-15_
 
-**Build order step 1 is done:** the pnpm monorepo (`@wwt/api`, `@wwt/web`, `@wwt/shared` as placeholders) with TypeScript, type-aware ESLint and Prettier, and a CI workflow (`.github/workflows/ci.yml`: typecheck, lint, format check on every PR and push to `main`). Next: **step 2**, the shared zod schemas. See "Build order" near the end of DESIGN.md. Each step ships as one or more PRs.
+**Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Step 1 (monorepo, tooling, CI) is done; **step 2**, the shared zod schemas, is next, starting with Vitest. Each step ships as one or more PRs.
+
+GitHub: a ruleset on `main` requires a PR and the passing "Typecheck, lint and format" check, with no bypass.
 
 Done already (outside this repo):
 - The v1 GitHub repo was renamed `where-was-that-v1`. It will be archived only at v2 launch (archiving makes it read-only and would block v1 fixes).
@@ -52,7 +54,7 @@ Carried over from v1; Michael expects these:
 - **Each change ships as its own PR**, validated through CI, merged before the next begins. Branch first; never commit to `main` directly.
 - **Infrastructure before features:** tooling, CI and config fixes ship as separate PRs before the features that need them.
 - **Conventional commits.** Draft a markdown PR description for non-trivial changes.
-- **Docs in the same PR:** update `docs/DESIGN.md` (and this file's Status section) when a change affects them; flag it when that hasn't happened.
+- **Docs in the same PR:** tick the PR's items in `docs/ROADMAP.md`; update `docs/DESIGN.md` (and this file's Status section) when a change affects them; flag it when that hasn't happened.
 - **Step-by-step verification:** share terminal output before moving on; don't skip ahead. Test locally before deploying; spot-check after deploying.
 - **Log deferred decisions** with their rationale, in DESIGN.md.
 - **Pin CLI versions** in CI (for example `wrangler`). A lesson from v1: wrapper actions that call `@latest` broke deploys.
