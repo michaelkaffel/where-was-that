@@ -8,6 +8,8 @@ Guidance for Claude Code when working in this repository.
 
 Built and maintained solo by Michael. It is a portfolio piece for his freelance practice, "Down By The River Development", so code quality, docs and the PR history are part of the product.
 
+**Terms:** *v1* is the live MERN app being replaced (repo `where-was-that-v1`); *v2* is this rebuild. For what v2 ships with, say *at launch*; for deferred features, *after launch*. Don't use "v1"/"v2" for those.
+
 **`docs/DESIGN.md` is the source of truth** for every product and architecture decision: schema, auth, sharing rules, offline sync, plan limits, demo mode, brand kit and the build order. Read the relevant section before building a feature. If a decision changes, update DESIGN.md in the same PR.
 
 ## Status
