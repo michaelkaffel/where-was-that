@@ -14,9 +14,9 @@ Built and maintained solo by Michael. It is a portfolio piece for his freelance 
 
 ## Status
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
-Design complete; nothing built yet. The next step is **build order step 1**: set up the pnpm monorepo. See "Build order" at the end of DESIGN.md. Each step ships as one or more PRs.
+**Build order step 1 is in progress:** the pnpm monorepo, with `@wwt/api`, `@wwt/web` and `@wwt/shared` as placeholder packages, plus TypeScript, ESLint with type-aware rules, and Prettier. Next: a CI workflow (install, typecheck, lint, format check), then **step 2**, the shared zod schemas. See "Build order" near the end of DESIGN.md. Each step ships as one or more PRs.
 
 Done already (outside this repo):
 - The v1 GitHub repo was renamed `where-was-that-v1`. It will be archived only at v2 launch (archiving makes it read-only and would block v1 fixes).
@@ -73,5 +73,6 @@ v1 lives at `../where-was-that-fullstack` (GitHub: `where-was-that-v1`). It is a
 - **Domain:** `where-was-that.com` DNS is already on Cloudflare. `api.where-was-that.com` is taken by v1's `api-proxy` Worker (it fronts the v1 Cloud Function). Don't reuse that hostname until v1 is retired. v2 uses `beta.where-was-that.com` until launch, then takes over the apex.
 - **Google OAuth:** v1's OAuth client lives in the GCP project `wherewasthat-auth`. v2 should get its own OAuth client with its own redirect URIs, so v2 work can't break v1 login.
 - **Workers paid plan ($5/month)** is needed once login ships: PBKDF2 hashing exceeds the free plan's CPU limit per request.
-- **Node:** wrangler needs Node 22.19 or later; Michael uses nvm and has Node 24. Pin it with `.nvmrc`.
+- **Node:** wrangler needs Node 22.19 or later; `.nvmrc` pins Node 24 (Michael uses nvm). pnpm comes from corepack, pinned by `packageManager` in the root `package.json`. In Claude's shell, run `source ~/.nvm/nvm.sh && nvm use` first: it starts on an older Node.
+- **TypeScript is held at 6.0** until typescript-eslint supports 7 (see DESIGN.md, Deferred decisions).
 - **Launch (build step 11):** point `where-was-that.com` at v2, then retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker; archive the v1 repo; consolidate or delete the Google Cloud projects.

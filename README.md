@@ -5,3 +5,21 @@ A rebuild of [Where Was That](https://where-was-that.com), an app for logging an
 TypeScript throughout: React + Vite and a Hono API served by one Cloudflare Worker, D1 via Drizzle, images on R2.
 
 Work in progress. The design and build order are in [`docs/DESIGN.md`](docs/DESIGN.md).
+
+## Development
+
+Needs Node 24 (see `.nvmrc`) and pnpm, which Node's corepack provides at the version pinned in `package.json`.
+
+```sh
+nvm use
+corepack enable
+pnpm install
+```
+
+| Command | Does |
+| --- | --- |
+| `pnpm typecheck` | Type-checks every package |
+| `pnpm lint` | ESLint, with type-aware rules |
+| `pnpm format` / `pnpm format:check` | Prettier: write, or check only |
+
+Workspace layout: `apps/api` (Hono API on Cloudflare Workers), `apps/web` (React + Vite app), `packages/shared` (zod schemas and plan limits used by both).
