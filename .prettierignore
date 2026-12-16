@@ -1,0 +1,3 @@
+pnpm-lock.yaml
+# Markdown is hand-formatted; Prettier would re-pad every table in DESIGN.md.
+*.md

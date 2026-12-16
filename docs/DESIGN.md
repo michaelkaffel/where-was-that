@@ -403,7 +403,7 @@ Decisions:
 | Demo mode | A private, temporary account per visitor, pre-filled with sample places, photos, notes and demo friends, with every feature unlocked. Walled off from real users. Deleted after 24 hours, unless the visitor creates an account to keep it: their own additions stay, the sample data and demo friends go, and the plan becomes free |
 | Styling | CSS Modules, with brand tokens as CSS custom properties |
 | Heading font | Chosen during the frontend and dashboard design |
-| Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared); the v1 repo renamed where-was-that-v1 now and archived at launch |
+| Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared, named `@wwt/*`; the pnpm version pinned through corepack and `packageManager`); the v1 repo renamed where-was-that-v1 now and archived at launch |
 | Environments | Staging and production, each with its own D1 database; a preview deploy for every PR |
 | Testing | Vitest for unit and API tests (API tests run against a local D1), plus Playwright end-to-end tests carried over from `feature/playwright-setup`; all run in CI on every PR |
 | Monitoring | Yes, at launch: Workers Logs for request logs, plus an error tracker for the API and the browser (for example Sentry's free tier) |
@@ -429,4 +429,11 @@ Decisions:
 
 Open questions:
 
-No open questions remain. The next step is step 1 of the build order.
+No open questions remain.
+
+## Deferred decisions
+
+| Decision | For now | Revisit when | Why |
+| --- | --- | --- | --- |
+| TypeScript 7 (the native compiler) | TypeScript 6.0.x, pinned once in the pnpm catalog (`pnpm-workspace.yaml`) | typescript-eslint supports TypeScript 7 | typescript-eslint 8.76 supports TypeScript below 6.1, and type-aware lint rules (such as no-floating-promises) are worth more than a faster compiler at this size. Logged 2026-12-15 |
+| Prettier on Markdown | Markdown is excluded from Prettier | Never, unless the docs move to generated tables | Prettier re-pads every table, which would turn small DESIGN.md edits into large diffs |

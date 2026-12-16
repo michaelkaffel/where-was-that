@@ -1,0 +1,8 @@
+packages:
+    - apps/*
+    - packages/*
+
+# One version for dependencies shared by several packages: reference as "catalog:".
+catalog:
+    # Held at 6.0: typescript-eslint supports TypeScript < 6.1 (see DESIGN.md, Deferred decisions).
+    typescript: ~6.0.3
