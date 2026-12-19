@@ -38,7 +38,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 3. Backend and web app scaffold
 
-- [ ] Hono app on Workers, serving `/api/*`
+- [x] Hono app on Workers, serving `/api/*` ([#13](https://github.com/michaelkaffel/where-was-that/pull/13))
 - [ ] React + Vite app, served by the same Worker as static assets
 - [ ] Drizzle with D1 migrations
 - [ ] Staging and production environments, each with its own D1 database

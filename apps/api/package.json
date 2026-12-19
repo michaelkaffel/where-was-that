@@ -4,12 +4,19 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "typecheck": "tsc --noEmit"
+        "dev": "wrangler dev",
+        "cf-typegen": "wrangler types",
+        "typecheck": "wrangler types --check && tsc --noEmit",
+        "test": "vitest run"
     },
     "dependencies": {
-        "@wwt/shared": "workspace:*"
+        "@wwt/shared": "workspace:*",
+        "hono": "^5.0.3"
     },
     "devDependencies": {
-        "typescript": "catalog:"
+        "@types/node": "^24.19.5",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
+        "wrangler": "4.176.0"
     }
 }

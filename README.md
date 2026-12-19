@@ -20,9 +20,12 @@ pnpm install
 
 | Command | Does |
 | --- | --- |
-| `pnpm typecheck` | Type-checks every package |
+| `pnpm dev` | Runs the Worker locally with `wrangler dev`, at http://localhost:8787 (try `/api/health`) |
+| `pnpm typecheck` | Type-checks every package, and checks the Worker's generated types are current |
 | `pnpm test` | Vitest, in every package that has tests |
 | `pnpm lint` | ESLint, with type-aware rules |
 | `pnpm format` / `pnpm format:check` | Prettier: write, or check only |
+
+After changing `apps/api/wrangler.jsonc`, regenerate the Worker's types with `pnpm --filter @wwt/api cf-typegen` and commit `worker-configuration.d.ts`.
 
 Workspace layout: `apps/api` (Hono API on Cloudflare Workers), `apps/web` (React + Vite app), `packages/shared` (zod schemas and plan limits used by both).

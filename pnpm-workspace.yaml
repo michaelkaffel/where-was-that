@@ -2,6 +2,13 @@ packages:
     - apps/*
     - packages/*
 
+# Dependencies allowed to run install scripts; pnpm blocks all others. Both
+# fetch or check a platform binary: esbuild (bundler) and workerd (the local
+# Workers runtime behind wrangler dev).
+allowBuilds:
+    esbuild: true
+    workerd: true
+
 # One version for dependencies shared by several packages: reference as "catalog:".
 catalog:
     # Held at 6.0: typescript-eslint supports TypeScript < 6.1 (see DESIGN.md, Deferred decisions).

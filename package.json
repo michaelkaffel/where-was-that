@@ -7,6 +7,7 @@
         "node": ">=24"
     },
     "scripts": {
+        "dev": "pnpm --filter @wwt/api dev",
         "typecheck": "pnpm -r typecheck",
         "test": "pnpm -r test",
         "lint": "eslint .",
