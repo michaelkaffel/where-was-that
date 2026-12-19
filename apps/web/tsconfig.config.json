@@ -7,5 +7,10 @@
         "allowImportingTsExtensions": true,
         "types": ["node"]
     },
-    "include": ["vite.config.ts", "cloudflare.config.ts", ".cloudflare/types"]
+    "include": [
+        "vite.config.ts",
+        "vitest.config.ts",
+        "cloudflare.config.ts",
+        ".cloudflare/types"
+    ]
 }

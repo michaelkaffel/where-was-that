@@ -8,16 +8,26 @@
         "build": "vite build",
         "preview": "vite preview",
         "cf-typegen": "cf workers types",
-        "typecheck": "cf workers types && git diff --exit-code -- .cloudflare/types && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.config.json"
+        "typecheck": "cf workers types && git diff --exit-code -- .cloudflare/types && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.config.json",
+        "test": "vitest run"
     },
     "dependencies": {
-        "@wwt/shared": "workspace:*"
+        "@wwt/shared": "workspace:*",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
     },
     "devDependencies": {
         "@cloudflare/vite-plugin": "2.2.0",
+        "@testing-library/dom": "^10.4.2",
+        "@testing-library/react": "^16.3.3",
         "@types/node": "^24.19.5",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
         "cf": "1.2.0",
+        "jsdom": "^31.3.0",
         "typescript": "catalog:",
-        "vite": "^8.4.4"
+        "vite": "^8.4.4",
+        "vitest": "catalog:"
     }
 }
