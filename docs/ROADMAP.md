@@ -31,7 +31,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [x] Vitest in the workspace and CI ([#6](https://github.com/michaelkaffel/where-was-that/pull/6))
 - [x] Foundations: zod, UUIDv7 ids, timestamps, lat/lng; the plan limits module (free and paid) ([#7](https://github.com/michaelkaffel/where-was-that/pull/7))
-- [ ] Categories, places and notes, including device-made ids and capture time for offline sync
+- [x] Categories, places and notes, including device-made ids and capture time for offline sync ([#8](https://github.com/michaelkaffel/where-was-that/pull/8))
 - [ ] Friends, sharing (view only, saved copies) and invites
 - [ ] Activity events and notifications
 
