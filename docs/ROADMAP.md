@@ -41,9 +41,10 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Hono app on Workers, serving `/api/*` ([#13](https://github.com/michaelkaffel/where-was-that/pull/13))
 - [x] Toolchain: the `cf` CLI and Cloudflare's Vite plugin, replacing wrangler ([#15](https://github.com/michaelkaffel/where-was-that/pull/15))
 - [x] React + Vite app, served by the same Worker as static assets ([#16](https://github.com/michaelkaffel/where-was-that/pull/16))
-- [x] Drizzle with D1 migrations: the app's tables, and their rules tested against a local D1
+- [x] Drizzle with D1 migrations: the app's tables, and their rules tested against a local D1 ([#18](https://github.com/michaelkaffel/where-was-that/pull/18))
 - [ ] Staging and production environments, each with its own D1 database
-- [x] API tests with Vitest in the Workers runtime, against a local D1
+- [x] API tests with Vitest in the Workers runtime, against a local D1 ([#18](https://github.com/michaelkaffel/where-was-that/pull/18))
+- [x] SQL injection guards: lint rules, a literal-text LIKE helper, and hostile-input tests ([#19](https://github.com/michaelkaffel/where-was-that/pull/19))
 - [ ] Playwright end-to-end, ported from v1's `feature/playwright-setup`
 - [ ] Error tracking (API and browser) and Workers Logs
 - [ ] CI: preview deploy per PR, pinned `cf`

@@ -31,6 +31,46 @@ export default defineConfig(
         languageOptions: { globals: globals.browser },
     },
     {
+        // SQL injection guards (DESIGN.md, SQL safety). Queries go through
+        // Drizzle, which sends every value as a bound parameter. These are the
+        // ways around that: SQL built from text, and the raw D1 binding.
+        files: ['apps/api/**/*.ts'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "CallExpression[callee.object.name='sql'][callee.property.name='raw']",
+                    message:
+                        'sql.raw() puts text into SQL unescaped. Interpolate values in an sql`` template instead, which binds them as parameters.',
+                },
+                {
+                    selector:
+                        "CallExpression[callee.property.name='identifier']",
+                    message:
+                        'Pick columns and tables from a fixed allowlist (a zod enum mapped to schema columns), never from input.',
+                },
+                {
+                    selector:
+                        "CallExpression[callee.property.name=/^(prepare|exec)$/][callee.object.property.name='DB']",
+                    message:
+                        'Query D1 through Drizzle (createDb in src/db), not the raw binding: exec() runs SQL text with no parameters.',
+                },
+                {
+                    selector:
+                        "CallExpression[callee.property.name=/^(prepare|exec)$/][callee.object.name='DB']",
+                    message:
+                        'Query D1 through Drizzle (createDb in src/db), not the raw binding: exec() runs SQL text with no parameters.',
+                },
+                {
+                    selector: "MemberExpression[property.name='$client']",
+                    message:
+                        "Drizzle's $client is the raw D1 binding; query through Drizzle instead.",
+                },
+            ],
+        },
+    },
+    {
         // Plain JS config files belong to no tsconfig, so skip type-aware rules.
         files: ['**/*.js'],
         extends: [tseslint.configs.disableTypeChecked],

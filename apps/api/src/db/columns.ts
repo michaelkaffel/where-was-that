@@ -48,6 +48,8 @@ export const isOneOf = (column: SQLWrapper, values: readonly string[]): SQL => {
         if (!/^[a-z_]+$/.test(value)) {
             throw new Error(`Unexpected enum value in a CHECK: ${value}`);
         }
+        // The one raw SQL in the app: checked constants, for DDL only.
+        // eslint-disable-next-line no-restricted-syntax -- values are checked above
         return sql.raw(`'${value}'`);
     });
     return sql`${column} in (${sql.join(quoted, sql`, `)})`;
