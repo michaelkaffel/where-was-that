@@ -1,4 +1,10 @@
 {
     "extends": "../../tsconfig.base.json",
-    "include": ["src"]
+    "compilerOptions": {
+        // Workers runtime types come from worker-configuration.d.ts (made by
+        // `pnpm cf-typegen`). Node's types too: Node.js compatibility is on by
+        // default from the 2026-08-04 compatibility date.
+        "types": ["node"]
+    },
+    "include": ["src", "worker-configuration.d.ts"]
 }

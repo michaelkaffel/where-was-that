@@ -5,6 +5,7 @@ export const APP_NAME = 'Where Was That';
 
 export * from './activity';
 export * from './categories';
+export * from './errors';
 export * from './friends';
 export * from './geo';
 export * from './ids';

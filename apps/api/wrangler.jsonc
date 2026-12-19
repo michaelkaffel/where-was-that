@@ -1,0 +1,11 @@
+// The one Worker that serves the API under /api/* (and, from a later step 3
+// PR, the React app as static assets). Docs:
+// https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "where-was-that",
+    "main": "src/index.ts",
+    // The Workers runtime behavior this code is written against. Raise it
+    // deliberately, after reading the changes it opts into.
+    "compatibility_date": "2026-12-16",
+}
