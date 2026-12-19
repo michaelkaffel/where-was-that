@@ -33,6 +33,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Foundations: zod, UUIDv7 ids, timestamps, lat/lng; the plan limits module (free and paid) ([#7](https://github.com/michaelkaffel/where-was-that/pull/7))
 - [x] Categories, places and notes, including device-made ids and capture time for offline sync ([#8](https://github.com/michaelkaffel/where-was-that/pull/8))
 - [x] Friends, sharing (view only, saved copies) and invites ([#9](https://github.com/michaelkaffel/where-was-that/pull/9))
+- [ ] Users: avatars in the user summary, profile edits and account deletion
 - [ ] Activity events and notifications
 
 ## 3. Backend and web app scaffold
@@ -52,12 +53,14 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Google login with PKCE, with v2's own OAuth client
 - [ ] Email verification and password reset through Resend
 - [ ] Rate limits on login, signup and password reset
+- [ ] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again
 
 ## 5. Port existing features
 
 - [ ] Custom categories, with the three defaults created at signup
 - [ ] Places and notes, with plan limits enforced in the API
 - [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
+- [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2
 - [ ] Address search on the place form (geocoder chosen at build time)
 
 ## 6. Friends, sharing and notifications
