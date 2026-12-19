@@ -175,7 +175,7 @@ Only the Friends state lets places be shared. Leaving it by unfriending or block
 
 **Finding a friend**
 
-- By exact username or email only. There is no public directory or search, so nobody can browse users or check whether an email has an account.
+- By exact username or email only, case-insensitive. Usernames are 3 to 30 letters, numbers, underscores and dots, stored lowercase. There is no public directory or search, so nobody can browse users or check whether an email has an account.
 - By invite link: each user has a personal link to text to someone. A new user who signs up through it gets a friend request from the sender automatically.
 
 **Request and friendship rules**
@@ -215,7 +215,7 @@ A friend can save a copy of a shared place into one of their own categories. The
 | --- | --- |
 | `POST /friends/requests` | Send a request by username or email |
 | `GET /friends/requests` | Incoming and outgoing pending requests |
-| `POST /friends/requests/:id/accept`, `/decline`, `DELETE /friends/requests/:id` | Accept, decline, cancel |
+| `POST /friends/requests/:userId/accept`, `/decline`, `DELETE /friends/requests/:userId` | Accept, decline, cancel. A request is named by the other person's id, since a pair of users has one friendships row and no request id |
 | `GET /friends`, `DELETE /friends/:userId` | List friends, unfriend |
 | `POST /blocks/:userId` | Block |
 | `PUT /places/:id/shares` | Set the friends a place is shared with |
@@ -223,6 +223,7 @@ A friend can save a copy of a shared place into one of their own categories. The
 | `POST /shared/:placeId/copy` | Save a copy of a shared place into one of my categories |
 | `GET /friends/:userId/places` | One friend's places shared with me |
 | `GET /notifications`, `POST /notifications/read` | In-app notifications, mark as read |
+| `POST /invites` | Make a new invite link; the token is returned only this once |
 | `POST /invites/accept/:token` | Use an invite link |
 
 ## Image optimization

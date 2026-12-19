@@ -4,9 +4,13 @@
 export const APP_NAME = 'Where Was That';
 
 export * from './categories';
+export * from './friends';
 export * from './geo';
 export * from './ids';
+export * from './invites';
 export * from './notes';
 export * from './places';
 export * from './plans';
+export * from './sharing';
 export * from './time';
+export * from './users';
