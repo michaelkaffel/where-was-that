@@ -16,7 +16,7 @@ Built and maintained solo by Michael. It is a portfolio piece for his freelance 
 
 _Last updated: 2026-12-19_
 
-**Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Steps 1 (monorepo, tooling, CI) and 2 (the shared zod schemas, with Vitest) are done; **step 3**, the backend and web app scaffold, is under way: the Hono app runs on Workers, and the toolchain moved from wrangler to the `cf` CLI and Cloudflare's Vite plugin, which serve a placeholder page and the API together (`pnpm dev`); the React app is next. Each step ships as one or more PRs.
+**Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Steps 1 (monorepo, tooling, CI) and 2 (the shared zod schemas, with Vitest) are done; **step 3**, the backend and web app scaffold, is under way: the Hono app runs on Workers, and the toolchain moved from wrangler to the `cf` CLI and Cloudflare's Vite plugin, and the React app is served with the API by the one Worker (`pnpm dev`); Drizzle with D1 migrations is next. Each step ships as one or more PRs.
 
 GitHub: a ruleset on `main` requires a PR and passing "Typecheck, lint and format" and "Test" checks, with no bypass.
 
@@ -42,7 +42,7 @@ Done already (outside this repo):
 | Maps | MapLibre with Protomaps (PMTiles) on R2, for downloadable offline areas |
 | Offline | PWA, IndexedDB outbox (Dexie), device-made UUIDv7 ids |
 | Shared contract | zod schemas in `packages/shared`, used by API and web; plan limits defined once there |
-| Testing | Vitest (unit, and API against a local D1), Playwright end-to-end |
+| Testing | Vitest (unit, and API against a local D1; React components with Testing Library in jsdom), Playwright end-to-end |
 | Monitoring | Workers Logs plus an error tracker (for example Sentry) |
 | Environments | Staging and production (separate D1 databases); a preview deploy per PR; v2 deploys continuously to `beta.where-was-that.com` until launch |
 
