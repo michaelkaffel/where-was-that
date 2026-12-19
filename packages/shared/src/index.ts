@@ -3,7 +3,10 @@
 // web app accepts is one the API accepts.
 export const APP_NAME = 'Where Was That';
 
+export * from './categories';
 export * from './geo';
 export * from './ids';
+export * from './notes';
+export * from './places';
 export * from './plans';
 export * from './time';
