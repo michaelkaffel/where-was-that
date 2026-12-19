@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { emailSchema, usernameSchema } from './users';
+import {
+    deleteAccountSchema,
+    emailSchema,
+    updateProfileSchema,
+    userSummarySchema,
+    usernameSchema,
+} from './users';
 
 describe('usernameSchema', () => {
     it('trims and lowercases, so one person has one username', () => {
@@ -32,5 +38,98 @@ describe('emailSchema', () => {
     it('rejects text that is not an email', () => {
         expect(emailSchema.safeParse('sam').success).toBe(false);
         expect(emailSchema.safeParse('sam@').success).toBe(false);
+    });
+});
+
+describe('userSummarySchema', () => {
+    const sam = { id: 'user-1', username: 'sam_99', displayName: 'Sam' };
+
+    it('accepts a user with or without an avatar photo', () => {
+        expect(
+            userSummarySchema.safeParse({ ...sam, avatarKey: null }).success,
+        ).toBe(true);
+        expect(
+            userSummarySchema.safeParse({
+                ...sam,
+                avatarKey: 'avatars/user-1.webp',
+            }).success,
+        ).toBe(true);
+    });
+
+    it('requires avatarKey, null when there is no photo', () => {
+        expect(userSummarySchema.safeParse(sam).success).toBe(false);
+    });
+
+    it('never carries the email', () => {
+        const parsed = userSummarySchema.parse({
+            ...sam,
+            avatarKey: null,
+            email: 'sam@example.com',
+        });
+        expect(parsed).not.toHaveProperty('email');
+    });
+});
+
+describe('updateProfileSchema', () => {
+    it('accepts one field, normalized', () => {
+        expect(updateProfileSchema.parse({ username: ' New_Name ' })).toEqual({
+            username: 'new_name',
+        });
+    });
+
+    it('accepts null to remove the avatar photo', () => {
+        expect(updateProfileSchema.parse({ avatarKey: null })).toEqual({
+            avatarKey: null,
+        });
+    });
+
+    it('rejects an empty update', () => {
+        expect(updateProfileSchema.safeParse({}).success).toBe(false);
+    });
+
+    it('drops the email and plan, which a profile edit cannot change', () => {
+        const update = {
+            displayName: 'Sam',
+            email: 'new@example.com',
+            plan: 'paid',
+        };
+        expect(updateProfileSchema.parse(update)).toEqual({
+            displayName: 'Sam',
+        });
+    });
+});
+
+describe('deleteAccountSchema', () => {
+    it('accepts "delete" typed in any case, with spaces', () => {
+        expect(deleteAccountSchema.parse({ confirmation: ' Delete ' })).toEqual(
+            {
+                confirmation: 'delete',
+            },
+        );
+    });
+
+    it('takes the password of a password account', () => {
+        expect(
+            deleteAccountSchema.safeParse({
+                password: 'hunter2!',
+                confirmation: 'delete',
+            }).success,
+        ).toBe(true);
+    });
+
+    it('rejects any other confirmation', () => {
+        expect(
+            deleteAccountSchema.safeParse({ confirmation: 'yes' }).success,
+        ).toBe(false);
+        expect(deleteAccountSchema.safeParse({}).success).toBe(false);
+    });
+
+    it('rejects an empty password', () => {
+        expect(
+            deleteAccountSchema.safeParse({
+                password: '',
+                confirmation: 'delete',
+            }).success,
+        ).toBe(false);
     });
 });

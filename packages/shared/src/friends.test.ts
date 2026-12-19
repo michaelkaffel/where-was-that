@@ -40,7 +40,12 @@ describe('sendFriendRequestSchema', () => {
 describe('friendRequestsSchema', () => {
     it('holds incoming and outgoing requests', () => {
         const request = {
-            user: { id: 'user-1', username: 'sam_99', displayName: 'Sam' },
+            user: {
+                id: 'user-1',
+                username: 'sam_99',
+                displayName: 'Sam',
+                avatarKey: null,
+            },
             sentAt: '2026-12-18T17:04:05.000Z',
         };
         const requests = { incoming: [request], outgoing: [] };
