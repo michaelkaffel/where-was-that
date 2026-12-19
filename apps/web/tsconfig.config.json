@@ -1,0 +1,11 @@
+// Config files run by Node (Vite, the cf CLI), plus the Worker's generated
+// types, which cloudflare.config.ts feeds.
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        // cloudflare.config.ts imports the Worker's entrypoint by its .ts path.
+        "allowImportingTsExtensions": true,
+        "types": ["node"]
+    },
+    "include": ["vite.config.ts", "cloudflare.config.ts", ".cloudflare/types"]
+}

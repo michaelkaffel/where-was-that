@@ -1,7 +1,8 @@
+// Two programs: the browser app, and the config files that run in Node.
 {
-    "extends": "../../tsconfig.base.json",
-    "compilerOptions": {
-        "lib": ["ES2023", "DOM", "DOM.Iterable"]
-    },
-    "include": ["src"]
+    "files": [],
+    "references": [
+        { "path": "./tsconfig.app.json" },
+        { "path": "./tsconfig.config.json" }
+    ]
 }

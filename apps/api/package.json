@@ -4,9 +4,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "wrangler dev",
-        "cf-typegen": "wrangler types",
-        "typecheck": "wrangler types --check && tsc --noEmit",
+        "typecheck": "tsc --noEmit",
         "test": "vitest run"
     },
     "dependencies": {
@@ -16,7 +14,6 @@
     "devDependencies": {
         "@types/node": "^24.19.5",
         "typescript": "catalog:",
-        "vitest": "catalog:",
-        "wrangler": "4.176.0"
+        "vitest": "catalog:"
     }
 }

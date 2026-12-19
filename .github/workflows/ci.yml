@@ -8,6 +8,10 @@ on:
 permissions:
     contents: read
 
+# The cf CLI and Cloudflare's Vite plugin send usage data unless told not to.
+env:
+    CF_SEND_TELEMETRY: 'false'
+
 # A newer push to the same branch or PR cancels the run in progress.
 concurrency:
     group: ci-${{ github.ref }}
