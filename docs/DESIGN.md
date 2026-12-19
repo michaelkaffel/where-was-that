@@ -436,4 +436,5 @@ No open questions remain.
 | Decision | For now | Revisit when | Why |
 | --- | --- | --- | --- |
 | TypeScript 7 (the native compiler) | TypeScript 6.0.x, pinned once in the pnpm catalog (`pnpm-workspace.yaml`) | typescript-eslint supports TypeScript 7 | typescript-eslint 8.76 supports TypeScript below 6.1, and type-aware lint rules (such as no-floating-promises) are worth more than a faster compiler at this size. Logged 2026-12-15 |
+| Vitest 5 | Vitest 4.1.x, pinned once in the pnpm catalog | `@cloudflare/vitest-pool-workers` supports Vitest 5 | The API tests run in Cloudflare's Workers pool against a local D1 (build step 3), and the pool's 0.23 release supports Vitest 4 only. One version across the workspace keeps the catalog simple. Logged 2026-12-18 |
 | Prettier on Markdown | Markdown is excluded from Prettier | Never, unless the docs move to generated tables | Prettier re-pads every table, which would turn small DESIGN.md edits into large diffs |

@@ -6,3 +6,5 @@ packages:
 catalog:
     # Held at 6.0: typescript-eslint supports TypeScript < 6.1 (see DESIGN.md, Deferred decisions).
     typescript: ~6.0.3
+    # Held at 4.1: Cloudflare's Workers test pool supports Vitest 4 only (see DESIGN.md, Deferred decisions).
+    vitest: ~4.1.12
