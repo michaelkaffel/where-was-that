@@ -21,6 +21,7 @@ pnpm install
 | Command | Does |
 | --- | --- |
 | `pnpm typecheck` | Type-checks every package |
+| `pnpm test` | Vitest, in every package that has tests |
 | `pnpm lint` | ESLint, with type-aware rules |
 | `pnpm format` / `pnpm format:check` | Prettier: write, or check only |
 
