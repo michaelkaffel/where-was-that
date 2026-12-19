@@ -69,6 +69,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Invite links
 - [ ] In-app notifications
 - [ ] View-only sharing, "Shared with me", and saved copies
+- [ ] The welcome friend: a system account for Michael, friended and sharing its places at signup
 
 ## 7. Dashboard, activity and admin
 

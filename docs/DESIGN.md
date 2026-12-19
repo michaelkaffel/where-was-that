@@ -71,7 +71,7 @@ Draft schema:
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| users | id, email (unique), username (unique), display\_name, avatar\_key (nullable), is\_admin, plan (free, paid), is\_demo, demo\_expires\_at (nullable), created\_at; managed by Better Auth, whose session, account and verification tables hold sessions, passwords and Google links | Fresh start: no existing users or data are migrated |
+| users | id, email (unique), username (unique), display\_name, avatar\_key (nullable), is\_admin, plan (free, paid), is\_demo, demo\_expires\_at (nullable), is\_system, created\_at; managed by Better Auth, whose session, account and verification tables hold sessions, passwords and Google links | Fresh start: no existing users or data are migrated. is\_system marks the welcome friend's account (see Friends and sharing) |
 | categories | id, owner\_id → users, name, is\_default, sort\_order, created\_at | UNIQUE(owner\_id, lower(name)); Campsites, Hikes and Overlooks created at signup with is\_default set. All are renamable; defaults can't be deleted |
 | places | id, owner\_id → users, category\_id → categories, title, description (may be empty), lat, lng, address\_text (nullable), visited\_on, image\_key (nullable: the photo is optional), is\_sample, copied\_from\_place\_id → places (nullable), captured\_at, created\_at | The id is made on the device (UUIDv7); captured\_at is the device's capture time and created\_at the server's receive time. Every place has a pin. Index on (lat, lng) for nearby box queries; index on (owner\_id, category\_id). copied\_from\_place\_id marks a saved copy of a friend's place and is set to null if the original is deleted |
 | place\_favorites | user\_id, place\_id, PK(user\_id, place\_id) | Per user, so a friend can favorite a place shared with them |
@@ -157,7 +157,7 @@ A "Try the demo" button gives each visitor a private, temporary account, pre-fil
 
 - **One sandbox per visitor, not a shared login.** A shared demo account would show one visitor's edits to the next, invite vandalism, and break when two people use it at once.
 - **Seeded content:** about 15 places across the default categories plus one custom category, with photos and notes. The sample photos are shared files in R2, so each new demo copies rows, not images.
-- **Demo friends:** three seeded "bot" accounts are already friends and have shared places with the demo user. A pending friend request and unread notifications show the social features on first load.
+- **Demo friends:** three seeded "bot" accounts are already friends and have shared places with the demo user. The welcome friend is added too, as at signup. A pending friend request and unread notifications show the social features on first load.
 - **Walled off from real users:** a demo account can't find, friend or share with real accounts, and real users can't find it. Changing email, password or Google linking is disabled.
 - **Everything else works**, including the paid-tier features, uploads and offline mode.
 - **Cleanup:** a Workers Cron Trigger deletes expired demo users hourly, with their data cascading. The same job deletes the R2 photos those accounts uploaded. Sample photos live under a `seed/` prefix and are never deleted.
@@ -167,7 +167,7 @@ A "Try the demo" button gives each visitor a private, temporary account, pre-fil
 
 1. The visitor adds an email and password, or links Google. The usual verification email follows.
 2. What they added themselves stays: their places, notes, photos and categories.
-3. Sample data goes: the seeded places (marked `is_sample`), the demo friends and their shares, and the seeded notifications. The new account starts with no friends, ready for real ones.
+3. Sample data goes: the seeded places (marked `is_sample`), the demo friends and their shares, and the seeded notifications. The welcome friend and its shares stay, since every real account starts with them; otherwise the new account has no friends, ready for real ones.
 4. `is_demo` and `demo_expires_at` are cleared, and the plan becomes free. If they added more than the free limits, the lapse rules apply: nothing is deleted, but they can't add more until they upgrade or go under the limits.
 
 ## Friends and sharing
@@ -182,6 +182,16 @@ Friendship lifecycle (4 states):
 - **Any state** → block → **Blocked** (friendship and shares deleted; no new requests from the blocked person)
 
 Only the Friends state lets places be shared. Leaving it by unfriending or blocking deletes every share between the two people.
+
+**The welcome friend**
+
+Every new account starts with one friend: Michael, the founder, a nod to the friend every MySpace profile started with. The account is a system account, separate from Michael's personal one, and it has shared a handful of his favorite real places, with photos and notes, so "Shared with me", the Friends map layer and the activity feed have something in them on first load.
+
+- **At signup:** one `batch()` writes an accepted friendship (the one exception to consent, since the user can unfriend), a share with notes for each welcome place, and a `place_shared` notification for each. Demo accounts get the same at creation, and keep them when converted.
+- **Otherwise an ordinary friend:** unfriending or blocking deletes the shares, saved copies count toward the place limit as usual, and deleting an account removes the friendship.
+- **No re-adding:** the account can't be found by username or email and has no invite link, so an unfriended welcome friend is gone for good. Logged in Deferred decisions.
+- **A system account (`users.is_system`):** it has no Better Auth account row, so nobody can sign in as it, and nobody sees its friend list, which is everyone. Plan limits and friend-request rate limits skip it; the admin panel hides it from user lists and can't delete it; its username is reserved.
+- **Managing the places:** a seed script, run per environment, creates the account and its places, with photos under the `seed/` prefix that the demo cleanup never deletes. Adding a welcome place later also adds a share for everyone still friends with the account, so visibility stays a plain share lookup with no special case.
 
 **Finding a friend**
 
@@ -435,6 +445,7 @@ Decisions:
 | Share with groups | Individual friends only; groups maybe after launch |
 | Share a whole category | After launch |
 | Unfriending | Revokes existing shares |
+| Welcome friend | Every new account, demo accounts included, starts friends with a system account for Michael, the founder, which shares a few of his favorite places. It can be unfriended but not added back |
 | Notifications | In-app only, no email |
 | Categories | Users can add and rename categories; each keeps its own page. Free tier: 3 custom categories beyond the three defaults; paid: unlimited |
 | Deleting a category | Blocked until it's empty; the three defaults can never be deleted |
@@ -453,5 +464,6 @@ No open questions remain.
 | TypeScript 7 (the native compiler) | TypeScript 6.0.x, pinned once in the pnpm catalog (`pnpm-workspace.yaml`) | typescript-eslint supports TypeScript 7 | typescript-eslint 8.76 supports TypeScript below 6.1, and type-aware lint rules (such as no-floating-promises) are worth more than a faster compiler at this size. Logged 2026-12-15 |
 | Vitest 5 | Vitest 4.1.x, pinned once in the pnpm catalog | `@cloudflare/vitest-pool-workers` supports Vitest 5 | The API tests run in Cloudflare's Workers pool against a local D1 (build step 3), and the pool's 0.23 release supports Vitest 4 only. One version across the workspace keeps the catalog simple. Logged 2026-12-18 |
 | Data export | Not offered at launch | Users ask for it | Users can see all their own data in the app; a download of places, notes and photos is extra work with no demand yet. Logged 2026-12-18 |
+| Re-adding the welcome friend | Not possible: the account can't be found and has no invite link | Users ask for it | Unfriending it is a deliberate choice, and a way back needs a special case in friend search or a settings toggle. Logged 2026-12-19 |
 | Cloudflare's `cf` CLI | wrangler, pinned in `apps/api` | wrangler is deprecated for Workers builds and deploys, or `cf` offers something the project needs | Wrangler 4.176 recommends `cf` 1.0 for account and resource tasks, alongside wrangler. Wrangler still builds, runs and deploys Workers, and the vitest pool and CI depend on it; switching tools mid-build buys nothing yet. Logged 2026-12-18 |
 | Prettier on Markdown | Markdown is excluded from Prettier | Never, unless the docs move to generated tables | Prettier re-pads every table, which would turn small DESIGN.md edits into large diffs |
