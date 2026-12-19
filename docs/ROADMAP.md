@@ -39,12 +39,13 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 3. Backend and web app scaffold
 
 - [x] Hono app on Workers, serving `/api/*` ([#13](https://github.com/michaelkaffel/where-was-that/pull/13))
+- [x] Toolchain: the `cf` CLI and Cloudflare's Vite plugin, replacing wrangler ([#15](https://github.com/michaelkaffel/where-was-that/pull/15))
 - [ ] React + Vite app, served by the same Worker as static assets
 - [ ] Drizzle with D1 migrations
 - [ ] Staging and production environments, each with its own D1 database
 - [ ] API tests with Vitest against a local D1; Playwright end-to-end, ported from v1's `feature/playwright-setup`
 - [ ] Error tracking (API and browser) and Workers Logs
-- [ ] CI: preview deploy per PR, pinned `wrangler`
+- [ ] CI: preview deploy per PR, pinned `cf`
 - [ ] Continuous deploy to `beta.where-was-that.com`
 
 ## 4. Auth

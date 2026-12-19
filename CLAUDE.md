@@ -14,9 +14,9 @@ Built and maintained solo by Michael. It is a portfolio piece for his freelance 
 
 ## Status
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
-**Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Steps 1 (monorepo, tooling, CI) and 2 (the shared zod schemas, with Vitest) are done; **step 3**, the backend and web app scaffold, is under way: the Hono app runs on Workers locally (`pnpm dev`); the React + Vite app is next. Each step ships as one or more PRs.
+**Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Steps 1 (monorepo, tooling, CI) and 2 (the shared zod schemas, with Vitest) are done; **step 3**, the backend and web app scaffold, is under way: the Hono app runs on Workers, and the toolchain moved from wrangler to the `cf` CLI and Cloudflare's Vite plugin, which serve a placeholder page and the API together (`pnpm dev`); the React app is next. Each step ships as one or more PRs.
 
 GitHub: a ruleset on `main` requires a PR and passing "Typecheck, lint and format" and "Test" checks, with no bypass.
 
@@ -32,6 +32,7 @@ Done already (outside this repo):
 | Language | TypeScript throughout |
 | Repo | pnpm workspaces: `apps/web`, `apps/api`, `packages/shared` |
 | Runtime and hosting | One Cloudflare Worker serves the React app (static assets) and the API under `/api/*` on the same origin |
+| Cloudflare tooling | The `cf` CLI with `cloudflare.config.ts`, and Cloudflare's Vite plugin (v2) for dev and build; not wrangler |
 | API | Hono |
 | Database | Cloudflare D1 (SQLite) via Drizzle, with D1 migrations |
 | Images | R2; compressed in the browser (1600 px display plus 400 px thumbnail, WebP with JPEG fallback), uploaded with presigned URLs |
@@ -57,7 +58,7 @@ Carried over from v1; Michael expects these:
 - **Docs in the same PR:** tick the PR's items in `docs/ROADMAP.md`; update `docs/DESIGN.md` (and this file's Status section) when a change affects them; flag it when that hasn't happened.
 - **Step-by-step verification:** share terminal output before moving on; don't skip ahead. Test locally before deploying; spot-check after deploying.
 - **Log deferred decisions** with their rationale, in DESIGN.md.
-- **Pin CLI versions** in CI (for example `wrangler`). A lesson from v1: wrapper actions that call `@latest` broke deploys.
+- **Pin CLI versions** in CI (for example `cf`). A lesson from v1: wrapper actions that call `@latest` broke deploys.
 - React: arrow-function components with a separate `export default`; single quotes; `async/await`, not `.then()` chains.
 - Data flow to keep in mind: UI → shared zod schema → Hono route → Drizzle/D1 → JSON → UI.
 
@@ -75,7 +76,7 @@ v1 lives at `../where-was-that-fullstack` (GitHub: `where-was-that-v1`). It is a
 - **Domain:** `where-was-that.com` DNS is already on Cloudflare. `api.where-was-that.com` is taken by v1's `api-proxy` Worker (it fronts the v1 Cloud Function). Don't reuse that hostname until v1 is retired. v2 uses `beta.where-was-that.com` until launch, then takes over the apex.
 - **Google OAuth:** v1's OAuth client lives in the GCP project `wherewasthat-auth`. v2 should get its own OAuth client with its own redirect URIs, so v2 work can't break v1 login.
 - **Workers paid plan ($5/month)** is needed once login ships: PBKDF2 hashing exceeds the free plan's CPU limit per request.
-- **Wrangler** is pinned exactly in `apps/api` (4.176.0); its config is `apps/api/wrangler.jsonc`. After changing that config, run `pnpm --filter @wwt/api cf-typegen` and commit `worker-configuration.d.ts`; `pnpm typecheck` fails if it's stale. The compatibility date (2026-12-16) turns on Node.js compatibility by default. pnpm runs install scripts only for packages listed under `allowBuilds` in `pnpm-workspace.yaml` (esbuild, workerd).
-- **Node:** wrangler needs Node 22.19 or later; `.nvmrc` pins Node 24 (Michael uses nvm). pnpm comes from corepack, pinned by `packageManager` in the root `package.json`. In Claude's shell, run `source ~/.nvm/nvm.sh && nvm use` first: it starts on an older Node.
+- **Cloudflare tooling:** the `cf` CLI (1.2.0) and `@cloudflare/vite-plugin` (2.2.0) are pinned exactly in `apps/web`; wrangler isn't used. The Worker's config is `apps/web/cloudflare.config.ts` (the Vite plugin reads it only from the Vite root), and it imports `apps/api/src/index.ts` as the entrypoint. `vite build` writes `.cloudflare/output`, which `cf deploy --prebuilt` deploys. After changing the config, run `pnpm --filter @wwt/web cf-typegen` and commit `apps/web/.cloudflare/types`; `pnpm typecheck` fails if it's stale. The compatibility date (2026-12-16) turns on Node.js compatibility by default. pnpm runs install scripts only for packages listed under `allowBuilds` in `pnpm-workspace.yaml` (esbuild, workerd).
+- **Node:** `cf` needs Node 22.19 or later; `.nvmrc` pins Node 24 (Michael uses nvm). pnpm comes from corepack, pinned by `packageManager` in the root `package.json`. In Claude's shell, run `source ~/.nvm/nvm.sh && nvm use` first: it starts on an older Node.
 - **TypeScript is held at 6.0** until typescript-eslint supports 7 (see DESIGN.md, Deferred decisions).
 - **Launch (build step 11):** point `where-was-that.com` at v2, then retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker; archive the v1 repo; consolidate or delete the Google Cloud projects.

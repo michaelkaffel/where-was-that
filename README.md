@@ -20,12 +20,13 @@ pnpm install
 
 | Command | Does |
 | --- | --- |
-| `pnpm dev` | Runs the Worker locally with `wrangler dev`, at http://localhost:8787 (try `/api/health`) |
+| `pnpm dev` | Runs Vite with Cloudflare's plugin: the app and the Worker's API together, at http://localhost:5173 (try `/api/health`) |
+| `pnpm --filter @wwt/web build` | Builds the app and the Worker into `apps/web/.cloudflare/output`, for `cf deploy`; `preview` serves that build locally |
 | `pnpm typecheck` | Type-checks every package, and checks the Worker's generated types are current |
 | `pnpm test` | Vitest, in every package that has tests |
 | `pnpm lint` | ESLint, with type-aware rules |
 | `pnpm format` / `pnpm format:check` | Prettier: write, or check only |
 
-After changing `apps/api/wrangler.jsonc`, regenerate the Worker's types with `pnpm --filter @wwt/api cf-typegen` and commit `worker-configuration.d.ts`.
+The Worker is configured in `apps/web/cloudflare.config.ts` and run by Cloudflare's `cf` CLI and Vite plugin. After changing that file, regenerate the Worker's types with `pnpm --filter @wwt/web cf-typegen` and commit `apps/web/.cloudflare/types`.
 
-Workspace layout: `apps/api` (Hono API on Cloudflare Workers), `apps/web` (React + Vite app), `packages/shared` (zod schemas and plan limits used by both).
+Workspace layout: `apps/api` (Hono API on Cloudflare Workers), `apps/web` (React + Vite app, and the Worker's config), `packages/shared` (zod schemas and plan limits used by both).

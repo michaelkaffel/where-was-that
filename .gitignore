@@ -1,6 +1,9 @@
 node_modules/
 dist/
-.wrangler/
+# cf CLI and Vite plugin: build output and local state. The generated Worker
+# types are committed (see apps/web/cloudflare.config.ts).
+**/.cloudflare/*
+!**/.cloudflare/types/
 .dev.vars
 .env
 .env.*

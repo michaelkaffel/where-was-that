@@ -4,12 +4,20 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "typecheck": "tsc --noEmit"
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "cf-typegen": "cf workers types",
+        "typecheck": "cf workers types && git diff --exit-code -- .cloudflare/types && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.config.json"
     },
     "dependencies": {
         "@wwt/shared": "workspace:*"
     },
     "devDependencies": {
-        "typescript": "catalog:"
+        "@cloudflare/vite-plugin": "2.2.0",
+        "@types/node": "^24.19.5",
+        "cf": "1.2.0",
+        "typescript": "catalog:",
+        "vite": "^8.4.4"
     }
 }
