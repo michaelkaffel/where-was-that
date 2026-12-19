@@ -71,7 +71,7 @@ Draft schema:
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| users | id, email (unique), username (unique), display\_name, is\_admin, plan (free, paid), is\_demo, demo\_expires\_at (nullable), created\_at; managed by Better Auth, whose session, account and verification tables hold sessions, passwords and Google links | Fresh start: no existing users or data are migrated |
+| users | id, email (unique), username (unique), display\_name, avatar\_key (nullable), is\_admin, plan (free, paid), is\_demo, demo\_expires\_at (nullable), created\_at; managed by Better Auth, whose session, account and verification tables hold sessions, passwords and Google links | Fresh start: no existing users or data are migrated |
 | categories | id, owner\_id → users, name, is\_default, sort\_order, created\_at | UNIQUE(owner\_id, lower(name)); Campsites, Hikes and Overlooks created at signup with is\_default set. All are renamable; defaults can't be deleted |
 | places | id, owner\_id → users, category\_id → categories, title, description (may be empty), lat, lng, address\_text (nullable), visited\_on, image\_key (nullable: the photo is optional), is\_sample, copied\_from\_place\_id → places (nullable), captured\_at, created\_at | The id is made on the device (UUIDv7); captured\_at is the device's capture time and created\_at the server's receive time. Every place has a pin. Index on (lat, lng) for nearby box queries; index on (owner\_id, category\_id). copied\_from\_place\_id marks a saved copy of a friend's place and is set to null if the original is deleted |
 | place\_favorites | user\_id, place\_id, PK(user\_id, place\_id) | Per user, so a friend can favorite a place shared with them |
@@ -140,6 +140,16 @@ Auth uses Better Auth on the Hono API, with sessions stored in D1 and held in an
 - **Offline:** the IndexedDB outbox survives logout and an expired session, and syncs after the next login.
 
 Better Auth owns the user, session, account and verification tables. The app's tables reference its user id.
+
+## Account settings
+
+One settings page, where users manage their own account. v1 has this page with two parts, change password and delete account; both are ported, and the rest is new. Better Auth's user endpoints cover most of it.
+
+- **Profile:** display name, username and avatar.
+- **Username:** can be changed at any time, with no limit. It stays unique regardless of case, and the old name is free for anyone to take at once. Nothing breaks, because friendships, shares and invites refer to the user id, not the username.
+- **Avatar:** shown in a circle everywhere a user appears: friend lists, friend requests, shared places, activity and notifications. Until a user adds a photo, the default is their initials on a brand-colored circle, with the color picked from the user id so friends look different at a glance. The default is drawn in the browser, so nothing is stored. A photo is cropped square in the browser, compressed to one 256 px WebP (JPEG as the fallback, as for place photos) and uploaded to R2 with a presigned URL; its key is `users.avatar_key`. Replacing or removing the photo deletes the old object. Anyone who can see the user sees the avatar, including someone they send a friend request to.
+- **Sign-in:** change the email (the new address must be verified first), change the password (only on accounts that have one, and only with the current password, as in v1), and link or unlink Google. The last way to sign in can't be unlinked.
+- **Delete account:** immediate, with no grace period. The user signs in again first (password, or a fresh Google sign-in) and types a confirmation. Their places, notes, favorites, categories, friendships, shares in both directions, activity, notifications, invites and sessions are deleted, along with their photos and avatar in R2. Friends' saved copies of their places stay, since each copy belongs to the friend and has its own photo. Admins can still delete any user from the admin panel.
 
 ## Demo mode
 
@@ -379,10 +389,10 @@ The earlier Cloudflare migration plan for v1 (moving its images to R2 and its fr
 Suggested order, each step as one or more PRs. Progress is tracked in [`ROADMAP.md`](ROADMAP.md).
 
 1. Set up the new monorepo (pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`), as a sibling folder of v1, and rename the v1 repo to where-was-that-v1 (done; archived only at launch, since archiving makes it read-only and would block v1 fixes).
-2. Write the new API contract and schema as shared zod schemas: categories, friends, sharing, activity, notifications, invites, device-made ids for offline sync, and the plan limits module (free and paid).
+2. Write the new API contract and schema as shared zod schemas: categories, users (profiles and avatars), friends, sharing, activity, notifications, invites, device-made ids for offline sync, and the plan limits module (free and paid).
 3. Scaffold the backend and the web app: a Hono app on Workers, the React + Vite app served by the same Worker as static assets, Drizzle with D1 migrations, staging and production environments, Vitest, Playwright, error tracking, CI with a preview deploy per PR, and a pinned `wrangler` version. From here, v2 deploys continuously to beta.where-was-that.com.
-4. Add auth with Better Auth: sessions, Google login, email verification, password reset and rate limits.
-5. Port the existing features (places, notes, images) onto the new schema, with custom categories in place of the fixed three, plan limits enforced in the API, address search on the place form, and browser-side image compression with a presigned upload to R2.
+4. Add auth with Better Auth: sessions, Google login, email verification, password reset and rate limits, and the account settings page (profile, sign-in settings and deleting the account).
+5. Port the existing features (places, notes, images) onto the new schema, with custom categories in place of the fixed three, plan limits enforced in the API, address search on the place form, and browser-side image compression with a presigned upload to R2, for place photos and avatars.
 6. Add friends, invites and notifications, then view-only sharing and saved copies.
 7. Build the dashboard, the activity feed, and the admin panel (including the plan field).
 8. Add demo mode: seed data and demo friends, per-visitor demo accounts, the hourly cleanup job (rows and uploaded photos), Turnstile on demo creation, and converting a demo into a real account.
@@ -409,6 +419,8 @@ Decisions:
 | Testing | Vitest for unit and API tests (API tests run against a local D1), plus Playwright end-to-end tests carried over from `feature/playwright-setup`; all run in CI on every PR |
 | Contract formats | Set in `packages/shared` and used in every API request and response. Ids: lowercase UUIDv7, made with the `uuid` package, on the device for offline captures and by the API otherwise. Moments: ISO 8601 strings in UTC (`Z`, no offsets), as `Date#toISOString()` writes them, so they sort as strings. Calendar days, such as the visit date: `YYYY-MM-DD`. Pins: `lat` and `lng` in decimal degrees. How D1 stores each is decided with the Drizzle schema in build step 3 |
 | Monitoring | Yes, at launch: Workers Logs for request logs, plus an error tracker for the API and the browser (for example Sentry's free tier) |
+| Account settings | At launch: display name, username (changeable any time), avatar, email, password, Google link, and deleting the account, which is immediate. See Account settings |
+| Avatars | Initials on a brand-colored circle by default; an uploaded photo, cropped square, shown in a circle |
 | Admin panel | At launch: list and search users, change roles and plans, delete users (Better Auth's admin plugin covers much of this) |
 | Address search | At launch: autocomplete on the place form through a hosted geocoder called from the API, so its key stays server-side; provider chosen at build time (for example Geoapify, LocationIQ or Stadia Maps, after checking free-tier terms). The same provider handles "Find my location" lookups |
 | Cutover | v1 stays live until v2 reaches rough parity; v2 deploys continuously to beta.where-was-that.com; then where-was-that.com switches and v1 infrastructure is retired |
@@ -439,4 +451,5 @@ No open questions remain.
 | --- | --- | --- | --- |
 | TypeScript 7 (the native compiler) | TypeScript 6.0.x, pinned once in the pnpm catalog (`pnpm-workspace.yaml`) | typescript-eslint supports TypeScript 7 | typescript-eslint 8.76 supports TypeScript below 6.1, and type-aware lint rules (such as no-floating-promises) are worth more than a faster compiler at this size. Logged 2026-12-15 |
 | Vitest 5 | Vitest 4.1.x, pinned once in the pnpm catalog | `@cloudflare/vitest-pool-workers` supports Vitest 5 | The API tests run in Cloudflare's Workers pool against a local D1 (build step 3), and the pool's 0.23 release supports Vitest 4 only. One version across the workspace keeps the catalog simple. Logged 2026-12-18 |
+| Data export | Not offered at launch | Users ask for it | Users can see all their own data in the app; a download of places, notes and photos is extra work with no demand yet. Logged 2026-12-18 |
 | Prettier on Markdown | Markdown is excluded from Prettier | Never, unless the docs move to generated tables | Prettier re-pads every table, which would turn small DESIGN.md edits into large diffs |
