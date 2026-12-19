@@ -86,6 +86,15 @@ On D1 (option 3), the schema keeps its tables with three changes. Location becom
 
 The schema is `apps/api/src/db/schema.ts`; drizzle-kit generates plain SQL migrations into `apps/api/migrations`, and `cf d1 migrations apply` runs them. D1 enforces foreign keys. Ones that don't cascade use NO ACTION, which is checked at the end of each statement: deleting a user removes their categories and the places in them in one cascade, while a category that still has places can't be deleted on its own. Tests in the Workers runtime check every CHECK, unique index and cascade against a local D1.
 
+**SQL safety.** No SQL is ever built from text a user sent. Every request body and query string is parsed with the shared zod schemas first, and every query goes through Drizzle, which sends values as bound parameters.
+
+- **Lint rules** (in `apps/api`) fail on the ways around that: `sql.raw()`, `sql.identifier()`, D1's `prepare()` and `exec()` on the binding, and Drizzle's `$client`. The one exception is `isOneOf` in `src/db/columns.ts`, which inlines the shared enum values into CHECK constraints (DDL takes no parameters), rejects anything but `a-z` and `_`, and carries a commented lint exception.
+- **Values in SQL fragments** go through `sql` templates, whose interpolations are parameters, never string concatenation.
+- **Sort orders and other user-chosen columns** are a zod enum mapped to schema columns, never a string from the request.
+- **Text search with LIKE** uses `containsText` (`src/db/search.ts`), which escapes `%`, `_` and the escape character, so the user's text matches only literally.
+- **Full-text search** (FTS5, when added) quotes the user's text as a phrase: MATCH has a query syntax of its own.
+- **Tests** store hostile strings (quotes, comment markers, statement separators, NUL, Unicode quotes) in every text column and check that they come back unchanged, match only as values, and leave the tables intact.
+
 Sharing decisions:
 
 - Share only with individual friends. (groups may come after launch)

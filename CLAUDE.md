@@ -61,6 +61,7 @@ Carried over from v1; Michael expects these:
 - **Pin CLI versions** in CI (for example `cf`). A lesson from v1: wrapper actions that call `@latest` broke deploys.
 - React: arrow-function components with a separate `export default`; single quotes; `async/await`, not `.then()` chains.
 - Data flow to keep in mind: UI → shared zod schema → Hono route → Drizzle/D1 → JSON → UI.
+- **SQL safety:** query only through Drizzle; never build SQL from text. Lint fails on `sql.raw()`, `sql.identifier()`, the raw D1 binding and `$client`. Map user-chosen columns from a zod enum, use `containsText` for LIKE searches, and quote FTS5 input as a phrase (DESIGN.md, SQL safety).
 
 ## v1 (reference only)
 

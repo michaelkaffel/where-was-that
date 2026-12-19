@@ -44,6 +44,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Drizzle with D1 migrations: the app's tables, and their rules tested against a local D1
 - [ ] Staging and production environments, each with its own D1 database
 - [x] API tests with Vitest in the Workers runtime, against a local D1
+- [x] SQL injection guards: lint rules, a literal-text LIKE helper, and hostile-input tests
 - [ ] Playwright end-to-end, ported from v1's `feature/playwright-setup`
 - [ ] Error tracking (API and browser) and Workers Logs
 - [ ] CI: preview deploy per PR, pinned `cf`
