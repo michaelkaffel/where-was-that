@@ -78,8 +78,8 @@ Draft schema:
 | notes | id, place\_id → places, author\_id → users, body, captured\_at, created\_at | Id and captured\_at as for places, since notes can be added offline. ON DELETE CASCADE from places; only the owner writes notes at launch |
 | friendships | user\_low\_id, user\_high\_id, requested\_by, status (pending, accepted, blocked), created\_at, accepted\_at | CHECK user\_low\_id < user\_high\_id makes each pair unique regardless of direction |
 | place\_shares | place\_id, shared\_with\_user\_id, include\_notes, shared\_at | PK(place\_id, shared\_with\_user\_id); view only at launch, so no permission column yet; rows deleted when the friendship ends |
-| activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC) |
-| notifications | id, user\_id → users, type (friend\_request, friend\_accepted, place\_shared), actor\_id → users, place\_id → places (nullable), read\_at (nullable), created\_at | In-app only; index on (user\_id, read\_at, created\_at DESC) for the unread badge |
+| activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), friend\_id → users (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC). place\_id is set for place events and friend\_id for friend\_accepted. A friend's events show only for places shared with you; friend\_accepted shows only in the two friends' own feeds, since friend lists are private. ON DELETE CASCADE from places |
+| notifications | id, user\_id → users, type (friend\_request, friend\_accepted, place\_shared), actor\_id → users, place\_id → places (nullable), read\_at (nullable), created\_at | In-app only; ON DELETE CASCADE from places; index on (user\_id, read\_at, created\_at DESC) for the unread badge |
 | invites | token\_hash, inviter\_id → users, created\_at, expires\_at, used\_by → users (nullable), used\_at | Personal invite links; only the token's hash is stored; signing up through one sends a friend request from the inviter |
 
 On D1 (option 3), the schema keeps its tables with three changes. Location becomes `lat` and `lng` columns with an index, in place of a PostGIS point. Enum columns become text with CHECK constraints. Multi-step writes such as unfriending use D1's atomic `batch()`.
@@ -232,7 +232,8 @@ A friend can save a copy of a shared place into one of their own categories. The
 | `GET /shared` | Places shared with me |
 | `POST /shared/:placeId/copy` | Save a copy of a shared place into one of my categories |
 | `GET /friends/:userId/places` | One friend's places shared with me |
-| `GET /notifications`, `POST /notifications/read` | In-app notifications, mark as read |
+| `GET /notifications`, `POST /notifications/read` | In-app notifications, a page at a time with the unread count; mark the ids the user has seen as read |
+| `GET /activity` | The dashboard activity feed, filtered by All, Mine or Friends, a page at a time |
 | `POST /invites` | Make a new invite link; the token is returned only this once |
 | `POST /invites/accept/:token` | Use an invite link |
 

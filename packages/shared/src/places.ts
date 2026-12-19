@@ -45,6 +45,11 @@ export const placeSchema = z.object({
 
 export type Place = z.infer<typeof placeSchema>;
 
+/** Enough of a place to name and link it, in activity and notifications. */
+export const placeSummarySchema = placeSchema.pick({ id: true, title: true });
+
+export type PlaceSummary = z.infer<typeof placeSummarySchema>;
+
 /**
  * Body of `POST /places`. The device always makes the id, online or offline,
  * so there is one code path, and a retried sync sends the same id for the API
