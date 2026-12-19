@@ -30,7 +30,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 2. Shared contract (zod schemas)
 
 - [x] Vitest in the workspace and CI ([#6](https://github.com/michaelkaffel/where-was-that/pull/6))
-- [ ] Foundations: zod, UUIDv7 ids, timestamps, lat/lng; the plan limits module (free and paid)
+- [x] Foundations: zod, UUIDv7 ids, timestamps, lat/lng; the plan limits module (free and paid) ([#7](https://github.com/michaelkaffel/where-was-that/pull/7))
 - [ ] Categories, places and notes, including device-made ids and capture time for offline sync
 - [ ] Friends, sharing (view only, saved copies) and invites
 - [ ] Activity events and notifications

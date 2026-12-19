@@ -1,3 +1,9 @@
-// Shared contract for the API and the web app. The zod schemas and plan
-// limits arrive in build step 2; this placeholder proves the workspace link.
+// Shared contract for the API and the web app: zod schemas, their types, and
+// the plan limits. Both sides validate with the same schemas, so a request the
+// web app accepts is one the API accepts.
 export const APP_NAME = 'Where Was That';
+
+export * from './geo';
+export * from './ids';
+export * from './plans';
+export * from './time';

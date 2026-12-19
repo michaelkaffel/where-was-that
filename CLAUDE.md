@@ -16,7 +16,7 @@ Built and maintained solo by Michael. It is a portfolio piece for his freelance 
 
 _Last updated: 2026-12-18_
 
-**Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Step 1 (monorepo, tooling, CI) is done; **step 2**, the shared zod schemas, is under way: Vitest is in (catalog-pinned at 4.1, see DESIGN.md, Deferred decisions), and the zod foundations are next. Each step ships as one or more PRs.
+**Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Step 1 (monorepo, tooling, CI) is done; **step 2**, the shared zod schemas, is under way: Vitest and the zod foundations (ids, timestamps, coordinates, plan limits) are in; categories, places and notes are next. Each step ships as one or more PRs.
 
 GitHub: a ruleset on `main` requires a PR and the passing "Typecheck, lint and format" check, with no bypass.
 
