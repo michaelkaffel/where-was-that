@@ -41,7 +41,12 @@ describe('setPlaceSharesSchema', () => {
 describe('sharedPlaceSchema', () => {
     const shared = {
         id: newId(),
-        owner: { id: 'user-1', username: 'sam_99', displayName: 'Sam' },
+        owner: {
+            id: 'user-1',
+            username: 'sam_99',
+            displayName: 'Sam',
+            avatarKey: null,
+        },
         categoryName: 'Campsites',
         title: 'Blue Lake campsite',
         description: '',
