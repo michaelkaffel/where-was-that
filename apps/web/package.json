@@ -8,6 +8,7 @@
         "build": "vite build",
         "preview": "vite preview",
         "cf-typegen": "cf workers types",
+        "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../api/migrations",
         "typecheck": "cf workers types && git diff --exit-code -- .cloudflare/types && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.config.json",
         "test": "vitest run"
     },
