@@ -2,13 +2,13 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 2, shared contract.
+**Now:** step 3, backend and web app scaffold.
 
 | Step | | Status |
 | --- | --- | --- |
 | 1 | Monorepo | ✅ Done |
-| 2 | Shared contract (zod schemas) | 🚧 Next |
-| 3 | Backend and web app scaffold | ⬜ |
+| 2 | Shared contract (zod schemas) | ✅ Done |
+| 3 | Backend and web app scaffold | 🚧 Next |
 | 4 | Auth | ⬜ |
 | 5 | Port existing features | ⬜ |
 | 6 | Friends, sharing and notifications | ⬜ |
@@ -27,14 +27,14 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] CI: typecheck, lint, format check ([#4](https://github.com/michaelkaffel/where-was-that/pull/4))
 - [x] `main` ruleset: PR and passing CI required, no bypass (GitHub settings)
 
-## 2. Shared contract (zod schemas)
+## 2. Shared contract (zod schemas) ✅
 
 - [x] Vitest in the workspace and CI ([#6](https://github.com/michaelkaffel/where-was-that/pull/6))
 - [x] Foundations: zod, UUIDv7 ids, timestamps, lat/lng; the plan limits module (free and paid) ([#7](https://github.com/michaelkaffel/where-was-that/pull/7))
 - [x] Categories, places and notes, including device-made ids and capture time for offline sync ([#8](https://github.com/michaelkaffel/where-was-that/pull/8))
 - [x] Friends, sharing (view only, saved copies) and invites ([#9](https://github.com/michaelkaffel/where-was-that/pull/9))
 - [x] Users: avatars in the user summary, profile edits and account deletion ([#11](https://github.com/michaelkaffel/where-was-that/pull/11))
-- [ ] Activity events and notifications
+- [x] Activity events and notifications, with cursor paging ([#12](https://github.com/michaelkaffel/where-was-that/pull/12))
 
 ## 3. Backend and web app scaffold
 

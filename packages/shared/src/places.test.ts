@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newId } from './ids';
 import {
     createPlaceSchema,
+    placeSummarySchema,
     setFavoriteSchema,
     updatePlaceSchema,
 } from './places';
@@ -125,5 +126,14 @@ describe('setFavoriteSchema', () => {
         expect(setFavoriteSchema.safeParse({ isFavorite: 'yes' }).success).toBe(
             false,
         );
+    });
+});
+
+describe('placeSummarySchema', () => {
+    it('keeps only the id and title', () => {
+        const summary = { id: newId(), title: 'Blue Lake campsite' };
+        expect(
+            placeSummarySchema.parse({ ...summary, lat: 44.46, lng: -110.83 }),
+        ).toEqual(summary);
     });
 });
