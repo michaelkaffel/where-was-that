@@ -47,7 +47,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] SQL injection guards: lint rules, a literal-text LIKE helper, and hostile-input tests ([#19](https://github.com/michaelkaffel/where-was-that/pull/19))
 - [x] Request hardening: security headers and CSP, same-origin writes, body size limit, XSS lint rules ([#20](https://github.com/michaelkaffel/where-was-that/pull/20))
 - [x] Supply chain: Dependabot, `pnpm audit` in CI, pnpm release-age and trust policies ([#21](https://github.com/michaelkaffel/where-was-that/pull/21))
-- [ ] Playwright end-to-end, ported from v1's `feature/playwright-setup`
+- [x] Playwright end-to-end: Chrome and iPhone WebKit against a production build, smoke tests in CI; v1's journey is ported with the features
 - [ ] Error tracking (API and browser) and Workers Logs
 - [ ] CI: preview deploy per PR, pinned `cf`
 - [ ] Continuous deploy of `main` to staging at `beta.where-was-that.com`
@@ -64,6 +64,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 5. Port existing features
 
 - [ ] Custom categories, with the three defaults created at signup
+- [ ] End-to-end: port v1's journey (sign up, log in, add a place with a photo, delete it, delete the account) as these features land
 - [ ] Places and notes, with plan limits enforced in the API through one helper, `requireCanAdd`, and a test per adding route (DESIGN.md, Plans and payments)
 - [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
 - [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2

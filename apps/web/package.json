@@ -11,8 +11,9 @@
         "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../api/migrations",
         "db:migrate:staging": "cf d1 migrations apply b970b864-ec85-4bec-a7af-813920d70be6 --dir ../api/migrations",
         "db:migrate:production": "cf d1 migrations apply 8c3e6747-7eca-447d-aeca-6c9933e5f34f --dir ../api/migrations",
-        "typecheck": "cf workers types && git diff --exit-code -- .cloudflare/types && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.config.json",
-        "test": "vitest run"
+        "typecheck": "cf workers types && git diff --exit-code -- .cloudflare/types && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.config.json && tsc --noEmit -p tsconfig.e2e.json",
+        "test": "vitest run",
+        "test:e2e": "playwright test"
     },
     "dependencies": {
         "@wwt/shared": "workspace:*",
@@ -21,6 +22,7 @@
     },
     "devDependencies": {
         "@cloudflare/vite-plugin": "2.2.0",
+        "@playwright/test": "1.66.1",
         "@testing-library/dom": "^10.4.2",
         "@testing-library/react": "^16.3.3",
         "@types/node": "^24.19.5",

@@ -1,6 +1,6 @@
 import { APP_SECURITY_HEADERS } from '@wwt/shared/security';
 import { describe, expect, it } from 'vitest';
-import { headersFile } from './security-headers-plugin';
+import { headersFile } from './security-headers-plugin.ts';
 
 describe('headersFile', () => {
     const lines = headersFile().trimEnd().split('\n');

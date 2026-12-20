@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
+import playwright from 'eslint-plugin-playwright';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
@@ -110,6 +111,12 @@ export default defineConfig(
                 },
             ],
         },
+    },
+    {
+        // End-to-end tests: Playwright's rules catch un-awaited assertions,
+        // focused tests and fixed waits.
+        files: ['apps/web/e2e/**/*.ts'],
+        extends: [playwright.configs['flat/recommended']],
     },
     {
         // Plain JS config files belong to no tsconfig, so skip type-aware rules.

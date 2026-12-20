@@ -27,6 +27,7 @@ pnpm install
 | `pnpm --filter @wwt/api db:generate` | Writes a migration for changes to `apps/api/src/db/schema.ts` |
 | `pnpm --filter @wwt/web db:migrate:local` | Applies migrations to the local D1 that `pnpm dev` uses |
 | `pnpm --filter @wwt/web db:migrate:staging` / `db:migrate:production` | Applies migrations to that environment's D1 database (needs `cf auth login`) |
+| `pnpm --filter @wwt/web test:e2e` | Playwright: builds the app, serves it with `vite preview`, and runs `apps/web/e2e` in Chrome and iPhone WebKit. First run `pnpm --filter @wwt/web exec playwright install chromium webkit` once |
 | `pnpm lint` | ESLint, with type-aware rules |
 | `pnpm format` / `pnpm format:check` | Prettier: write, or check only |
 
