@@ -1,8 +1,10 @@
-// Two programs: the browser app, and the config files that run in Node.
+// Three programs: the browser app, the config files that run in Node, and
+// the end-to-end tests (Playwright, also Node).
 {
     "files": [],
     "references": [
         { "path": "./tsconfig.app.json" },
-        { "path": "./tsconfig.config.json" }
+        { "path": "./tsconfig.config.json" },
+        { "path": "./tsconfig.e2e.json" }
     ]
 }

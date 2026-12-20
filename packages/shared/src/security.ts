@@ -29,7 +29,9 @@ export const APP_CSP = csp({
     'base-uri': "'none'",
     'form-action': "'self'",
     'frame-ancestors': "'none'",
-    'upgrade-insecure-requests': '',
+    // No upgrade-insecure-requests: everything loads from our own origin,
+    // which HSTS already keeps on HTTPS, and WebKit applies it to localhost
+    // too, which blanks the app in Safari on a local preview.
 });
 
 /** API responses are JSON: they may load nothing and be framed by nothing. */
