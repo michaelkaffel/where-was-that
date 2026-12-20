@@ -31,6 +31,47 @@ export default defineConfig(
         languageOptions: { globals: globals.browser },
     },
     {
+        // XSS guards (DESIGN.md, Request hardening). React escapes what it
+        // renders and blocks javascript: URLs; these are the ways around it.
+        files: ['apps/web/src/**/*.{ts,tsx}'],
+        rules: {
+            'no-eval': 'error',
+            'no-new-func': 'error',
+            'no-script-url': 'error',
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+                    message:
+                        'dangerouslySetInnerHTML renders HTML unescaped. Render text and elements instead.',
+                },
+                {
+                    selector:
+                        'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
+                    message:
+                        'Setting innerHTML or outerHTML renders HTML unescaped. Use React, or textContent.',
+                },
+                {
+                    selector:
+                        'CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment)$/]',
+                    message:
+                        'This parses a string as HTML. Use React, or textContent.',
+                },
+                {
+                    selector:
+                        "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]",
+                    message: 'document.write() renders HTML unescaped.',
+                },
+                {
+                    selector: 'Literal[value=/^\\s*javascript:/i]',
+                    message:
+                        'javascript: URLs run code; use an onClick handler.',
+                },
+            ],
+        },
+    },
+    {
         // SQL injection guards (DESIGN.md, SQL safety). Queries go through
         // Drizzle, which sends every value as a bound parameter. These are the
         // ways around that: SQL built from text, and the raw D1 binding.

@@ -62,6 +62,7 @@ Carried over from v1; Michael expects these:
 - React: arrow-function components with a separate `export default`; single quotes; `async/await`, not `.then()` chains.
 - Data flow to keep in mind: UI → shared zod schema → Hono route → Drizzle/D1 → JSON → UI.
 - **SQL safety:** query only through Drizzle; never build SQL from text. Lint fails on `sql.raw()`, `sql.identifier()`, the raw D1 binding and `$client`. Map user-chosen columns from a zod enum, use `containsText` for LIKE searches, and quote FTS5 input as a phrase (DESIGN.md, SQL safety).
+- **Request hardening:** security headers come from `packages/shared/src/security.ts` (the API sets them; the web build writes `_headers`); `/api` refuses cross-origin writes and bodies over 100 KB; lint in `apps/web` bans raw-HTML APIs. Loosen the CSP one directive at a time, with the reason in DESIGN.md. Every route needs a test that another user is refused (DESIGN.md, Request hardening).
 
 ## v1 (reference only)
 

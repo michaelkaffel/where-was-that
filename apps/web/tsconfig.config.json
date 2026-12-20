@@ -9,6 +9,8 @@
     },
     "include": [
         "vite.config.ts",
+        "security-headers-plugin.ts",
+        "security-headers-plugin.test.ts",
         "vitest.config.ts",
         "cloudflare.config.ts",
         ".cloudflare/types"
