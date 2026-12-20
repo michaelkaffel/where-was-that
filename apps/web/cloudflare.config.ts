@@ -15,7 +15,17 @@ import * as entrypoint from '../api/src/index.ts' with { type: 'cf-worker' };
  * Each environment has its own Worker and its own D1 database. The db:migrate
  * scripts in package.json repeat these database ids. Local dev and tests use
  * a placeholder id: their database exists only in local state.
+ *
+ * `domains` are the custom domains a deploy attaches (DNS and certificate
+ * included). Until launch only staging has one; production takes
+ * where-was-that.com at launch.
  */
+type Environment = {
+    workerName: string;
+    databaseId: string;
+    domains?: string[];
+};
+
 const ENVIRONMENTS = {
     development: {
         workerName: 'where-was-that',
@@ -28,12 +38,13 @@ const ENVIRONMENTS = {
     staging: {
         workerName: 'where-was-that-staging',
         databaseId: 'b970b864-ec85-4bec-a7af-813920d70be6',
+        domains: ['beta.where-was-that.com'],
     },
     production: {
         workerName: 'where-was-that',
         databaseId: '8c3e6747-7eca-447d-aeca-6c9933e5f34f',
     },
-} as const;
+} satisfies Record<string, Environment>;
 
 type Mode = keyof typeof ENVIRONMENTS;
 
@@ -45,7 +56,7 @@ export default defineConfig(({ mode }) => {
     // mode and read nothing from the Worker, so the local settings serve.
     // Any other unknown mode is a typo: fail rather than build or deploy
     // against the wrong database.
-    const environment =
+    const environment: Environment | null =
         mode === undefined
             ? ENVIRONMENTS.development
             : isMode(mode)
@@ -64,6 +75,9 @@ export default defineConfig(({ mode }) => {
             // it deliberately, after reading the changes it opts into.
             compatibilityDate: '2026-12-16',
             entrypoint,
+            // With domains set, the workers.dev URL is off: the Worker is
+            // served only where we say.
+            domains: environment.domains,
             assets: {
                 // Unknown paths get index.html, so client-side routes load the app.
                 notFoundHandling: 'single-page-application',
