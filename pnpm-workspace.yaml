@@ -13,7 +13,25 @@ allowBuilds:
 catalog:
     # Held at 6.0: typescript-eslint supports TypeScript < 6.1 (see DESIGN.md, Deferred decisions).
     typescript: ~6.0.3
-    # Held at 4.1: Cloudflare's Workers test pool supports Vitest 4 only (see DESIGN.md, Deferred decisions).
+    # Held at 4.1 until its own upgrade PR (see DESIGN.md, Deferred decisions).
     vitest: ~4.1.12
     # Used by shared for the contract, and by api and web directly (step 3).
     zod: ^4.6.7
+
+# Supply chain (DESIGN.md, Supply chain). Installs, the frozen ones in CI
+# included, check every locked version against these policies.
+#
+# Refuse versions published less than a day ago, the usual window for a
+# hijacked release to be caught and pulled. pnpm defaults to this already;
+# setting it makes it strict (no fallback to a younger version). Dependabot
+# waits three days before proposing routine updates.
+minimumReleaseAge: 1440
+# Refuse a version published with weaker provenance than earlier releases of
+# the same package, as when a release skips the maintainers' signed CI.
+trustPolicy: no-downgrade
+
+overrides:
+    # drizzle-kit still lists the deprecated @esbuild-kit loader, which pins
+    # esbuild 0.18 (GHSA-67mh-4wv8-2f99, its dev server). drizzle-kit never
+    # loads it; this lifts it to a patched esbuild so audits stay clean.
+    '@esbuild-kit/core-utils>esbuild': ^0.25.12
