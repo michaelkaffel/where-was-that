@@ -14,7 +14,7 @@ Built and maintained solo by Michael. It is a portfolio piece for his freelance 
 
 ## Status
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-20_
 
 **Progress is tracked in `docs/ROADMAP.md`:** read it to see what's done and what's next. Steps 1 (monorepo, tooling, CI) and 2 (the shared zod schemas, with Vitest) are done; **step 3**, the backend and web app scaffold, is under way: the Hono app runs on Workers, and the toolchain moved from wrangler to the `cf` CLI and Cloudflare's Vite plugin, the React app is served with the API by the one Worker (`pnpm dev`), and the app's tables are in D1 through Drizzle, tested against a local D1; staging and production environments are next. Each step ships as one or more PRs.
 
@@ -63,6 +63,7 @@ Carried over from v1; Michael expects these:
 - Data flow to keep in mind: UI → shared zod schema → Hono route → Drizzle/D1 → JSON → UI.
 - **SQL safety:** query only through Drizzle; never build SQL from text. Lint fails on `sql.raw()`, `sql.identifier()`, the raw D1 binding and `$client`. Map user-chosen columns from a zod enum, use `containsText` for LIKE searches, and quote FTS5 input as a phrase (DESIGN.md, SQL safety).
 - **Request hardening:** security headers come from `packages/shared/src/security.ts` (the API sets them; the web build writes `_headers`); `/api` refuses cross-origin writes and bodies over 100 KB; lint in `apps/web` bans raw-HTML APIs. Loosen the CSP one directive at a time, with the reason in DESIGN.md. Every route needs a test that another user is refused (DESIGN.md, Request hardening).
+- **Plans:** limit checks read `users.plan` from the database and go through one helper, `requireCanAdd`; no user-callable route or Better Auth field (`input: false`) can set a plan. Only a verified webhook changes the plan once charging starts (DESIGN.md, Plans and payments).
 
 ## v1 (reference only)
 

@@ -197,6 +197,31 @@ One settings page, where users manage their own account. v1 has this page with t
 - **Sign-in:** change the email (the new address must be verified first), change the password (only on accounts that have one, and only with the current password, as in v1), and link or unlink Google. The last way to sign in can't be unlinked.
 - **Delete account:** immediate, with no grace period. The user signs in again first (password, or a fresh Google sign-in) and types a confirmation. Their places, notes, favorites, categories, friendships, shares in both directions, activity, notifications, invites and sessions are deleted, along with their photos and avatar in R2. Friends' saved copies of their places stay, since each copy belongs to the friend and has its own photo. Admins can still delete any user from the admin panel.
 
+## Plans and payments
+
+At launch nobody pays: everyone is on the free plan, and the admin panel can set a user's plan by hand. Charging comes later (build step 12, with Stripe). These rules hold from the start, so turning payments on adds a webhook and a checkout button rather than reworking the limit checks.
+
+**One plan, one check**
+
+- **`users.plan` is the only thing a limit check reads.** It's read from the database at the moment of the check, never from a cached session or from anything the browser sent. Stripe, when it comes, only ever writes this column; nothing asks Stripe whether a user may add a place.
+- **One helper enforces the limits:** `requireCanAdd(db, user, resource)` in `apps/api` counts the user's places or custom categories and calls `canAdd` from `packages/shared` (which holds `PLAN_LIMITS`). If the user is at the limit, it answers 403 `plan_limit`. Every route that adds a place or a category uses it: creating a place, saving a copy of a friend's place, offline sync, and creating a category. Each of those routes gets a test in which a free user at the limit is refused.
+- **Special accounts need no special cases in the helper.** Demo accounts are created on the paid plan (every feature unlocked), and keeping a demo sets the plan to free. The welcome friend's system account skips the check, as recorded under Friends and sharing.
+- **Limits are pricing, not security.** The count and the insert are separate statements, so two adds at the same moment can go one or two past the limit. That's accepted: it costs nothing, and offline sync already makes counts approximate.
+- **Lapses** follow the existing rule: nothing is deleted or hidden; only adding past a limit is blocked (`canAdd`).
+
+**Who can change a plan**
+
+- **Only the admin panel now, and the payment webhook later.** No route a user can call takes a plan. `updateProfileSchema` has no plan field, and zod drops keys a schema doesn't list.
+- **Better Auth's own endpoints:** its update-user endpoint accepts any extra user field declared without `input: false`. In step 4, `plan`, `is_admin`, `is_demo`, `demo_expires_at` and `is_system` are declared with `input: false`, and a test checks that a user can't set them through Better Auth.
+
+**When charging starts (step 12)**
+
+- **Never trust the browser about payment.** The API creates each Checkout session with a price id from its own config. Returning to the success URL changes nothing; only a verified webhook changes the plan, and the app reads the plan again afterwards. Checkout and the Customer Portal are Stripe-hosted pages reached by navigating to a URL the API returns, so the CSP doesn't change.
+- **The webhook** is the one path exempt from the same-origin check (see Request hardening). It verifies Stripe's signature over the raw body before parsing anything, using Stripe's Web Crypto verifier, and refuses events outside Stripe's five-minute tolerance.
+- **Webhook handlers set state rather than apply changes.** Each one sets `users.plan` from the subscription's current status in the event, so retries, duplicates and out-of-order delivery leave the same result. Any handler with a side effect that mustn't repeat, such as an email, first records the event id and skips ids it has seen.
+- **Secrets:** the Stripe secret key and webhook signing secret are Worker secrets, set per environment, with test-mode keys on staging. They never go in the repository or `cloudflare.config.ts`.
+- **Schema:** no Stripe columns until then. Better Auth's Stripe plugin, if used, adds its own (a customer id on users and a `subscription` table) in that step's migration. Whether the plugin writes the subscription and `users.plan` together, or our handler does it in one `batch()`, is checked when the step begins.
+
 ## Demo mode
 
 A "Try the demo" button gives each visitor a private, temporary account, pre-filled with sample data and with every feature unlocked. Each click starts a fresh copy, deleted after 24 hours unless the visitor turns it into a real account.
@@ -467,7 +492,7 @@ Decisions:
 | Auth | Better Auth: sessions in D1 behind an httpOnly `__Host-` cookie (no localStorage), PBKDF2 hashing through Web Crypto, Google login with PKCE |
 | Email flows | At launch: email verification and password reset through Resend; friend lookup by email matches verified addresses only |
 | Paid tier | Free: up to 50 places and 3 custom categories. Paid: unlimited. Limits are checked in the API with a count query, so no counter columns are needed. Saved copies of friends' places count toward the 50; places shared with you don't. If a paid plan lapses, nothing is deleted or hidden; only adding past the limits is blocked. Offline places that would sync past the limit wait in the outbox with an upgrade prompt, and the app warns before saving offline once the limit is reached |
-| Payments | The launch builds the seams only: plan limits defined once in `packages/shared`, the `plan` column, upgrade prompts ("coming soon"), an empty billing area in the API, and a plan field in the admin panel. Stripe Checkout, the Customer Portal (which handles cancellation), webhooks and Better Auth's Stripe plugin come when charging starts, along with pricing, terms, refunds and sales tax |
+| Payments | The launch builds the seams only: plan limits defined once in `packages/shared`, the `plan` column, upgrade prompts ("coming soon"), an empty billing area in the API, and a plan field in the admin panel (see Plans and payments). Stripe Checkout, the Customer Portal (which handles cancellation), webhooks and Better Auth's Stripe plugin come when charging starts, along with pricing, terms, refunds and sales tax |
 | Demo mode | A private, temporary account per visitor, pre-filled with sample places, photos, notes and demo friends, with every feature unlocked. Walled off from real users. Deleted after 24 hours, unless the visitor creates an account to keep it: their own additions stay, the sample data and demo friends go, and the plan becomes free |
 | Styling | CSS Modules, with brand tokens as CSS custom properties |
 | Heading font | Chosen during the frontend and dashboard design |
@@ -511,4 +536,5 @@ No open questions remain.
 | TypeScript 7 (the native compiler) | TypeScript 6.0.x, pinned once in the pnpm catalog (`pnpm-workspace.yaml`) | typescript-eslint supports TypeScript 7 | typescript-eslint 8.76 supports TypeScript below 6.1, and type-aware lint rules (such as no-floating-promises) are worth more than a faster compiler at this size. Logged 2026-12-15 |
 | Data export | Not offered at launch | Users ask for it | Users can see all their own data in the app; a download of places, notes and photos is extra work with no demand yet. Logged 2026-12-18 |
 | Re-adding the welcome friend | Not possible: the account can't be found and has no invite link | Users ask for it | Unfriending it is a deliberate choice, and a way back needs a special case in friend search or a settings toggle. Logged 2026-12-19 |
+| Comped plans | The admin panel sets `users.plan` directly | Charging starts (step 12) | Once webhooks set the plan, a subscription ending would overwrite a plan an admin gave for free. The choices then are a flag the webhook leaves alone, or comping through Stripe (a 100% coupon) so every paid plan has a subscription. Nobody pays yet, so either can wait. Logged 2026-12-20 |
 | Prettier on Markdown | Markdown is excluded from Prettier | Never, unless the docs move to generated tables | Prettier re-pads every table, which would turn small DESIGN.md edits into large diffs |
