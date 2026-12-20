@@ -2,14 +2,14 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 3, backend and web app scaffold.
+**Now:** step 4, auth.
 
 | Step | | Status |
 | --- | --- | --- |
 | 1 | Monorepo | ✅ Done |
 | 2 | Shared contract (zod schemas) | ✅ Done |
-| 3 | Backend and web app scaffold | 🚧 Next |
-| 4 | Auth | ⬜ |
+| 3 | Backend and web app scaffold | ✅ Done |
+| 4 | Auth | 🚧 Next |
 | 5 | Port existing features | ⬜ |
 | 6 | Friends, sharing and notifications | ⬜ |
 | 7 | Dashboard, activity and admin | ⬜ |
@@ -36,7 +36,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Users: avatars in the user summary, profile edits and account deletion ([#11](https://github.com/michaelkaffel/where-was-that/pull/11))
 - [x] Activity events and notifications, with cursor paging ([#12](https://github.com/michaelkaffel/where-was-that/pull/12))
 
-## 3. Backend and web app scaffold
+## 3. Backend and web app scaffold ✅
 
 - [x] Hono app on Workers, serving `/api/*` ([#13](https://github.com/michaelkaffel/where-was-that/pull/13))
 - [x] Toolchain: the `cf` CLI and Cloudflare's Vite plugin, replacing wrangler ([#15](https://github.com/michaelkaffel/where-was-that/pull/15))
@@ -50,7 +50,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Playwright end-to-end: Chrome and iPhone WebKit against a production build, smoke tests in CI; v1's journey is ported with the features ([#25](https://github.com/michaelkaffel/where-was-that/pull/25))
 - [x] Error tracking (API and browser) and Workers Logs: Workers Issues, with browser errors reported through `/api/client-errors` ([#26](https://github.com/michaelkaffel/where-was-that/pull/26))
 - [x] Continuous deploy of `main` to staging at `beta.where-was-that.com`, migrating first; on the first deploy, check that the Worker's source maps are uploaded ([#27](https://github.com/michaelkaffel/where-was-that/pull/27))
-- [ ] CI: preview deploy per PR, pinned `cf`, with its own D1 database
+- [x] CI: preview deploy per PR, pinned `cf`, with its own D1 database; deleted when the PR closes
 
 ## 4. Auth
 
@@ -109,7 +109,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [ ] Add a `dev` branch with `main`'s ruleset: `dev` deploys staging to `beta.where-was-that.com`, `main` deploys production; Dependabot targets `dev`
 - [ ] Point `where-was-that.com` at v2's production Worker
-- [ ] Put `beta.where-was-that.com` behind Cloudflare Access
+- [ ] Put `beta.where-was-that.com`, and the staging Worker's preview URLs, behind Cloudflare Access
 - [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker
 - [ ] Archive the `where-was-that-v1` repo; consolidate the Google Cloud projects
 

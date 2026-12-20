@@ -164,3 +164,53 @@ jobs:
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    # Each PR gets a preview on the staging Worker's workers.dev preview URLs,
+    # with its own database (DESIGN.md, Environments). A newer push replaces
+    # it. PRs from forks and from Dependabot get no secrets, so they skip it.
+    deploy-preview:
+        name: Deploy preview
+        if: >-
+            ${{ github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.event.pull_request.user.login != 'dependabot[bot]' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        environment:
+            name: preview
+            url: ${{ steps.deploy.outputs.url }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+                  cache: pnpm
+
+            - run: pnpm install --frozen-lockfile
+            # A staging build marked as a preview: it binds the preview database.
+            - run: pnpm --filter @wwt/web build:preview
+
+            - name: Migrate the preview database
+              run: pnpm --filter @wwt/web db:migrate:preview
+              env:
+                  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+            # Named after the PR's branch (GITHUB_HEAD_REF), so each push
+            # updates the same preview. cf prints the result as JSON.
+            - name: Deploy
+              id: deploy
+              working-directory: apps/web
+              run: |
+                  pnpm exec cf previews deploy --prebuilt > preview.json
+                  url=$(jq -r '.preview_urls[0]' preview.json)
+                  echo "url=$url" >> "$GITHUB_OUTPUT"
+                  echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+              env:
+                  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
