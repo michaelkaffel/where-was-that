@@ -61,3 +61,23 @@ test('the API refuses writes from another site', async ({ request }) => {
         error: { code: 'cross_origin_request' },
     });
 });
+
+test('browser errors are reported to the API', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('status')).toHaveText('API ok');
+
+    const reported = page.waitForResponse('**/api/client-errors');
+    // An uncaught exception, as a bug in the app would throw.
+    await page.evaluate(() => {
+        setTimeout(() => {
+            throw new Error('e2e probe');
+        });
+    });
+    const response = await reported;
+    expect(response.status()).toBe(204);
+    expect(response.request().postDataJSON()).toMatchObject({
+        source: 'error',
+        message: expect.stringContaining('e2e probe'),
+        path: '/',
+    });
+});

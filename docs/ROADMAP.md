@@ -48,8 +48,8 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Request hardening: security headers and CSP, same-origin writes, body size limit, XSS lint rules ([#20](https://github.com/michaelkaffel/where-was-that/pull/20))
 - [x] Supply chain: Dependabot, `pnpm audit` in CI, pnpm release-age and trust policies ([#21](https://github.com/michaelkaffel/where-was-that/pull/21))
 - [x] Playwright end-to-end: Chrome and iPhone WebKit against a production build, smoke tests in CI; v1's journey is ported with the features ([#25](https://github.com/michaelkaffel/where-was-that/pull/25))
-- [ ] Error tracking (API and browser) and Workers Logs
-- [ ] CI: preview deploy per PR, pinned `cf`
+- [x] Error tracking (API and browser) and Workers Logs: Workers Issues, with browser errors reported through `/api/client-errors` ([#26](https://github.com/michaelkaffel/where-was-that/pull/26))
+- [ ] CI: preview deploy per PR, pinned `cf`; on the first deploy, check that the Worker's source maps are uploaded
 - [ ] Continuous deploy of `main` to staging at `beta.where-was-that.com`
 
 ## 4. Auth
@@ -57,7 +57,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Better Auth with D1 sessions in an httpOnly `__Host-` cookie; PBKDF2 (600k iterations) as the custom hash; Workers paid plan
 - [ ] Google login with PKCE, with v2's own OAuth client
 - [ ] Email verification and password reset through Resend
-- [ ] Rate limits on login, signup and password reset
+- [ ] Rate limits on login, signup and password reset, and on `/api/client-errors`
 - [ ] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them
 - [ ] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again
 

@@ -70,6 +70,15 @@ export default defineConfig(({ mode }) => {
                 // The API answers its own paths, including its JSON 404s.
                 runWorkerFirst: ['/api/*'],
             },
+            // Workers Logs and Workers Issues (DESIGN.md, Monitoring): request
+            // logs, and errors grouped from uncaught exceptions, 5xx responses
+            // and console.error, browser reports included. Query strings are
+            // kept out of the logs, as they can hold search text and places.
+            observability: {
+                logs: { enabled: true },
+                issues: { enabled: true },
+                redactQueryString: true,
+            },
             env: {
                 // The app's database. Its schema lives in apps/api/src/db and
                 // its migrations in apps/api/migrations.
