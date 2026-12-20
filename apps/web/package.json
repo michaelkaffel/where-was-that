@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "build:staging": "vite build --mode staging",
         "preview": "vite preview",
         "cf-typegen": "cf workers types",
         "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../api/migrations",
