@@ -19,11 +19,17 @@ import * as entrypoint from '../api/src/index.ts' with { type: 'cf-worker' };
  * `domains` are the custom domains a deploy attaches (DNS and certificate
  * included). Until launch only staging has one; production takes
  * where-was-that.com at launch.
+ *
+ * Previews (`cf previews deploy`, one per PR) are builds of staging with
+ * `isPreview` set. They run on the staging Worker's workers.dev preview URLs
+ * but use their own database, so a PR's migrations never touch staging. Only
+ * an environment with a `previewDatabaseId` can be previewed.
  */
 type Environment = {
     workerName: string;
     databaseId: string;
     domains?: string[];
+    previewDatabaseId?: string;
 };
 
 const ENVIRONMENTS = {
@@ -39,6 +45,7 @@ const ENVIRONMENTS = {
         workerName: 'where-was-that-staging',
         databaseId: 'b970b864-ec85-4bec-a7af-813920d70be6',
         domains: ['beta.where-was-that.com'],
+        previewDatabaseId: '08338151-a995-416b-90d4-424a5b14c921',
     },
     production: {
         workerName: 'where-was-that',
@@ -51,7 +58,7 @@ type Mode = keyof typeof ENVIRONMENTS;
 const isMode = (mode: string | undefined): mode is Mode =>
     mode !== undefined && Object.hasOwn(ENVIRONMENTS, mode);
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isPreview }) => {
     // cf's API commands (such as `cf d1 list`) evaluate this file without a
     // mode and read nothing from the Worker, so the local settings serve.
     // Any other unknown mode is a typo: fail rather than build or deploy
@@ -67,6 +74,17 @@ export default defineConfig(({ mode }) => {
             `Unknown mode "${mode}". Use one of: ${Object.keys(ENVIRONMENTS).join(', ')}.`,
         );
     }
+    // A preview uses its own database and must never fall back to the
+    // environment's.
+    let databaseId = environment.databaseId;
+    if (isPreview) {
+        if (environment.previewDatabaseId === undefined) {
+            throw new Error(
+                `Mode "${mode}" has no preview database. Previews are built with --mode staging.`,
+            );
+        }
+        databaseId = environment.previewDatabaseId;
+    }
 
     return {
         worker: {
@@ -78,6 +96,9 @@ export default defineConfig(({ mode }) => {
             // With domains set, the workers.dev URL is off: the Worker is
             // served only where we say.
             domains: environment.domains,
+            // Preview URLs (on workers.dev) stay on where previews are
+            // possible, so each PR's preview gets an address.
+            previewUrls: environment.previewDatabaseId !== undefined,
             assets: {
                 // Unknown paths get index.html, so client-side routes load the app.
                 notFoundHandling: 'single-page-application',
@@ -96,7 +117,7 @@ export default defineConfig(({ mode }) => {
             env: {
                 // The app's database. Its schema lives in apps/api/src/db and
                 // its migrations in apps/api/migrations.
-                DB: bindings.d1({ id: environment.databaseId }),
+                DB: bindings.d1({ id: databaseId }),
             },
         },
     };
