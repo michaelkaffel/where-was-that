@@ -48,7 +48,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Request hardening: security headers and CSP, same-origin writes, body size limit, XSS lint rules ([#20](https://github.com/michaelkaffel/where-was-that/pull/20))
 - [x] Supply chain: Dependabot, `pnpm audit` in CI, pnpm release-age and trust policies ([#21](https://github.com/michaelkaffel/where-was-that/pull/21))
 - [x] Playwright end-to-end: Chrome and iPhone WebKit against a production build, smoke tests in CI; v1's journey is ported with the features ([#25](https://github.com/michaelkaffel/where-was-that/pull/25))
-- [x] Error tracking (API and browser) and Workers Logs: Workers Issues, with browser errors reported through `/api/client-errors`
+- [x] Error tracking (API and browser) and Workers Logs: Workers Issues, with browser errors reported through `/api/client-errors` ([#26](https://github.com/michaelkaffel/where-was-that/pull/26))
 - [ ] CI: preview deploy per PR, pinned `cf`; on the first deploy, check that the Worker's source maps are uploaded
 - [ ] Continuous deploy of `main` to staging at `beta.where-was-that.com`
 
