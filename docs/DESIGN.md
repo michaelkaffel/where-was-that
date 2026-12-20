@@ -445,7 +445,7 @@ Cloudflare's own tools, with no third party (decided 2026-12-20; Sentry can be a
 - **Browser errors** reach the same dashboard through the API. The app listens for uncaught exceptions and unhandled promise rejections and posts each to `POST /api/client-errors`: the message, the stack, and the page's path, never its query string. The API checks the report against the shared `clientErrorReportSchema` and logs it with `console.error` as a `BrowserError`. Browser stacks stay minified, the cost of not publishing source maps.
 - **Abuse:** only our own pages can post reports (the same-origin check), each page load sends at most 10, and the same error once. The endpoint joins the rate limits added with sign-in (step 4).
 - These settings apply to staging and production; local dev and tests print errors to the terminal.
-- **Cloudflare Web Analytics** is not used by v2. The zone's automatic setup (on for v1) would inject its beacon into every page, which the CSP blocks, so `beta.where-was-that.com` is excluded in the Web Analytics site's rules (2026-12-19). Using it later means allowing its script and beacon endpoint in the CSP, one directive at a time, with the reason here.
+- **Cloudflare Web Analytics** is not used by v2. The zone's automatic setup injected its beacon into every page, which the CSP blocks. Excluding one hostname needs the Pro plan, so the `where-was-that.com` site was switched to "Enable with JS Snippet installation" (2026-12-19): nothing is injected anywhere, v1 included, and the site and its history are kept. Using it later means adding the snippet and allowing its script and beacon endpoint in the CSP, one directive at a time, with the reason here.
 
 ## Hosting and cost at about 200 users
 
