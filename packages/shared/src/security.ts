@@ -55,9 +55,10 @@ export const BASE_SECURITY_HEADERS = {
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     // Geolocation (pins) and the camera (photos) for our own pages only;
-    // everything else off.
+    // everything else off. List only features browsers still recognize: an
+    // unknown one (such as the retired browsing-topics) logs a console warning.
     'Permissions-Policy':
-        'camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()',
+        'camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=()',
 } as const;
 
 /** Headers for the static app: the base set plus the app's CSP. */
