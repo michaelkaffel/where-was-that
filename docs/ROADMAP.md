@@ -58,12 +58,13 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Google login with PKCE, with v2's own OAuth client
 - [ ] Email verification and password reset through Resend
 - [ ] Rate limits on login, signup and password reset
+- [ ] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them
 - [ ] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again
 
 ## 5. Port existing features
 
 - [ ] Custom categories, with the three defaults created at signup
-- [ ] Places and notes, with plan limits enforced in the API
+- [ ] Places and notes, with plan limits enforced in the API through one helper, `requireCanAdd`, and a test per adding route (DESIGN.md, Plans and payments)
 - [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
 - [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2
 - [ ] Address search on the place form (geocoder chosen at build time)
@@ -111,5 +112,6 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 12. Payments (when charging starts)
 
-- [ ] Stripe Checkout, Customer Portal and webhooks that set the plan
+- [ ] Stripe Checkout, Customer Portal and webhooks that set the plan: signature checked over the raw body, exempt only from the same-origin check, handlers that set state (DESIGN.md, Plans and payments)
+- [ ] Decide how comped plans work (DESIGN.md, Deferred decisions)
 - [ ] Pricing, terms, refunds and sales tax
