@@ -42,7 +42,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Toolchain: the `cf` CLI and Cloudflare's Vite plugin, replacing wrangler ([#15](https://github.com/michaelkaffel/where-was-that/pull/15))
 - [x] React + Vite app, served by the same Worker as static assets ([#16](https://github.com/michaelkaffel/where-was-that/pull/16))
 - [x] Drizzle with D1 migrations: the app's tables, and their rules tested against a local D1 ([#18](https://github.com/michaelkaffel/where-was-that/pull/18))
-- [ ] Staging and production environments, each with its own D1 database
+- [x] Staging and production environments, each with its own D1 database ([#24](https://github.com/michaelkaffel/where-was-that/pull/24))
 - [x] API tests with Vitest in the Workers runtime, against a local D1 ([#18](https://github.com/michaelkaffel/where-was-that/pull/18))
 - [x] SQL injection guards: lint rules, a literal-text LIKE helper, and hostile-input tests ([#19](https://github.com/michaelkaffel/where-was-that/pull/19))
 - [x] Request hardening: security headers and CSP, same-origin writes, body size limit, XSS lint rules ([#20](https://github.com/michaelkaffel/where-was-that/pull/20))
@@ -50,7 +50,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Playwright end-to-end, ported from v1's `feature/playwright-setup`
 - [ ] Error tracking (API and browser) and Workers Logs
 - [ ] CI: preview deploy per PR, pinned `cf`
-- [ ] Continuous deploy to `beta.where-was-that.com`
+- [ ] Continuous deploy of `main` to staging at `beta.where-was-that.com`
 
 ## 4. Auth
 
@@ -106,7 +106,9 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 11. Launch
 
-- [ ] Point `where-was-that.com` at v2
+- [ ] Add a `dev` branch with `main`'s ruleset: `dev` deploys staging to `beta.where-was-that.com`, `main` deploys production; Dependabot targets `dev`
+- [ ] Point `where-was-that.com` at v2's production Worker
+- [ ] Put `beta.where-was-that.com` behind Cloudflare Access
 - [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker
 - [ ] Archive the `where-was-that-v1` repo; consolidate the Google Cloud projects
 

@@ -407,6 +407,26 @@ How the frontend is set up:
 - **Use unstyled accessible components** for dialogs, menus, popovers and tabs (for example Radix Primitives), styled with CSS Modules. That gives keyboard and screen-reader support without fighting a theme.
 - **Global layers:** `tokens.css` (brand colors, type scale, spacing), `base.css` (reset and typography), then one module per component.
 
+## Environments
+
+Each environment is a mode of `apps/web/cloudflare.config.ts`, which gives it its own Worker and its own D1 database. The config is one function of the mode; an unknown mode stops the build, so a typo can't deploy against the wrong database.
+
+| Mode | Used by | Worker | D1 database |
+| --- | --- | --- | --- |
+| `development` | `pnpm dev` | local only | local state, placeholder id |
+| `test` | Vitest (API tests) | local only | a fresh local D1 per run |
+| `staging` | `vite build --mode staging` | `where-was-that-staging` | `where-was-that-staging` |
+| `production` | `vite build` (Vite's default for builds) | `where-was-that` | `where-was-that-production` |
+
+- **A deploy uses the mode its build recorded:** `cf deploy --prebuilt` reads it from `.cloudflare/output`, so what was built for staging can only go to staging.
+- **Databases:** created on 2026-12-20 in western North America (`WNAM`, D1's default: nearest to whoever creates it), without read replicas. Their ids are in the config and the `db:migrate:*` scripts; an id gives no access without the account's credentials.
+- **Migrations** are applied to a database before code that needs them is deployed: `pnpm --filter @wwt/web db:migrate:staging`, then `db:migrate:production`. `cf deploy` doesn't apply them. Until CI deploys, Michael runs them after signing in with `cf auth login`. So the running code works both before and after a migration, a change that removes or renames a column ships in two steps: first stop using it, then drop it.
+- **Branches and domains** (decided 2026-12-20):
+  - *Until launch:* `main` deploys to **staging**, served at `beta.where-was-that.com`, the only live v2 site. The production Worker and database stay unused, so production starts empty at launch (v2 starts fresh; anyone trying beta signs up again on the real site).
+  - *At launch:* a `dev` branch joins `main`. Feature PRs target `dev`, and a merge to `dev` deploys staging to `beta.where-was-that.com`. A release PR from `dev` to `main` deploys production to `where-was-that.com`. Both branches get the same ruleset (a PR, passing checks, no bypass), and Dependabot targets `dev`. Each migration therefore runs on staging before production. Fixes go to `dev` first, so the branches don't drift.
+  - *Once production is live,* `beta.where-was-that.com` sits behind Cloudflare Access, so only Michael can open it and search engines don't index a second copy of the app.
+- **Secrets** (Better Auth, Resend, later Stripe) are set per environment with test credentials on staging, and never committed.
+
 ## Hosting and cost at about 200 users
 
 Option 3 should cost about $5 a month at 200 users, almost all of it the Workers paid plan. Nothing in the stack suspends when idle, so there are no cold starts to pay to remove.
@@ -472,7 +492,7 @@ Suggested order, each step as one or more PRs. Progress is tracked in [`ROADMAP.
 
 1. Set up the new monorepo (pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`), as a sibling folder of v1, and rename the v1 repo to where-was-that-v1 (done; archived only at launch, since archiving makes it read-only and would block v1 fixes).
 2. Write the new API contract and schema as shared zod schemas: categories, users (profiles and avatars), friends, sharing, activity, notifications, invites, device-made ids for offline sync, and the plan limits module (free and paid).
-3. Scaffold the backend and the web app: a Hono app on Workers, the React + Vite app served by the same Worker as static assets, Drizzle with D1 migrations, staging and production environments, Vitest, Playwright, error tracking, CI with a preview deploy per PR, and a pinned `cf` CLI version. From here, v2 deploys continuously to beta.where-was-that.com.
+3. Scaffold the backend and the web app: a Hono app on Workers, the React + Vite app served by the same Worker as static assets, Drizzle with D1 migrations, staging and production environments, Vitest, Playwright, error tracking, CI with a preview deploy per PR, and a pinned `cf` CLI version. From here, `main` deploys continuously to staging at beta.where-was-that.com.
 4. Add auth with Better Auth: sessions, Google login, email verification, password reset and rate limits, and the account settings page (profile, sign-in settings and deleting the account).
 5. Port the existing features (places, notes, images) onto the new schema, with custom categories in place of the fixed three, plan limits enforced in the API, address search on the place form, and browser-side image compression with a presigned upload to R2, for place photos and avatars.
 6. Add friends, invites and notifications, then view-only sharing and saved copies.
@@ -497,7 +517,7 @@ Decisions:
 | Styling | CSS Modules, with brand tokens as CSS custom properties |
 | Heading font | Chosen during the frontend and dashboard design |
 | Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared, named `@wwt/*`; the pnpm version pinned through corepack and `packageManager`); the v1 repo renamed where-was-that-v1 now and archived at launch |
-| Environments | Staging and production, each with its own D1 database; a preview deploy for every PR |
+| Environments | Staging and production, each with its own Worker and D1 database, as modes of `cloudflare.config.ts` (see Environments); a preview deploy for every PR. Until launch, `main` deploys staging to `beta.where-was-that.com`; at launch, `dev` deploys staging there and `main` deploys production to the apex, with beta behind Cloudflare Access |
 | Testing | Vitest 5 for unit and API tests, one version for the workspace through the pnpm catalog (API tests run in the Workers runtime against a local D1, through `@cloudflare/vitest-plugin`; the Vitest 5 deferral logged 2026-12-18 was resolved by Dependabot's upgrade on 2026-12-20), React component tests with Testing Library in jsdom, plus Playwright end-to-end tests carried over from `feature/playwright-setup`; all run in CI on every PR |
 | Contract formats | Set in `packages/shared` and used in every API request and response. Ids: lowercase UUIDv7, made with the `uuid` package, on the device for offline captures and by the API otherwise. Moments: ISO 8601 strings in UTC (`Z`, no offsets), as `Date#toISOString()` writes them, so they sort as strings. Calendar days, such as the visit date: `YYYY-MM-DD`. Pins: `lat` and `lng` in decimal degrees. D1 stores each in the same form, so rows map to JSON without conversion: ids as text; moments as ISO 8601 text, with `created_at` filled in by SQLite as `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`; calendar days as text; pins as `real`; booleans as 0 or 1. Better Auth's Drizzle adapter reads and writes ISO text date columns too. Errors: every error response is `{ error: { code, message } }`, with a snake\_case `code` for code to match on and a `message` for people |
 | Cloudflare tooling | The `cf` CLI (pinned exactly) with `cloudflare.config.ts` in `apps/web`, and Cloudflare's Vite plugin v2: `vite dev` runs the app and the Worker in workerd on one origin, `vite build` writes `.cloudflare/output`, `cf deploy --prebuilt` deploys it, and `cf d1 migrations` applies D1 migrations (`cf deploy` doesn't). Not wrangler: the Vite plugin v2 reads only `cloudflare.config.ts`, wrangler can't deploy its builds, and the 1.x plugin that still reads `wrangler.jsonc` bundles an older runtime than the compatibility date. Wrangler isn't deprecated, but new tooling targets `cf`. Chosen 2026-12-19, reversing the deferral logged 2026-12-18; `cf` 1.0 and the plugin's 2.0 date from 2026-12-08, hence the exact pins |
@@ -506,7 +526,7 @@ Decisions:
 | Avatars | Initials on a brand-colored circle by default; an uploaded photo, cropped square, shown in a circle |
 | Admin panel | At launch: list and search users, change roles and plans, delete users (Better Auth's admin plugin covers much of this) |
 | Address search | At launch: autocomplete on the place form through a hosted geocoder called from the API, so its key stays server-side; provider chosen at build time (for example Geoapify, LocationIQ or Stadia Maps, after checking free-tier terms). The same provider handles "Find my location" lookups |
-| Cutover | v1 stays live until v2 reaches rough parity; v2 deploys continuously to beta.where-was-that.com; then where-was-that.com switches and v1 infrastructure is retired |
+| Cutover | v1 stays live until v2 reaches rough parity; v2's staging deploys continuously to beta.where-was-that.com; then where-was-that.com switches to v2's production and v1 infrastructure is retired |
 | Logo | SVG master of the current logo, a simplified mark for small sizes, and a one-page usage guide |
 | Color modes | Light and dark at launch, via semantic tokens, following the device setting |
 | Existing users and data | Start fresh (no active users) |
