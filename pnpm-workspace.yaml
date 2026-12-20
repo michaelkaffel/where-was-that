@@ -13,7 +13,8 @@ allowBuilds:
 catalog:
     # Held at 6.0: typescript-eslint supports TypeScript < 6.1 (see DESIGN.md, Deferred decisions).
     typescript: ~6.0.3
-    # Held at 4.1 until its own upgrade PR (see DESIGN.md, Deferred decisions).
+    # One Vitest for every package, the Workers-runtime API tests included
+    # (@cloudflare/vitest-plugin supports Vitest 5).
     vitest: ~5.1.2
     # Used by shared for the contract, and by api and web directly (step 3).
     zod: ^4.6.7
