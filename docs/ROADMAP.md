@@ -47,7 +47,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] SQL injection guards: lint rules, a literal-text LIKE helper, and hostile-input tests ([#19](https://github.com/michaelkaffel/where-was-that/pull/19))
 - [x] Request hardening: security headers and CSP, same-origin writes, body size limit, XSS lint rules ([#20](https://github.com/michaelkaffel/where-was-that/pull/20))
 - [x] Supply chain: Dependabot, `pnpm audit` in CI, pnpm release-age and trust policies ([#21](https://github.com/michaelkaffel/where-was-that/pull/21))
-- [x] Playwright end-to-end: Chrome and iPhone WebKit against a production build, smoke tests in CI; v1's journey is ported with the features
+- [x] Playwright end-to-end: Chrome and iPhone WebKit against a production build, smoke tests in CI; v1's journey is ported with the features ([#25](https://github.com/michaelkaffel/where-was-that/pull/25))
 - [ ] Error tracking (API and browser) and Workers Logs
 - [ ] CI: preview deploy per PR, pinned `cf`
 - [ ] Continuous deploy of `main` to staging at `beta.where-was-that.com`
