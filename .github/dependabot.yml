@@ -1,0 +1,48 @@
+# Dependency updates (DESIGN.md, Supply chain). Security updates ignore the
+# cooldown and arrive as soon as an advisory is published.
+version: 2
+updates:
+    - package-ecosystem: npm # pnpm workspace: pnpm-lock.yaml and the catalog
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+      # Routine updates wait three days after release, so a hijacked version
+      # is usually caught and pulled before it's proposed.
+      cooldown:
+          default-days: 3
+      commit-message:
+          prefix: build
+          include: scope
+      ignore:
+          # Held at 6.x until typescript-eslint supports 7 (Deferred decisions).
+          - dependency-name: typescript
+            update-types: ['version-update:semver-major']
+          # Node types follow the Node major in .nvmrc (24).
+          - dependency-name: '@types/node'
+            update-types: ['version-update:semver-major']
+      groups:
+          # Cloudflare's tools share one workerd build and move together.
+          cloudflare:
+              patterns: ['cf', '@cloudflare/*']
+          drizzle:
+              patterns: ['drizzle-orm', 'drizzle-kit']
+          react:
+              patterns:
+                  ['react', 'react-dom', '@types/react', '@types/react-dom']
+          # Everything else that isn't a major version, in one weekly PR.
+          minor-and-patch:
+              update-types: ['minor', 'patch']
+
+    - package-ecosystem: github-actions # workflows pin actions to commit SHAs
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+      cooldown:
+          default-days: 3
+      commit-message:
+          prefix: ci
+      groups:
+          actions:
+              patterns: ['*']

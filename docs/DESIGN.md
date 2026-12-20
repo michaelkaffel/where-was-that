@@ -173,6 +173,20 @@ Defenses that don't wait for features. SQL injection is covered under Database (
 - **Auth (step 4):** rate limits on login, signup and password reset; redirects after sign-in only to our own paths; identical responses whether or not an account exists.
 - **Outbound calls (step 5):** the geocoder is called only at its fixed host, with the user's text as a query parameter, so a request can't be pointed at another address.
 
+## Supply chain
+
+What we install is code we run, in CI and on the Worker. The defenses:
+
+- **pnpm policies** (`pnpm-workspace.yaml`), checked against every locked version on every install, CI's frozen installs included:
+  - `minimumReleaseAge: 1440`: no version published less than a day ago, the usual window in which a hijacked release is caught and pulled. pnpm 12 defaults to a day already; setting it makes the rule strict.
+  - `trustPolicy: no-downgrade`: no version published with weaker provenance than the same package's earlier releases, as when a release skips the maintainers' signed CI.
+  - pnpm 12's defaults: `blockExoticSubdeps` (only our own direct dependencies may come from git or tarball URLs) and `strictDepBuilds` (install scripts run only for packages in `allowBuilds`: esbuild and workerd).
+- **Dependabot** (`.github/dependabot.yml`): weekly update PRs for npm packages and GitHub Actions. Routine updates wait three days after release (`cooldown`); security updates come at once. Cloudflare's tools, Drizzle and React are grouped so they move together, and other non-major updates come as one PR. TypeScript and `@types/node` majors are held, as recorded in Deferred decisions and `.nvmrc`. Actions are pinned to commit SHAs, so Dependabot is how they stay current.
+- **Dependabot alerts and security updates** are on for the repository, as are GitHub's secret scanning and push protection.
+- **CI audit:** the Audit job runs `pnpm audit --prod --audit-level moderate`, so a known moderate or worse vulnerability in what ships fails the build. Development tools are covered by Dependabot alerts.
+- **Overrides** are logged where they're set. One so far: drizzle-kit still lists the deprecated `@esbuild-kit` loader, which pins esbuild 0.18 (GHSA-67mh-4wv8-2f99, in esbuild's dev server); drizzle-kit never loads it, and the override lifts it to a patched esbuild. Drop it when drizzle-kit removes the dependency.
+- **Exact pins** for tools that run with our credentials or decide the runtime: `cf`, the Cloudflare Vite and Vitest plugins, and drizzle-kit.
+
 ## Account settings
 
 One settings page, where users manage their own account. v1 has this page with two parts, change password and delete account; both are ported, and the rest is new. Better Auth's user endpoints cover most of it.
