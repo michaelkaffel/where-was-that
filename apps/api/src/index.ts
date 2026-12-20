@@ -1,8 +1,16 @@
 import type { ApiError } from '@wwt/shared';
 import { Hono } from 'hono';
+import {
+    limitBodySize,
+    sameOriginOnly,
+    securityHeaders,
+} from './http/hardening';
 
 // The API: one Hono app, served by the Worker under /api/*.
 const app = new Hono<{ Bindings: Env }>().basePath('/api');
+
+// Request hardening, before any route (DESIGN.md, Request hardening).
+app.use(securityHeaders(), sameOriginOnly(), limitBodySize());
 
 app.get('/health', (c) => c.json({ status: 'ok' }));
 

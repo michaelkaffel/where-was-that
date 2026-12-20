@@ -45,6 +45,8 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Staging and production environments, each with its own D1 database
 - [x] API tests with Vitest in the Workers runtime, against a local D1 ([#18](https://github.com/michaelkaffel/where-was-that/pull/18))
 - [x] SQL injection guards: lint rules, a literal-text LIKE helper, and hostile-input tests ([#19](https://github.com/michaelkaffel/where-was-that/pull/19))
+- [x] Request hardening: security headers and CSP, same-origin writes, body size limit, XSS lint rules ([#20](https://github.com/michaelkaffel/where-was-that/pull/20))
+- [ ] Supply chain: Dependabot, `pnpm audit` in CI, a minimum release age
 - [ ] Playwright end-to-end, ported from v1's `feature/playwright-setup`
 - [ ] Error tracking (API and browser) and Workers Logs
 - [ ] CI: preview deploy per PR, pinned `cf`

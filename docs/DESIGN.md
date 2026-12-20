@@ -142,7 +142,7 @@ Platform constraints:
 
 Auth uses Better Auth on the Hono API, with sessions stored in D1 and held in an httpOnly cookie. Nothing auth-related lives in localStorage, so a script injected into the page can't steal a session.
 
-- **Same origin:** one Worker serves the React app and the API at `where-was-that.com/api/*`. There's no CORS to configure, and the cookie can use the `__Host-` prefix with `Secure; HttpOnly; SameSite=Lax; Path=/`. Requests that change data also check the `Origin` header.
+- **Same origin:** one Worker serves the React app and the API at `where-was-that.com/api/*`. There's no CORS to configure, and the cookie can use the `__Host-` prefix with `Secure; HttpOnly; SameSite=Lax; Path=/`. Requests that change data must also come from our own pages (see Request hardening).
 - **Sessions:** a row per session in D1, lasting 30 days and renewed while in use. Sessions can be revoked: logout, "sign out other devices", and automatically after a password change.
 - **Passwords:** PBKDF2-SHA256 through Web Crypto at 600,000 iterations, with the settings stored beside each hash so they can be raised later. It plugs into Better Auth's custom hash option, because the default (scrypt) is too CPU-heavy for Workers. Needs the $5 Workers plan.
 - **Google login:** OAuth with PKCE and a state check. A Google sign-in links to an existing account only when Google reports the email as verified.
@@ -151,6 +151,27 @@ Auth uses Better Auth on the Hono API, with sessions stored in D1 and held in an
 - **Offline:** the IndexedDB outbox survives logout and an expired session, and syncs after the next login.
 
 Better Auth owns the user, session, account and verification tables. The app's tables reference its user id.
+
+## Request hardening
+
+Defenses that don't wait for features. SQL injection is covered under Database (SQL safety).
+
+**In place**
+
+- **Security headers**, defined once in `packages/shared/src/security.ts`. The API sets them on every response, errors included. The web build writes them to the static assets' `_headers` file, because Cloudflare serves the app's files without running the Worker.
+  - *Content-Security-Policy* for the app: scripts, styles, fonts, connections and workers only from our own origin; images also from `data:` and `blob:` (local photo previews); no plugins, no `<base>` changes, forms only to our origin, and nothing may frame the app. No `unsafe-inline` or `unsafe-eval`. API responses get `default-src 'none'`. The policy is loosened one directive at a time when a feature needs it (MapLibre's workers and tiles, photos from R2, Sentry), with the reason recorded here. `vite dev` runs without it, since Vite's dev server injects inline scripts; `vite preview` serves the real headers.
+  - *Also:* `nosniff`, `strict-origin-when-cross-origin` referrers, HSTS for a year (no preload list until the apex moves to v2), `X-Frame-Options: DENY`, same-origin opener and resource policies, and a permissions policy that allows only the camera and geolocation, on our own pages. API responses are `Cache-Control: no-store`.
+- **Same-origin writes (CSRF):** every `/api` request other than GET, HEAD and OPTIONS must carry `Sec-Fetch-Site: same-origin`, or, from a browser that doesn't send it, an `Origin` equal to ours; anything else gets 403 `cross_origin_request`. This covers every content type, JSON included; Hono's own `csrf()` checks only form types. Server-to-server callers, such as a payment webhook, will be exempted by path, each with its own signature check. Together with the `SameSite=Lax` cookie, this is the CSRF defense.
+- **Body size:** `/api` reads at most 100 KB per request, checked from `Content-Length` and while streaming; larger bodies get 413 `payload_too_large`. Photos never pass through the API.
+- **XSS:** React escapes what it renders and refuses `javascript:` URLs. Lint in `apps/web` fails on the ways around that: `dangerouslySetInnerHTML`, `innerHTML` and `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` and `new Function`, and `javascript:` strings. The CSP is the second line.
+
+**Rules for the steps ahead**
+
+- **Access control** is the biggest risk, since D1 has no row-level security. Every query that reads or changes a user's data filters by owner, or by share for friends, through shared query helpers. Every route gets a test in which a second user tries to read or change the first user's data and is refused (404, so ids can't be probed).
+- **Mass assignment:** routes write only the fields their zod schema parsed, never the request body itself.
+- **Uploads (step 5):** the server makes every R2 key; only WebP and JPEG are accepted (never SVG, which can carry scripts); the size and content type are signed into the presigned URL; photos are served with `nosniff` and their real type.
+- **Auth (step 4):** rate limits on login, signup and password reset; redirects after sign-in only to our own paths; identical responses whether or not an account exists.
+- **Outbound calls (step 5):** the geocoder is called only at its fixed host, with the user's text as a query parameter, so a request can't be pointed at another address.
 
 ## Account settings
 
