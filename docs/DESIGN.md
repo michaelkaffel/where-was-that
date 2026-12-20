@@ -407,6 +407,22 @@ How the frontend is set up:
 - **Use unstyled accessible components** for dialogs, menus, popovers and tabs (for example Radix Primitives), styled with CSS Modules. That gives keyboard and screen-reader support without fighting a theme.
 - **Global layers:** `tokens.css` (brand colors, type scale, spacing), `base.css` (reset and typography), then one module per component.
 
+## Environments
+
+Each environment is a mode of `apps/web/cloudflare.config.ts`, which gives it its own Worker and its own D1 database. The config is one function of the mode; an unknown mode stops the build, so a typo can't deploy against the wrong database.
+
+| Mode | Used by | Worker | D1 database |
+| --- | --- | --- | --- |
+| `development` | `pnpm dev` | local only | local state, placeholder id |
+| `test` | Vitest (API tests) | local only | a fresh local D1 per run |
+| `staging` | `vite build --mode staging` | `where-was-that-staging` | `where-was-that-staging` |
+| `production` | `vite build` (Vite's default for builds) | `where-was-that` | `where-was-that-production` |
+
+- **A deploy uses the mode its build recorded:** `cf deploy --prebuilt` reads it from `.cloudflare/output`, so what was built for staging can only go to staging.
+- **Databases:** created on 2026-12-20 in western North America (`WNAM`, D1's default: nearest to whoever creates it), without read replicas. Their ids are in the config and the `db:migrate:*` scripts; an id gives no access without the account's credentials.
+- **Migrations** are applied to a database before code that needs them is deployed: `pnpm --filter @wwt/web db:migrate:staging`, then `db:migrate:production`. `cf deploy` doesn't apply them. Until CI deploys, Michael runs them after signing in with `cf auth login`. So the running code works both before and after a migration, a change that removes or renames a column ships in two steps: first stop using it, then drop it.
+- **Domains** come with the deploy steps: production serves `beta.where-was-that.com` until launch, then the apex. Secrets (Better Auth, Resend, later Stripe) are set per environment with test credentials on staging, and never committed.
+
 ## Hosting and cost at about 200 users
 
 Option 3 should cost about $5 a month at 200 users, almost all of it the Workers paid plan. Nothing in the stack suspends when idle, so there are no cold starts to pay to remove.
@@ -497,7 +513,7 @@ Decisions:
 | Styling | CSS Modules, with brand tokens as CSS custom properties |
 | Heading font | Chosen during the frontend and dashboard design |
 | Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared, named `@wwt/*`; the pnpm version pinned through corepack and `packageManager`); the v1 repo renamed where-was-that-v1 now and archived at launch |
-| Environments | Staging and production, each with its own D1 database; a preview deploy for every PR |
+| Environments | Staging and production, each with its own Worker and D1 database, as modes of `cloudflare.config.ts` (see Environments); a preview deploy for every PR |
 | Testing | Vitest 5 for unit and API tests, one version for the workspace through the pnpm catalog (API tests run in the Workers runtime against a local D1, through `@cloudflare/vitest-plugin`; the Vitest 5 deferral logged 2026-12-18 was resolved by Dependabot's upgrade on 2026-12-20), React component tests with Testing Library in jsdom, plus Playwright end-to-end tests carried over from `feature/playwright-setup`; all run in CI on every PR |
 | Contract formats | Set in `packages/shared` and used in every API request and response. Ids: lowercase UUIDv7, made with the `uuid` package, on the device for offline captures and by the API otherwise. Moments: ISO 8601 strings in UTC (`Z`, no offsets), as `Date#toISOString()` writes them, so they sort as strings. Calendar days, such as the visit date: `YYYY-MM-DD`. Pins: `lat` and `lng` in decimal degrees. D1 stores each in the same form, so rows map to JSON without conversion: ids as text; moments as ISO 8601 text, with `created_at` filled in by SQLite as `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`; calendar days as text; pins as `real`; booleans as 0 or 1. Better Auth's Drizzle adapter reads and writes ISO text date columns too. Errors: every error response is `{ error: { code, message } }`, with a snake\_case `code` for code to match on and a `message` for people |
 | Cloudflare tooling | The `cf` CLI (pinned exactly) with `cloudflare.config.ts` in `apps/web`, and Cloudflare's Vite plugin v2: `vite dev` runs the app and the Worker in workerd on one origin, `vite build` writes `.cloudflare/output`, `cf deploy --prebuilt` deploys it, and `cf d1 migrations` applies D1 migrations (`cf deploy` doesn't). Not wrangler: the Vite plugin v2 reads only `cloudflare.config.ts`, wrangler can't deploy its builds, and the 1.x plugin that still reads `wrangler.jsonc` bundles an older runtime than the compatibility date. Wrangler isn't deprecated, but new tooling targets `cf`. Chosen 2026-12-19, reversing the deferral logged 2026-12-18; `cf` 1.0 and the plugin's 2.0 date from 2026-12-08, hence the exact pins |

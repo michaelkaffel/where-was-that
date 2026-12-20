@@ -21,11 +21,12 @@ pnpm install
 | Command | Does |
 | --- | --- |
 | `pnpm dev` | Runs Vite with Cloudflare's plugin: the app and the Worker's API together, at http://localhost:5173 (try `/api/health`) |
-| `pnpm --filter @wwt/web build` | Builds the app and the Worker into `apps/web/.cloudflare/output`, for `cf deploy`; `preview` serves that build locally |
+| `pnpm --filter @wwt/web build` | Builds the app and the production Worker into `apps/web/.cloudflare/output`, for `cf deploy --prebuilt`; add `-- --mode staging` for staging. `preview` serves the build locally |
 | `pnpm typecheck` | Type-checks every package, and checks the Worker's generated types and the database migrations are current |
 | `pnpm test` | Vitest, in every package that has tests; the API's run in the Workers runtime against a local D1 |
 | `pnpm --filter @wwt/api db:generate` | Writes a migration for changes to `apps/api/src/db/schema.ts` |
 | `pnpm --filter @wwt/web db:migrate:local` | Applies migrations to the local D1 that `pnpm dev` uses |
+| `pnpm --filter @wwt/web db:migrate:staging` / `db:migrate:production` | Applies migrations to that environment's D1 database (needs `cf auth login`) |
 | `pnpm lint` | ESLint, with type-aware rules |
 | `pnpm format` / `pnpm format:check` | Prettier: write, or check only |
 

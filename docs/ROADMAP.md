@@ -42,7 +42,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Toolchain: the `cf` CLI and Cloudflare's Vite plugin, replacing wrangler ([#15](https://github.com/michaelkaffel/where-was-that/pull/15))
 - [x] React + Vite app, served by the same Worker as static assets ([#16](https://github.com/michaelkaffel/where-was-that/pull/16))
 - [x] Drizzle with D1 migrations: the app's tables, and their rules tested against a local D1 ([#18](https://github.com/michaelkaffel/where-was-that/pull/18))
-- [ ] Staging and production environments, each with its own D1 database
+- [x] Staging and production environments, each with its own D1 database
 - [x] API tests with Vitest in the Workers runtime, against a local D1 ([#18](https://github.com/michaelkaffel/where-was-that/pull/18))
 - [x] SQL injection guards: lint rules, a literal-text LIKE helper, and hostile-input tests ([#19](https://github.com/michaelkaffel/where-was-that/pull/19))
 - [x] Request hardening: security headers and CSP, same-origin writes, body size limit, XSS lint rules ([#20](https://github.com/michaelkaffel/where-was-that/pull/20))

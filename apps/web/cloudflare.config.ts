@@ -6,25 +6,75 @@
 import { bindings, defineConfig } from 'cf/config';
 import * as entrypoint from '../api/src/index.ts' with { type: 'cf-worker' };
 
-export default defineConfig({
-    worker: {
-        name: 'where-was-that',
-        // The Workers runtime behavior this code is written against. Raise it
-        // deliberately, after reading the changes it opts into.
-        compatibilityDate: '2026-12-16',
-        entrypoint,
-        assets: {
-            // Unknown paths get index.html, so client-side routes load the app.
-            notFoundHandling: 'single-page-application',
-            // The API answers its own paths, including its JSON 404s.
-            runWorkerFirst: ['/api/*'],
-        },
-        env: {
-            // The app's database. Its schema lives in apps/api/src/db and its
-            // migrations in apps/api/migrations. The id is a placeholder for
-            // local dev and tests (the `db:migrate:local` script repeats it);
-            // staging and production get real databases in a later step 3 PR.
-            DB: bindings.d1({ id: '00000000-0000-4000-8000-000000000000' }),
-        },
+/**
+ * One environment per mode (DESIGN.md, Environments). Vite picks the mode:
+ * `development` for `vite` (dev), `production` for `vite build`, and `test`
+ * for Vitest; pass `--mode staging` for staging. A deploy uses the mode its
+ * build recorded.
+ *
+ * Each environment has its own Worker and its own D1 database. The db:migrate
+ * scripts in package.json repeat these database ids. Local dev and tests use
+ * a placeholder id: their database exists only in local state.
+ */
+const ENVIRONMENTS = {
+    development: {
+        workerName: 'where-was-that',
+        databaseId: '00000000-0000-4000-8000-000000000000',
     },
+    test: {
+        workerName: 'where-was-that',
+        databaseId: '00000000-0000-4000-8000-000000000000',
+    },
+    staging: {
+        workerName: 'where-was-that-staging',
+        databaseId: 'b970b864-ec85-4bec-a7af-813920d70be6',
+    },
+    production: {
+        workerName: 'where-was-that',
+        databaseId: '8c3e6747-7eca-447d-aeca-6c9933e5f34f',
+    },
+} as const;
+
+type Mode = keyof typeof ENVIRONMENTS;
+
+const isMode = (mode: string | undefined): mode is Mode =>
+    mode !== undefined && Object.hasOwn(ENVIRONMENTS, mode);
+
+export default defineConfig(({ mode }) => {
+    // cf's API commands (such as `cf d1 list`) evaluate this file without a
+    // mode and read nothing from the Worker, so the local settings serve.
+    // Any other unknown mode is a typo: fail rather than build or deploy
+    // against the wrong database.
+    const environment =
+        mode === undefined
+            ? ENVIRONMENTS.development
+            : isMode(mode)
+              ? ENVIRONMENTS[mode]
+              : null;
+    if (environment === null) {
+        throw new Error(
+            `Unknown mode "${mode}". Use one of: ${Object.keys(ENVIRONMENTS).join(', ')}.`,
+        );
+    }
+
+    return {
+        worker: {
+            name: environment.workerName,
+            // The Workers runtime behavior this code is written against. Raise
+            // it deliberately, after reading the changes it opts into.
+            compatibilityDate: '2026-12-16',
+            entrypoint,
+            assets: {
+                // Unknown paths get index.html, so client-side routes load the app.
+                notFoundHandling: 'single-page-application',
+                // The API answers its own paths, including its JSON 404s.
+                runWorkerFirst: ['/api/*'],
+            },
+            env: {
+                // The app's database. Its schema lives in apps/api/src/db and
+                // its migrations in apps/api/migrations.
+                DB: bindings.d1({ id: environment.databaseId }),
+            },
+        },
+    };
 });
