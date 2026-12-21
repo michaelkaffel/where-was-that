@@ -50,7 +50,8 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Playwright end-to-end: Chrome and iPhone WebKit against a production build, smoke tests in CI; v1's journey is ported with the features ([#25](https://github.com/michaelkaffel/where-was-that/pull/25))
 - [x] Error tracking (API and browser) and Workers Logs: Workers Issues, with browser errors reported through `/api/client-errors` ([#26](https://github.com/michaelkaffel/where-was-that/pull/26))
 - [x] Continuous deploy of `main` to staging at `beta.where-was-that.com`, migrating first; on the first deploy, check that the Worker's source maps are uploaded ([#27](https://github.com/michaelkaffel/where-was-that/pull/27))
-- [x] CI: preview deploy per PR, pinned `cf`, with its own D1 database; deleted when the PR closes ([#28](https://github.com/michaelkaffel/where-was-that/pull/28))
+- [x] CI: preview deploy per PR, pinned `cf`, on a preview D1 database shared by all previews; the preview (not the database) is deleted when the PR closes ([#28](https://github.com/michaelkaffel/where-was-that/pull/28))
+- [x] Preview cleanup resets the preview database only when it has a migration `main` doesn't, so a preview account lasts between PRs
 
 ## 4. Auth
 
