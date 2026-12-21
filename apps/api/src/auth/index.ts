@@ -1,0 +1,183 @@
+import { newId, planSchema, usernameSchema } from '@wwt/shared';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { betterAuth } from 'better-auth/minimal';
+import { username } from 'better-auth/plugins/username';
+import { createDb, type Db, schema } from '../db';
+import { hashPassword, verifyPassword } from './password';
+import { generateUsername } from './username';
+
+// Better Auth on the Hono API (DESIGN.md, Authentication): email and password
+// sign-in, sessions in D1 behind an httpOnly cookie, nothing in localStorage.
+// Google login, email verification and password reset, and rate limits come
+// in their own PRs.
+
+const DAY = 60 * 60 * 24;
+
+/** Sessions last 30 days and are renewed once a day while in use. */
+const SESSION_DAYS = 30;
+
+/**
+ * Better Auth's cookies, named by us so they can carry the `__Host-` prefix
+ * (Better Auth would add `__Secure-`): Secure, no Domain and Path=/, so no
+ * other subdomain or path can set or read them. Plain http (local dev and
+ * tests on localhost) gets unprefixed names, since `__Host-` requires Secure
+ * and WebKit refuses Secure cookies over http.
+ */
+const COOKIES = [
+    'session_token',
+    'session_data',
+    'dont_remember',
+    'account_data',
+] as const;
+
+export const cookieName = (
+    origin: string,
+    cookie: (typeof COOKIES)[number],
+): string =>
+    origin.startsWith('https://') ? `__Host-wwt.${cookie}` : `wwt.${cookie}`;
+
+/** The shortest secret accepted: 32 bytes of base64 (`openssl rand -base64 32`). */
+const MIN_SECRET_LENGTH = 44;
+
+/** Columns the app sets itself; no sign-up or profile request may set them. */
+const appOnly = { required: false, input: false } as const;
+
+const createAuth = (db: Db, secret: string, origin: string) =>
+    betterAuth({
+        appName: 'Where Was That',
+        // Each Worker serves one origin per request (beta, production, a PR's
+        // preview URL, localhost), and the API is on that same origin. The
+        // request's own URL is set by Cloudflare's routing, not the client.
+        baseURL: origin,
+        basePath: '/api/auth',
+        secret,
+        database: drizzleAdapter(db, { provider: 'sqlite', schema }),
+        telemetry: { enabled: false },
+
+        emailAndPassword: {
+            enabled: true,
+            minPasswordLength: 8,
+            maxPasswordLength: 128,
+            password: { hash: hashPassword, verify: verifyPassword },
+            // A password reset signs out every device. A password change
+            // does the same for other devices: the settings page sends
+            // `revokeOtherSessions` with it.
+            revokeSessionsOnPasswordReset: true,
+        },
+
+        user: {
+            modelName: 'users',
+            fields: { name: 'displayName' },
+            additionalFields: {
+                plan: {
+                    ...appOnly,
+                    type: [...planSchema.options],
+                    defaultValue: 'free',
+                },
+                isAdmin: { ...appOnly, type: 'boolean', defaultValue: false },
+                isDemo: { ...appOnly, type: 'boolean', defaultValue: false },
+                demoExpiresAt: { ...appOnly, type: 'date' },
+                isSystem: { ...appOnly, type: 'boolean', defaultValue: false },
+                // Set by the avatar upload (build step 5), not by Better Auth.
+                avatarKey: { ...appOnly, type: 'string' },
+            },
+        },
+        session: {
+            modelName: 'sessions',
+            expiresIn: SESSION_DAYS * DAY,
+            updateAge: DAY,
+        },
+        account: { modelName: 'accounts' },
+        verification: {
+            modelName: 'verifications',
+            storeIdentifier: 'hashed',
+        },
+
+        plugins: [
+            username({
+                minUsernameLength: 3,
+                maxUsernameLength: 30,
+                // Check after lowercasing, with the shared contract's rules.
+                validationOrder: { username: 'post-normalization' },
+                usernameValidator: (value) =>
+                    usernameSchema.safeParse(value).success,
+                displayUsername: false,
+            }),
+        ],
+
+        databaseHooks: {
+            user: {
+                create: {
+                    // A sign-up without a username, such as Google's, gets
+                    // one made from the email.
+                    before: async (user) => {
+                        if (typeof user.username === 'string') return;
+                        return {
+                            data: {
+                                ...user,
+                                username: await generateUsername(
+                                    db,
+                                    user.email,
+                                ),
+                            },
+                        };
+                    },
+                },
+            },
+        },
+
+        advanced: {
+            database: { generateId: () => newId() },
+            // Cloudflare sets this header; clients can't.
+            ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
+            // The cookie names below carry the prefix; see COOKIES.
+            useSecureCookies: false,
+            defaultCookieAttributes: {
+                secure: origin.startsWith('https://'),
+                httpOnly: true,
+                sameSite: 'lax',
+                path: '/',
+            },
+            cookies: Object.fromEntries(
+                COOKIES.map((cookie) => [
+                    cookie,
+                    { name: cookieName(origin, cookie) },
+                ]),
+            ),
+        },
+
+        // Better Auth's in-memory limiter is per isolate on Workers, so it
+        // limits little. Rate limits on login, signup and password reset come
+        // with Workers' rate-limiting binding (ROADMAP, step 4).
+        rateLimit: { enabled: false },
+    });
+
+export type Auth = ReturnType<typeof createAuth>;
+
+/** One Better Auth instance per database binding and origin, kept per isolate. */
+const instances = new WeakMap<D1Database, Map<string, Auth>>();
+
+/**
+ * Better Auth for this request's origin. Throws if the Worker has no usable
+ * BETTER_AUTH_SECRET, so a missing secret fails loudly rather than signing
+ * sessions with nothing.
+ */
+export const getAuth = (env: Env, origin: string): Auth => {
+    const secret = env.BETTER_AUTH_SECRET;
+    if (typeof secret !== 'string' || secret.length < MIN_SECRET_LENGTH) {
+        throw new Error(
+            'BETTER_AUTH_SECRET is missing or too short; see DESIGN.md, Authentication.',
+        );
+    }
+    let byOrigin = instances.get(env.DB);
+    if (byOrigin === undefined) {
+        byOrigin = new Map();
+        instances.set(env.DB, byOrigin);
+    }
+    let auth = byOrigin.get(origin);
+    if (auth === undefined) {
+        auth = createAuth(createDb(env.DB), secret, origin);
+        byOrigin.set(origin, auth);
+    }
+    return auth;
+};

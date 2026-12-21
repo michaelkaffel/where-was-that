@@ -3,13 +3,13 @@ import { activityEventSchema, activityQuerySchema } from './activity';
 import { newId } from './ids';
 
 const sam = {
-    id: 'user-1',
+    id: newId(),
     username: 'sam_99',
     displayName: 'Sam',
     avatarKey: null,
 };
 const alex = {
-    id: 'user-2',
+    id: newId(),
     username: 'alex',
     displayName: 'Alex',
     avatarKey: null,

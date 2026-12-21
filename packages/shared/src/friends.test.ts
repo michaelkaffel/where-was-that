@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { newId } from './ids';
 import {
     friendRequestsSchema,
     friendshipStatusSchema,
@@ -41,7 +42,7 @@ describe('friendRequestsSchema', () => {
     it('holds incoming and outgoing requests', () => {
         const request = {
             user: {
-                id: 'user-1',
+                id: newId(),
                 username: 'sam_99',
                 displayName: 'Sam',
                 avatarKey: null,

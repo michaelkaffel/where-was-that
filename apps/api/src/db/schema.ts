@@ -38,10 +38,11 @@ import {
 // cascade. A category that still has places can't be deleted on its own.
 
 /**
- * Better Auth's user table (build step 4) plus the app's own columns. Better
- * Auth needs id, name (mapped to displayName), email, emailVerified, image,
- * createdAt and updatedAt; its session, account and verification tables come
- * with auth.
+ * Better Auth's user table plus the app's own columns. Better Auth needs id,
+ * name (mapped to displayName), email, emailVerified, image, createdAt and
+ * updatedAt; its username plugin owns username. The app's columns are
+ * declared to Better Auth with `input: false` (apps/api/src/auth), so no
+ * sign-up or profile request can set them.
  */
 export const users = sqliteTable(
     'users',
@@ -78,6 +79,79 @@ export const users = sqliteTable(
             sql`(${t.isDemo} = 1) = (${t.demoExpiresAt} is not null)`,
         ),
     ],
+);
+
+// Better Auth's own tables (DESIGN.md, Authentication). Their columns are the
+// ones Better Auth reads and writes; it finds each table by its export name
+// here and each column by its property name, and checks them on first use.
+
+/**
+ * Sign-in sessions, one row per signed-in device. The token is the session
+ * cookie's value; deleting a row signs that device out.
+ */
+export const sessions = sqliteTable(
+    'sessions',
+    {
+        id: id().primaryKey(),
+        userId: text()
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        token: text().notNull().unique(),
+        expiresAt: moment().notNull(),
+        ipAddress: text(),
+        userAgent: text(),
+        createdAt: createdAt(),
+        updatedAt: moment().notNull().default(NOW),
+    },
+    (t) => [index('sessions_user').on(t.userId)],
+);
+
+/**
+ * Ways to sign in: a password (providerId `credential`, with the PBKDF2 hash
+ * in password) or a Google link (providerId `google`, keyed by Google's
+ * account id). Better Auth never returns the token or password columns.
+ */
+export const accounts = sqliteTable(
+    'accounts',
+    {
+        id: id().primaryKey(),
+        userId: text()
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        providerId: text().notNull(),
+        accountId: text().notNull(),
+        password: text(),
+        accessToken: text(),
+        refreshToken: text(),
+        idToken: text(),
+        accessTokenExpiresAt: moment(),
+        refreshTokenExpiresAt: moment(),
+        scope: text(),
+        createdAt: createdAt(),
+        updatedAt: moment().notNull().default(NOW),
+    },
+    (t) => [
+        uniqueIndex('accounts_provider_account').on(t.providerId, t.accountId),
+        index('accounts_user').on(t.userId),
+    ],
+);
+
+/**
+ * Short-lived tokens: email verification, password reset and the OAuth state.
+ * The identifier, which holds the token, is stored as a hash
+ * (`storeIdentifier: 'hashed'`), so a leaked row can't be used.
+ */
+export const verifications = sqliteTable(
+    'verifications',
+    {
+        id: id().primaryKey(),
+        identifier: text().notNull(),
+        value: text().notNull(),
+        expiresAt: moment().notNull(),
+        createdAt: createdAt(),
+        updatedAt: moment().notNull().default(NOW),
+    },
+    (t) => [index('verifications_identifier').on(t.identifier)],
 );
 
 /** Each user's categories; the three defaults are created at signup. */

@@ -7,7 +7,7 @@ import {
 } from './notifications';
 
 const sam = {
-    id: 'user-1',
+    id: newId(),
     username: 'sam_99',
     displayName: 'Sam',
     avatarKey: null,

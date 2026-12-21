@@ -84,6 +84,10 @@ jobs:
             - run: pnpm install --frozen-lockfile
             # The browsers match the pinned @playwright/test version.
             - run: pnpm --filter @wwt/web exec playwright install --with-deps chromium webkit
+            # The Worker's secrets for `vite preview`, as apps/web/.dev.vars
+            # holds them locally. A random value per run: nothing outlives it.
+            - name: Write local Worker secrets
+              run: printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 32)" > apps/web/.dev.vars
             - run: pnpm --filter @wwt/web test:e2e
 
             # The HTML report, with traces of retried tests, for when it fails.
@@ -202,15 +206,26 @@ jobs:
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
             # Named after the PR's branch (GITHUB_HEAD_REF), so each push
-            # updates the same preview. cf prints the result as JSON.
+            # updates the same preview. cf prints the result as JSON. Previews
+            # don't inherit the staging Worker's secrets, so each deploy
+            # uploads them; the file is written outside the repository and
+            # passed as JSON, so no value is expanded.
             - name: Deploy
               id: deploy
               working-directory: apps/web
               run: |
-                  pnpm exec cf previews deploy --prebuilt > preview.json
+                  if [ -z "$BETTER_AUTH_SECRET" ]; then
+                      echo "::error::The preview environment has no BETTER_AUTH_SECRET secret."
+                      exit 1
+                  fi
+                  secrets="$RUNNER_TEMP/preview-secrets.json"
+                  jq -n --arg secret "$BETTER_AUTH_SECRET" '{BETTER_AUTH_SECRET: $secret}' > "$secrets"
+                  pnpm exec cf previews deploy --prebuilt --secrets-file "$secrets" > preview.json
+                  rm "$secrets"
                   url=$(jq -r '.preview_urls[0]' preview.json)
                   echo "url=$url" >> "$GITHUB_OUTPUT"
                   echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+                  BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}

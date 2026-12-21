@@ -11,11 +11,18 @@ export default defineConfig({
             miniflare: {
                 bindings: {
                     TEST_MIGRATIONS: await readD1Migrations('./migrations'),
+                    // A fixed secret for tests only; real ones are Worker
+                    // secrets (DESIGN.md, Authentication).
+                    BETTER_AUTH_SECRET:
+                        'test-only-secret-not-used-anywhere-else-0000000',
                 },
             },
         })),
     ],
     test: {
         setupFiles: ['./test/apply-migrations.ts'],
+        // Password hashing is deliberately slow (PBKDF2 at 600k iterations,
+        // in JavaScript), so auth tests take seconds; CI runners are slower.
+        testTimeout: 20_000,
     },
 });
