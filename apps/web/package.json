@@ -11,6 +11,7 @@
         "preview": "vite preview",
         "cf-typegen": "cf workers types",
         "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../api/migrations",
+        "db:migrate:local-production": "cf d1 migrations apply 8c3e6747-7eca-447d-aeca-6c9933e5f34f --local --dir ../api/migrations",
         "db:migrate:staging": "cf d1 migrations apply b970b864-ec85-4bec-a7af-813920d70be6 --dir ../api/migrations",
         "db:migrate:preview": "cf d1 migrations apply 08338151-a995-416b-90d4-424a5b14c921 --dir ../api/migrations",
         "db:migrate:production": "cf d1 migrations apply 8c3e6747-7eca-447d-aeca-6c9933e5f34f --dir ../api/migrations",
