@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hashPassword, PBKDF2_ITERATIONS, verifyPassword } from './password';
 
 describe('hashPassword', () => {
@@ -10,6 +10,19 @@ describe('hashPassword', () => {
         expect(PBKDF2_ITERATIONS).toBe(600_000);
         expect(atob(salt ?? '')).toHaveLength(16);
         expect(atob(digest ?? '')).toHaveLength(32);
+    });
+
+    // Cloudflare refuses Web Crypto PBKDF2 above 100,000 iterations, but the
+    // local runtime allows it, so only this test would catch a switch back.
+    it("doesn't use Web Crypto's PBKDF2, which Cloudflare caps", async () => {
+        const deriveBits = vi.spyOn(crypto.subtle, 'deriveBits');
+        const hash = await hashPassword('correct horse battery staple');
+        await verifyPassword({
+            hash,
+            password: 'correct horse battery staple',
+        });
+        expect(deriveBits).not.toHaveBeenCalled();
+        deriveBits.mockRestore();
     });
 
     it('salts every hash', async () => {
@@ -45,6 +58,8 @@ describe('verifyPassword', () => {
 
     it('verifies with the settings stored in the hash', async () => {
         // A hash made at a lower count, as when the default is raised later.
+        // Made with Web Crypto, so this also checks that our JavaScript
+        // PBKDF2 gives the standard result.
         const salt = new Uint8Array(16).fill(7);
         const key = await crypto.subtle.importKey(
             'raw',
@@ -80,7 +95,7 @@ describe('verifyPassword', () => {
         ],
         [
             'a count too high to run',
-            'pbkdf2-sha256$99999999$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+            'pbkdf2-sha256$2000001$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
         ],
         ['bad base64', 'pbkdf2-sha256$600000$!!!$!!!'],
         [

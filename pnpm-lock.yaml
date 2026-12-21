@@ -230,6 +230,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@noble/hashes':
+        specifier: 2.5.1
+        version: 2.5.1
       '@wwt/shared':
         specifier: workspace:*
         version: link:../../packages/shared

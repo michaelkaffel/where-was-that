@@ -1,9 +1,18 @@
+import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+
 // Password hashing for Better Auth (DESIGN.md, Authentication): PBKDF2 with
-// SHA-256 through Web Crypto, in place of Better Auth's default scrypt, which
-// is too CPU-heavy for Workers. Each hash carries its own settings, so the
-// iteration count can be raised later without breaking existing hashes:
+// SHA-256, in place of Better Auth's default scrypt, which is too CPU-heavy
+// for Workers. Each hash carries its own settings, so the iteration count can
+// be raised later without breaking existing hashes:
 //
 //     pbkdf2-sha256$600000$<salt, base64>$<hash, base64>
+//
+// It runs in JavaScript (@noble/hashes), not Web Crypto: Cloudflare refuses
+// PBKDF2 above 100,000 iterations in both Web Crypto and node:crypto, though
+// the local runtime doesn't (measured on 2026-12-20). About a second of CPU
+// per hash on Workers. The output is standard PBKDF2, the same as Web
+// Crypto's, which password.test.ts checks.
 
 const SCHEME = 'pbkdf2-sha256';
 
@@ -16,10 +25,10 @@ const HASH_BYTES = 32;
 /**
  * Bounds on a stored iteration count. Hashes are only ever written by
  * hashPassword, so a count outside these is a corrupt row; the upper bound
- * keeps one from costing minutes of CPU.
+ * keeps one from costing more than a few seconds of CPU.
  */
 const MIN_ITERATIONS = 100_000;
-const MAX_ITERATIONS = 10_000_000;
+const MAX_ITERATIONS = 2_000_000;
 
 const encoder = new TextEncoder();
 
@@ -39,19 +48,14 @@ const derive = async (
     salt: Uint8Array<ArrayBuffer>,
     iterations: number,
 ): Promise<Uint8Array<ArrayBuffer>> => {
-    const key = await crypto.subtle.importKey(
-        'raw',
+    const hash = await pbkdf2Async(
+        sha256,
         encoder.encode(password.normalize('NFKC')),
-        'PBKDF2',
-        false,
-        ['deriveBits'],
+        salt,
+        { c: iterations, dkLen: HASH_BYTES },
     );
-    const bits = await crypto.subtle.deriveBits(
-        { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
-        key,
-        HASH_BYTES * 8,
-    );
-    return new Uint8Array(bits);
+    // A copy on a plain ArrayBuffer, as timingSafeEqual expects.
+    return new Uint8Array(hash);
 };
 
 /** Hashes a password with a new random salt, at the current settings. */
