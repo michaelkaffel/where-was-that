@@ -56,7 +56,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [x] Better Auth with D1 sessions in an httpOnly `__Host-` cookie; PBKDF2 (600k iterations) as the custom hash; Workers paid plan; usernames chosen at sign-up or made from the email ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
 - [ ] Google login with PKCE, with v2's own OAuth client
-- [x] Email verification (required before sign-in) and password reset through Resend
+- [x] Email verification (required before sign-in) and password reset through Resend ([#32](https://github.com/michaelkaffel/where-was-that/pull/32))
 - [x] Rate limits on login, signup and password reset, and on `/api/client-errors` ([#31](https://github.com/michaelkaffel/where-was-that/pull/31))
 - [x] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
 - [ ] Sign-up, sign-in, check-your-email and reset-password pages in the web app (the API's links already point to `/` and `/reset-password`)
