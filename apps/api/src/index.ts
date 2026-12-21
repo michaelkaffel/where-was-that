@@ -6,6 +6,12 @@ import {
     sameOriginOnly,
     securityHeaders,
 } from './http/hardening';
+import {
+    clientIp,
+    LIMITED_AUTH_PATHS,
+    rateLimit,
+    targetAccount,
+} from './http/rate-limit';
 import clientErrors from './routes/client-errors';
 
 // The API: one Hono app, served by the Worker under /api/*.
@@ -15,6 +21,21 @@ const app = new Hono<{ Bindings: Env }>().basePath('/api');
 app.use(securityHeaders(), sameOriginOnly(), limitBodySize());
 
 app.get('/health', (c) => c.json({ status: 'ok' }));
+
+// Rate limits on the auth endpoints that cost a password hash, send an email
+// or reveal whether an account exists: per caller, and per account aimed at
+// (DESIGN.md, Authentication: Rate limits).
+for (const path of LIMITED_AUTH_PATHS) {
+    app.post(
+        `/auth${path}`,
+        rateLimit((env) => env.AUTH_RATE_LIMIT, clientIp),
+        rateLimit((env) => env.ACCOUNT_RATE_LIMIT, targetAccount),
+    );
+}
+app.post(
+    '/client-errors',
+    rateLimit((env) => env.CLIENT_ERRORS_RATE_LIMIT, clientIp),
+);
 
 // Better Auth's endpoints: sign-up, sign-in, sign-out, sessions and the
 // user's own account (DESIGN.md, Authentication).

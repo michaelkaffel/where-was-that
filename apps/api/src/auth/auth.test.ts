@@ -11,6 +11,13 @@ const db = createDb(env.DB);
 const LOCAL = 'http://localhost';
 const PASSWORD = 'correct horse battery staple';
 
+let requests = 0;
+/**
+ * A different caller address for every request, so these tests stay under
+ * the per-caller rate limit; rate-limit.test.ts tests the limits themselves.
+ */
+const nextIp = () => `198.51.100.${++requests % 250}`;
+
 /** A request as the app's own page sends it (see the same-origin check). */
 const call = (
     path: string,
@@ -29,6 +36,7 @@ const call = (
                 origin,
                 'sec-fetch-site': 'same-origin',
                 'content-type': 'application/json',
+                'cf-connecting-ip': nextIp(),
                 ...(cookie === undefined ? {} : { cookie }),
             },
         },
