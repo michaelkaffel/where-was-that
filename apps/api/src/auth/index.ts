@@ -1,16 +1,20 @@
+import { waitUntil } from 'cloudflare:workers';
 import { newId, planSchema, usernameSchema } from '@wwt/shared';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { betterAuth } from 'better-auth/minimal';
 import { username } from 'better-auth/plugins/username';
 import { createDb, type Db, schema } from '../db';
+import { sendEmail } from '../email/send';
+import { passwordResetEmail, verificationEmail } from '../email/templates';
 import { hashPassword, verifyPassword } from './password';
 import { generateUsername } from './username';
 
 // Better Auth on the Hono API (DESIGN.md, Authentication): email and password
-// sign-in, sessions in D1 behind an httpOnly cookie, nothing in localStorage.
-// Google login, email verification and password reset, and rate limits come
-// in their own PRs.
+// sign-in, sessions in D1 behind an httpOnly cookie, nothing in localStorage,
+// email verification and password reset. Google login comes in its own PR;
+// rate limits are in apps/api/src/http/rate-limit.ts.
 
+const MINUTE = 60;
 const DAY = 60 * 60 * 24;
 
 /** Sessions last 30 days and are renewed once a day while in use. */
@@ -42,7 +46,7 @@ const MIN_SECRET_LENGTH = 44;
 /** Columns the app sets itself; no sign-up or profile request may set them. */
 const appOnly = { required: false, input: false } as const;
 
-const createAuth = (db: Db, secret: string, origin: string) =>
+const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
     betterAuth({
         appName: 'Where Was That',
         // Each Worker serves one origin per request (beta, production, a PR's
@@ -63,6 +67,30 @@ const createAuth = (db: Db, secret: string, origin: string) =>
             // does the same for other devices: the settings page sends
             // `revokeOtherSessions` with it.
             revokeSessionsOnPasswordReset: true,
+            // No session until the email is verified. This also makes
+            // sign-up answer the same whether or not the email already has
+            // an account (Better Auth's enumeration protection), so sign-up
+            // can't be used to check who has one.
+            requireEmailVerification: true,
+            // Single use, stored hashed (see verification below).
+            resetPasswordTokenExpiresIn: 30 * MINUTE,
+            sendResetPassword: ({ user, url }) => {
+                sendEmail(env, passwordResetEmail(user, url));
+                return Promise.resolve();
+            },
+        },
+
+        emailVerification: {
+            sendOnSignUp: true,
+            // A sign-in with the right password on an unverified account
+            // sends a fresh link (the sign-in is still refused).
+            sendOnSignIn: true,
+            autoSignInAfterVerification: true,
+            expiresIn: DAY,
+            sendVerificationEmail: ({ user, url }) => {
+                sendEmail(env, verificationEmail(user, url));
+                return Promise.resolve();
+            },
         },
 
         user: {
@@ -127,6 +155,8 @@ const createAuth = (db: Db, secret: string, origin: string) =>
         },
 
         advanced: {
+            // Lets Better Auth finish work after the response is sent.
+            backgroundTasks: { handler: waitUntil },
             database: { generateId: () => newId() },
             // Cloudflare sets this header; clients can't.
             ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
@@ -176,7 +206,7 @@ export const getAuth = (env: Env, origin: string): Auth => {
     }
     let auth = byOrigin.get(origin);
     if (auth === undefined) {
-        auth = createAuth(createDb(env.DB), secret, origin);
+        auth = createAuth(env, createDb(env.DB), secret, origin);
         byOrigin.set(origin, auth);
     }
     return auth;
