@@ -132,7 +132,22 @@ describe('Settings', () => {
 
         describe('coming back from a link', () => {
             const PENDING = 'wwt.pendingEmail';
-            beforeEach(() => sessionStorage.clear());
+            /** A change this browser started `hoursAgo` hours ago. */
+            const pending = (email: string, hoursAgo = 0) =>
+                localStorage.setItem(
+                    PENDING,
+                    JSON.stringify({
+                        email,
+                        at: Date.now() - hoursAgo * 60 * 60 * 1000,
+                    }),
+                );
+            const stored = () =>
+                (
+                    JSON.parse(localStorage.getItem(PENDING) ?? 'null') as {
+                        email: string;
+                    } | null
+                )?.email ?? null;
+            beforeEach(() => localStorage.clear());
 
             it('remembers the new address when the change starts', async () => {
                 open([PASSWORD_ROW], {
@@ -148,11 +163,11 @@ describe('Settings', () => {
                     email.getByRole('button', { name: 'Change email' }),
                 );
                 await email.findByText(/We’ve sent a link/);
-                expect(sessionStorage.getItem(PENDING)).toBe('new@example.com');
+                expect(stored()).toBe('new@example.com');
             });
 
             it('after approving, points to the new address', async () => {
-                sessionStorage.setItem(PENDING, 'new@example.com');
+                pending('new@example.com');
                 open();
                 renderAt('/settings?email=link');
                 expect(
@@ -160,11 +175,11 @@ describe('Settings', () => {
                         'Thanks for approving. We’ve sent a link to new@example.com: open it to finish the change.',
                     ),
                 ).toBeTruthy();
-                expect(sessionStorage.getItem(PENDING)).toBe('new@example.com');
+                expect(stored()).toBe('new@example.com');
             });
 
             it('after confirming, says the email changed and forgets it', async () => {
-                sessionStorage.setItem(PENDING, signedInUser.email);
+                pending(signedInUser.email);
                 open();
                 renderAt('/settings?email=link');
                 expect(
@@ -172,9 +187,17 @@ describe('Settings', () => {
                         `Your email is now ${signedInUser.email}.`,
                     ),
                 ).toBeTruthy();
-                await vi.waitFor(() =>
-                    expect(sessionStorage.getItem(PENDING)).toBeNull(),
-                );
+                await vi.waitFor(() => expect(stored()).toBeNull());
+            });
+
+            it('ignores a change started more than a day ago', async () => {
+                pending('new@example.com', 25);
+                open();
+                renderAt('/settings?email=link');
+                expect(
+                    await screen.findByText(/If that was the approval link/),
+                ).toBeTruthy();
+                expect(stored()).toBeNull();
             });
 
             it('from another browser, fits either link', async () => {
