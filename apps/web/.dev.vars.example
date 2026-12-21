@@ -4,3 +4,9 @@
 
 # Signs session cookies. Any random value works locally: openssl rand -base64 32
 BETTER_AUTH_SECRET=
+
+# Optional: Google login locally needs v2's OAuth client, which lists
+# http://localhost:5173/api/auth/callback/google. Without these, Google login
+# is off and everything else works.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

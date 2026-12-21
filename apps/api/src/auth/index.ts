@@ -6,13 +6,14 @@ import { username } from 'better-auth/plugins/username';
 import { createDb, type Db, schema } from '../db';
 import { sendEmail } from '../email/send';
 import { passwordResetEmail, verificationEmail } from '../email/templates';
+import { checkGoogleIdentity, googleProvider } from './google';
 import { hashPassword, verifyPassword } from './password';
 import { generateUsername } from './username';
 
 // Better Auth on the Hono API (DESIGN.md, Authentication): email and password
 // sign-in, sessions in D1 behind an httpOnly cookie, nothing in localStorage,
-// email verification and password reset. Google login comes in its own PR;
-// rate limits are in apps/api/src/http/rate-limit.ts.
+// email verification, password reset and Google login (./google.ts). Rate
+// limits are in apps/api/src/http/rate-limit.ts.
 
 const MINUTE = 60;
 const DAY = 60 * 60 * 24;
@@ -32,6 +33,8 @@ const COOKIES = [
     'session_data',
     'dont_remember',
     'account_data',
+    // Ties a Google sign-in's return to the browser that started it.
+    'state',
 ] as const;
 
 export const cookieName = (
@@ -80,6 +83,16 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             },
         },
 
+        // Google login, on Workers that have an OAuth client (GOOGLE_CLIENT_ID
+        // and GOOGLE_CLIENT_SECRET). Better Auth sends PKCE and a state
+        // value, and keeps the state in D1 for the round trip. PR previews
+        // have no client: Google only returns to the exact addresses listed
+        // on it.
+        socialProviders: googleProvider(env),
+        // A failed Google sign-in returns to the sign-in page, with the
+        // reason in `?error=`.
+        onAPIError: { errorURL: `${origin}/sign-in` },
+
         emailVerification: {
             sendOnSignUp: true,
             // A sign-in with the right password on an unverified account
@@ -95,6 +108,8 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
 
         user: {
             modelName: 'users',
+            validateUserInfo: ({ user, source }) =>
+                checkGoogleIdentity(db, user, source),
             fields: { name: 'displayName' },
             additionalFields: {
                 plan: {
@@ -115,7 +130,19 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             expiresIn: SESSION_DAYS * DAY,
             updateAge: DAY,
         },
-        account: { modelName: 'accounts' },
+        account: {
+            modelName: 'accounts',
+            accountLinking: {
+                // A Google sign-in links to the account with the same email
+                // only when Google reports the email as verified (Google is
+                // not a trusted provider, so Better Auth checks). An account
+                // whose own email isn't verified is claimed instead (see
+                // checkGoogleIdentity), so Better Auth needn't refuse it.
+                enabled: true,
+                trustedProviders: [],
+                requireLocalEmailVerified: false,
+            },
+        },
         verification: {
             modelName: 'verifications',
             storeIdentifier: 'hashed',
