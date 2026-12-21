@@ -60,7 +60,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Rate limits on login, signup and password reset, and on `/api/client-errors` ([#31](https://github.com/michaelkaffel/where-was-that/pull/31))
 - [x] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
 - [x] Sign-up, sign-in, check-your-email, forgot-password and reset-password pages in the web app, with design tokens for light and dark mode and React Router ([#34](https://github.com/michaelkaffel/where-was-that/pull/34))
-- [x] Account settings API: display name and username edits, email change approved by the current address, change password, link and unlink Google, delete account with a recent sign-in (5 minutes) or the password
+- [x] Account settings API: display name and username edits, email change approved by the current address, change password, link and unlink Google, delete account with a recent sign-in (5 minutes) or the password ([#35](https://github.com/michaelkaffel/where-was-that/pull/35))
 - [ ] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again
 
 ## 5. Port existing features
