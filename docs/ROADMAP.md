@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 4, auth: Better Auth and rate limits are in; email, Google login and the settings page next.
+**Now:** step 4, auth: Better Auth, rate limits and email are in; Google login and the auth pages next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -56,9 +56,10 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [x] Better Auth with D1 sessions in an httpOnly `__Host-` cookie; PBKDF2 (600k iterations) as the custom hash; Workers paid plan; usernames chosen at sign-up or made from the email ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
 - [ ] Google login with PKCE, with v2's own OAuth client
-- [ ] Email verification and password reset through Resend
+- [x] Email verification (required before sign-in) and password reset through Resend
 - [x] Rate limits on login, signup and password reset, and on `/api/client-errors` ([#31](https://github.com/michaelkaffel/where-was-that/pull/31))
 - [x] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
+- [ ] Sign-up, sign-in, check-your-email and reset-password pages in the web app (the API's links already point to `/` and `/reset-password`)
 - [ ] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again
 
 ## 5. Port existing features

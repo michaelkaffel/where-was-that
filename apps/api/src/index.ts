@@ -1,4 +1,4 @@
-import type { ApiError } from '@wwt/shared';
+import type { ApiError, SignUpResult } from '@wwt/shared';
 import { Hono } from 'hono';
 import { getAuth } from './auth';
 import {
@@ -36,6 +36,17 @@ app.post(
     '/client-errors',
     rateLimit((env) => env.CLIENT_ERRORS_RATE_LIMIT, clientIp),
 );
+
+// A successful sign-up answers the same for every email. Better Auth's own
+// answer for an email that already has an account is a stand-in user, which
+// differs from a real one in small ways (the username, for one); and with no
+// session until the email is verified, the app has no use for the user.
+app.post('/auth/sign-up/email', async (c, next) => {
+    await next();
+    if (c.res.ok) {
+        c.res = c.json<SignUpResult>({ status: 'check_email' });
+    }
+});
 
 // Better Auth's endpoints: sign-up, sign-in, sign-out, sessions and the
 // user's own account (DESIGN.md, Authentication).

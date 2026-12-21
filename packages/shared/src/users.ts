@@ -86,3 +86,14 @@ export const deleteAccountSchema = z.object({
 
 export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
 export type DeleteAccount = z.output<typeof deleteAccountSchema>;
+
+/**
+ * What a successful email sign-up answers, whether or not the email already
+ * had an account, so sign-up can't be used to check who has one. A new
+ * account gets a verification email; an existing one gets nothing.
+ */
+export const signUpResultSchema = z.object({
+    status: z.literal('check_email'),
+});
+
+export type SignUpResult = z.infer<typeof signUpResultSchema>;

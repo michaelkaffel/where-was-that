@@ -1,9 +1,10 @@
 import { idSchema } from '@wwt/shared';
 import { env } from 'cloudflare:test';
 import { eq } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { desc } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '../db';
-import { accounts, sessions, users } from '../db/schema';
+import { accounts, sessions, users, verifications } from '../db/schema';
 import app from '../index';
 
 const db = createDb(env.DB);
@@ -53,6 +54,47 @@ const signUp = (fields: Record<string, unknown>, origin?: string) =>
         origin,
     });
 
+type SentEmail = { to: string; subject: string; text: string };
+
+/**
+ * Email is written to the log in tests (EMAIL_DELIVERY is `log`), so the
+ * mailbox is what console.info received.
+ */
+let mailbox: SentEmail[] = [];
+beforeEach(() => {
+    mailbox = [];
+    vi.spyOn(console, 'info').mockImplementation(
+        (_label: unknown, email: unknown) => {
+            mailbox.push(email as SentEmail);
+        },
+    );
+});
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+const emailsTo = (to: string) => mailbox.filter((email) => email.to === to);
+
+/** The link in the latest email to `to`: the last line of its text. */
+const linkTo = (to: string): URL => {
+    const latest = emailsTo(to).at(-1);
+    expect(latest).toBeDefined();
+    return new URL(latest?.text.split('\n').at(-1) ?? '');
+};
+
+/** Opens a link from an email, as a browser would: a GET, no redirects followed. */
+const open = (link: URL) =>
+    app.request(link.href, { headers: { 'cf-connecting-ip': nextIp() } }, env);
+
+/** Signs up and follows the verification link, which signs the user in. */
+const signUpVerified = async (
+    fields: Record<string, unknown> & { email: string },
+    origin?: string,
+) => {
+    expect((await signUp(fields, origin)).status).toBe(200);
+    return open(linkTo(fields.email.toLowerCase()));
+};
+
 /** The `name=value` pair of a Set-Cookie header, for sending it back. */
 const sessionCookie = (res: Response): string => {
     const header = res.headers
@@ -68,10 +110,11 @@ const userByEmail = async (email: string) => {
 };
 
 describe('sign-up with email and password', () => {
-    it('creates the user, a hashed password and a session', async () => {
+    it('creates the user and a hashed password, but no session', async () => {
         const email = freshEmail();
         const res = await signUp({ email, username: 'Sam_Walker' });
         expect(res.status).toBe(200);
+        expect(res.headers.getSetCookie()).toEqual([]);
 
         const user = await userByEmail(email);
         expect(user).toMatchObject({
@@ -95,6 +138,30 @@ describe('sign-up with email and password', () => {
         expect(account?.password).not.toContain(PASSWORD);
         expect(idSchema.safeParse(account?.id).success).toBe(true);
 
+        const rows = await db
+            .select()
+            .from(sessions)
+            .where(eq(sessions.userId, user?.id ?? ''));
+        expect(rows).toEqual([]);
+    });
+
+    it('emails a link that verifies the address and signs the user in', async () => {
+        const email = freshEmail();
+        await signUp({ email });
+        expect(emailsTo(email)).toHaveLength(1);
+        expect(emailsTo(email)[0]?.subject).toBe(
+            'Confirm your email for Where Was That',
+        );
+        const link = linkTo(email);
+        expect(link.origin).toBe(LOCAL);
+        expect(link.pathname).toBe('/api/auth/verify-email');
+
+        const res = await open(link);
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toBe('/');
+        const user = await userByEmail(email);
+        expect(user?.emailVerified).toBe(true);
+
         const [session] = await db
             .select()
             .from(sessions)
@@ -103,6 +170,10 @@ describe('sign-up with email and password', () => {
         // ISO 8601 text, as every other moment in D1.
         expect(session?.expiresAt).toMatch(
             /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+        );
+        const me = await call('/get-session', { cookie: sessionCookie(res) });
+        expect((await me.json<{ user: { email: string } }>()).user.email).toBe(
+            email,
         );
     });
 
@@ -113,8 +184,24 @@ describe('sign-up with email and password', () => {
         expect(await userByEmail(email)).toBeDefined();
     });
 
+    it('answers the same whether or not the email has an account', async () => {
+        const taken = freshEmail();
+        await signUp({ email: taken });
+        const again = await signUp({ email: taken, name: 'Someone Else' });
+        const fresh = await signUp({ email: freshEmail() });
+
+        expect(again.status).toBe(200);
+        expect(fresh.status).toBe(200);
+        expect(await again.json()).toEqual({ status: 'check_email' });
+        expect(await fresh.json()).toEqual({ status: 'check_email' });
+        expect(again.headers.getSetCookie()).toEqual([]);
+        // Nothing changed for the real account, and no email went to it.
+        expect((await userByEmail(taken))?.displayName).toBe('Sam Walker');
+        expect(emailsTo(taken)).toHaveLength(1);
+    });
+
     it('sets an httpOnly, SameSite=Lax session cookie on plain http', async () => {
-        const res = await signUp({ email: freshEmail() });
+        const res = await signUpVerified({ email: freshEmail() });
         const header = res.headers
             .getSetCookie()
             .find((cookie) => cookie.startsWith('wwt.session_token='));
@@ -128,8 +215,11 @@ describe('sign-up with email and password', () => {
 
     it('uses a __Host- cookie on https', async () => {
         const origin = 'https://beta.example.com';
-        const res = await signUp({ email: freshEmail() }, origin);
-        expect(res.status).toBe(200);
+        const email = freshEmail();
+        await signUp({ email }, origin);
+        const link = linkTo(email);
+        expect(link.origin).toBe(origin);
+        const res = await open(link);
         const cookies = res.headers.getSetCookie();
         expect(cookies.length).toBeGreaterThan(0);
         for (const cookie of cookies) {
@@ -230,7 +320,7 @@ describe('fields only the app sets', () => {
         "can't be set through update-user: %s",
         async (field, value) => {
             const email = freshEmail();
-            const cookie = sessionCookie(await signUp({ email }));
+            const cookie = sessionCookie(await signUpVerified({ email }));
             const before = await userByEmail(email);
 
             const res = await call('/update-user', {
@@ -246,7 +336,7 @@ describe('fields only the app sets', () => {
 describe('sessions', () => {
     it('signs in, reads the session and signs out', async () => {
         const email = freshEmail();
-        await signUp({ email, username: 'switchback' });
+        await signUpVerified({ email, username: 'switchback' });
 
         const signIn = await call('/sign-in/email', {
             body: { email, password: PASSWORD },
@@ -271,9 +361,22 @@ describe('sessions', () => {
         expect(await after.json()).toBeNull();
     });
 
-    it('answers a wrong password and an unknown email the same way', async () => {
+    it('refuses an unverified account, and sends a fresh link', async () => {
         const email = freshEmail();
         await signUp({ email });
+        const res = await call('/sign-in/email', {
+            body: { email, password: PASSWORD },
+        });
+        expect(res.status).toBe(403);
+        expect(res.headers.getSetCookie()).toEqual([]);
+        expect(emailsTo(email)).toHaveLength(2);
+        expect((await open(linkTo(email))).status).toBe(302);
+        expect((await userByEmail(email))?.emailVerified).toBe(true);
+    });
+
+    it('answers a wrong password and an unknown email the same way', async () => {
+        const email = freshEmail();
+        await signUpVerified({ email });
 
         const wrong = await call('/sign-in/email', {
             body: { email, password: 'not the password' },
@@ -311,7 +414,7 @@ describe('sessions', () => {
     // so a script can't carry a session off (no bearer plugin).
     it('refuses the bare session token without its signature', async () => {
         const email = freshEmail();
-        const cookie = sessionCookie(await signUp({ email }));
+        const cookie = sessionCookie(await signUpVerified({ email }));
         const [name = '', value = ''] = cookie.split('=');
         const token = decodeURIComponent(value).split('.')[0] ?? '';
         expect(token).not.toBe('');
@@ -328,9 +431,88 @@ describe('sessions', () => {
 
     it('ends when the user is deleted', async () => {
         const email = freshEmail();
-        const cookie = sessionCookie(await signUp({ email }));
+        const cookie = sessionCookie(await signUpVerified({ email }));
         await db.delete(users).where(eq(users.email, email));
         const res = await call('/get-session', { cookie });
         expect(await res.json()).toBeNull();
+    });
+});
+
+describe('password reset', () => {
+    const requestReset = (email: string) =>
+        call('/request-password-reset', {
+            body: { email, redirectTo: '/reset-password' },
+        });
+
+    it('answers the same whether or not the email has an account', async () => {
+        const email = freshEmail();
+        await signUpVerified({ email });
+        const known = await requestReset(email);
+        const unknownEmail = freshEmail();
+        const unknown = await requestReset(unknownEmail);
+
+        expect(known.status).toBe(200);
+        expect(unknown.status).toBe(200);
+        expect(await known.json()).toEqual(await unknown.json());
+        expect(emailsTo(email).at(-1)?.subject).toBe(
+            'Reset your Where Was That password',
+        );
+        expect(emailsTo(unknownEmail)).toEqual([]);
+    });
+
+    it('stores the token hashed, for 30 minutes', async () => {
+        const email = freshEmail();
+        await signUpVerified({ email });
+        const before = Date.now();
+        await requestReset(email);
+        const token = linkTo(email).pathname.split('/').at(-1) ?? '';
+        expect(token).not.toBe('');
+
+        const [row] = await db
+            .select()
+            .from(verifications)
+            .orderBy(desc(verifications.createdAt))
+            .limit(1);
+        expect(row?.identifier).not.toContain(token);
+        expect(row?.value).not.toContain(token);
+        const lifetime = Date.parse(row?.expiresAt ?? '') - before;
+        expect(lifetime).toBeGreaterThan(29 * 60_000);
+        expect(lifetime).toBeLessThanOrEqual(31 * 60_000);
+    });
+
+    it('sets a new password once, and signs out every device', async () => {
+        const email = freshEmail();
+        const oldCookie = sessionCookie(await signUpVerified({ email }));
+        await requestReset(email);
+
+        // The link leads to the app's reset page with the token.
+        const landing = await open(linkTo(email));
+        expect(landing.status).toBe(302);
+        const page = new URL(landing.headers.get('location') ?? '', LOCAL);
+        expect(page.pathname).toBe('/reset-password');
+        const token = page.searchParams.get('token') ?? '';
+        expect(token).not.toBe('');
+
+        const newPassword = 'a brand new passphrase';
+        const reset = await call('/reset-password', {
+            body: { token, newPassword },
+        });
+        expect(reset.status).toBe(200);
+
+        const old = await call('/get-session', { cookie: oldCookie });
+        expect(await old.json()).toBeNull();
+        const withOld = await call('/sign-in/email', {
+            body: { email, password: PASSWORD },
+        });
+        expect(withOld.status).toBe(401);
+        const withNew = await call('/sign-in/email', {
+            body: { email, password: newPassword },
+        });
+        expect(withNew.status).toBe(200);
+
+        const again = await call('/reset-password', {
+            body: { token, newPassword: 'yet another passphrase' },
+        });
+        expect(again.status).toBe(400);
     });
 });

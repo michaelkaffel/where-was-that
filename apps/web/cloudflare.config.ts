@@ -35,6 +35,11 @@ type Environment = {
      * share staging's.
      */
     rateLimitNamespaceBase: number;
+    /**
+     * How email goes out: through Resend, or written to the log (local dev
+     * and tests, so nothing leaves the machine).
+     */
+    emailDelivery: 'resend' | 'log';
     domains?: string[];
     previewDatabaseId?: string;
 };
@@ -44,16 +49,19 @@ const ENVIRONMENTS = {
         workerName: 'where-was-that',
         databaseId: '00000000-0000-4000-8000-000000000000',
         rateLimitNamespaceBase: 1900,
+        emailDelivery: 'log',
     },
     test: {
         workerName: 'where-was-that',
         databaseId: '00000000-0000-4000-8000-000000000000',
         rateLimitNamespaceBase: 1900,
+        emailDelivery: 'log',
     },
     staging: {
         workerName: 'where-was-that-staging',
         databaseId: 'b970b864-ec85-4bec-a7af-813920d70be6',
         rateLimitNamespaceBase: 1100,
+        emailDelivery: 'resend',
         domains: ['beta.where-was-that.com'],
         previewDatabaseId: '08338151-a995-416b-90d4-424a5b14c921',
     },
@@ -61,6 +69,7 @@ const ENVIRONMENTS = {
         workerName: 'where-was-that',
         databaseId: '8c3e6747-7eca-447d-aeca-6c9933e5f34f',
         rateLimitNamespaceBase: 1000,
+        emailDelivery: 'resend',
     },
 } satisfies Record<string, Environment>;
 
@@ -141,6 +150,15 @@ export default defineConfig(({ mode, isPreview }) => {
                 // use the staging Worker's. Locally it comes from the
                 // git-ignored apps/web/.dev.vars (see .dev.vars.example).
                 BETTER_AUTH_SECRET: bindings.secret(),
+                // Email (DESIGN.md, Authentication: Email). The Resend key
+                // is a secret like BETTER_AUTH_SECRET, needed where delivery
+                // is `resend`; the sender is on the verified
+                // where-was-that.com domain, shared with v1.
+                EMAIL_DELIVERY: bindings.text(environment.emailDelivery),
+                EMAIL_FROM: bindings.text(
+                    'Where Was That <noreply@where-was-that.com>',
+                ),
+                RESEND_API_KEY: bindings.secret(),
                 // Rate limits (DESIGN.md, Authentication: Rate limits), per
                 // minute and per Cloudflare location, counted in
                 // apps/api/src/http/rate-limit.ts.
