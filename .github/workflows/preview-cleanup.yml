@@ -1,7 +1,8 @@
 name: Preview cleanup
 
 # Deletes a PR's preview (see Deploy preview in ci.yml) once the PR is merged
-# or closed. The branch itself is kept.
+# or closed, and resets the shared preview database if it has drifted from
+# main (DESIGN.md, Environments: Previews). The branch itself is kept.
 on:
     pull_request:
         types: [closed]
@@ -23,8 +24,11 @@ jobs:
         timeout-minutes: 5
         environment: preview
         steps:
+            # main, not the PR: the drift check compares the preview
+            # database with main's migrations.
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ github.event.repository.default_branch }}
                   persist-credentials: false
 
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -41,6 +45,16 @@ jobs:
             - name: Delete the preview
               working-directory: apps/web
               run: pnpm exec cf previews delete "$GITHUB_HEAD_REF" --worker where-was-that-staging --force
+              env:
+                  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+            # Only a migration main doesn't have (from a PR closed without
+            # merging) empties the database; otherwise a preview account and
+            # its data stay for the next PR. Runs even if the delete failed.
+            - name: Reset the preview database if it has drifted from main
+              if: ${{ !cancelled() }}
+              run: pnpm --filter @wwt/web db:reset-preview-on-drift
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
