@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type Call,
     type Replies,
@@ -128,6 +128,64 @@ describe('Settings', () => {
             );
             expect(email.getByText('That’s already your email.')).toBeTruthy();
             expect(bodyOf(calls, '/api/auth/change-email')).toBeUndefined();
+        });
+
+        describe('coming back from a link', () => {
+            const PENDING = 'wwt.pendingEmail';
+            beforeEach(() => sessionStorage.clear());
+
+            it('remembers the new address when the change starts', async () => {
+                open([PASSWORD_ROW], {
+                    '/api/auth/change-email': { body: { status: true } },
+                });
+                renderAt('/settings');
+                const email = await section('Email');
+                await userEvent.type(
+                    email.getByLabelText('New email'),
+                    'new@example.com',
+                );
+                await userEvent.click(
+                    email.getByRole('button', { name: 'Change email' }),
+                );
+                await email.findByText(/We’ve sent a link/);
+                expect(sessionStorage.getItem(PENDING)).toBe('new@example.com');
+            });
+
+            it('after approving, points to the new address', async () => {
+                sessionStorage.setItem(PENDING, 'new@example.com');
+                open();
+                renderAt('/settings?email=link');
+                expect(
+                    await screen.findByText(
+                        'Thanks for approving. We’ve sent a link to new@example.com: open it to finish the change.',
+                    ),
+                ).toBeTruthy();
+                expect(sessionStorage.getItem(PENDING)).toBe('new@example.com');
+            });
+
+            it('after confirming, says the email changed and forgets it', async () => {
+                sessionStorage.setItem(PENDING, signedInUser.email);
+                open();
+                renderAt('/settings?email=link');
+                expect(
+                    await screen.findByText(
+                        `Your email is now ${signedInUser.email}.`,
+                    ),
+                ).toBeTruthy();
+                await vi.waitFor(() =>
+                    expect(sessionStorage.getItem(PENDING)).toBeNull(),
+                );
+            });
+
+            it('from another browser, fits either link', async () => {
+                open();
+                renderAt('/settings?email=link');
+                expect(
+                    await screen.findByText(
+                        /If that was the approval link, check your new address/,
+                    ),
+                ).toBeTruthy();
+            });
         });
 
         it('explains an expired link on the way back', async () => {

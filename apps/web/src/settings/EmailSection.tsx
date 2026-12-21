@@ -2,6 +2,7 @@ import { emailSchema } from '@wwt/shared';
 import { type FormEvent, useState } from 'react';
 import { changeEmail } from '../auth/api';
 import { messageFor } from '../auth/messages';
+import { rememberPendingEmail } from './pending-email';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
@@ -41,6 +42,8 @@ const EmailSection = ({ email }: Props) => {
             setError(messageFor(result.code));
             return;
         }
+        // So the return from either link can say which step it was.
+        rememberPendingEmail(parsed.data);
         setSentFor(parsed.data);
         setNewEmail('');
     };

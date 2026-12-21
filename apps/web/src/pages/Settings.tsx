@@ -9,6 +9,10 @@ import DeleteSection from '../settings/DeleteSection';
 import EmailSection from '../settings/EmailSection';
 import GoogleSection from '../settings/GoogleSection';
 import PasswordSection from '../settings/PasswordSection';
+import {
+    forgetPendingEmail,
+    readPendingEmail,
+} from '../settings/pending-email';
 import ProfileSection from '../settings/ProfileSection';
 import styles from '../settings/Settings.module.css';
 
@@ -18,11 +22,37 @@ export type AccountDeletedState = { accountDeleted: true };
 type Notice = { tone: 'success' | 'error' | 'info'; text: string };
 
 /**
+ * The notice after an email-change link. Both links return here, so the
+ * change this tab started (see pending-email.ts) tells them apart: once the
+ * account's email is the new one, the confirmation was opened; before, the
+ * approval. A link opened elsewhere gets wording that fits either.
+ */
+const emailNotice = (email: string, pending: string | null): Notice => {
+    if (pending === email) {
+        return { tone: 'success', text: `Your email is now ${email}.` };
+    }
+    if (pending !== null) {
+        return {
+            tone: 'info',
+            text: `Thanks for approving. We’ve sent a link to ${pending}: open it to finish the change.`,
+        };
+    }
+    return {
+        tone: 'info',
+        text: 'Thanks. If that was the approval link, check your new address for one more link. If it was the confirmation, your email below is already updated.',
+    };
+};
+
+/**
  * What a return to this page says: from an email-change link
  * (`?email=link`), a Google link (`?google=linked|failed`), each with
  * `&error=` on failure.
  */
-const noticeFor = (params: URLSearchParams): Notice | null => {
+const noticeFor = (
+    params: URLSearchParams,
+    email: string,
+    pendingEmail: string | null,
+): Notice | null => {
     const error = params.get('error');
     if (params.get('google') === 'failed') {
         return { tone: 'error', text: googleMessageFor(error ?? '') };
@@ -32,10 +62,7 @@ const noticeFor = (params: URLSearchParams): Notice | null => {
     }
     if (params.has('email')) {
         return error === null
-            ? {
-                  tone: 'info',
-                  text: 'Thanks. If you approved a change, we’ve sent a link to the new address: open it to finish. The email below is your current one.',
-              }
+            ? emailNotice(email, pendingEmail)
             : { tone: 'error', text: messageFor(error) };
     }
     return null;
@@ -47,7 +74,13 @@ const Settings = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const params = new URLSearchParams(location.search);
-    const notice = noticeFor(params);
+    // Read once, so the notice stays after the change is forgotten below.
+    const [pendingEmail] = useState(readPendingEmail);
+    const emailChanged =
+        params.has('email') &&
+        !params.has('error') &&
+        user !== null &&
+        user.email === pendingEmail;
 
     const [methods, setMethods] = useState<SignInMethod[] | null>(null);
     const [loadError, setLoadError] = useState(false);
@@ -57,6 +90,11 @@ const Settings = () => {
     useEffect(() => {
         document.title = `Settings · ${APP_NAME}`;
     }, []);
+
+    // The change is finished: nothing is pending any more.
+    useEffect(() => {
+        if (emailChanged) forgetPendingEmail();
+    }, [emailChanged]);
 
     useEffect(() => {
         if (user === null) return;
@@ -93,6 +131,7 @@ const Settings = () => {
         );
     }
 
+    const notice = noticeFor(params, user.email, pendingEmail);
     const hasPassword =
         methods?.some((method) => method.providerId === 'credential') ?? false;
     const googleId =
