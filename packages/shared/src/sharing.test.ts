@@ -10,8 +10,8 @@ describe('setPlaceSharesSchema', () => {
     it('accepts a list of friends, each with or without notes', () => {
         const body = {
             shares: [
-                { userId: 'user-1', includeNotes: true },
-                { userId: 'user-2', includeNotes: false },
+                { userId: newId(), includeNotes: true },
+                { userId: newId(), includeNotes: false },
             ],
         };
         expect(setPlaceSharesSchema.parse(body)).toEqual(body);
@@ -24,7 +24,7 @@ describe('setPlaceSharesSchema', () => {
     });
 
     it('rejects the same friend twice', () => {
-        const share = { userId: 'user-1', includeNotes: true };
+        const share = { userId: newId(), includeNotes: true };
         expect(
             setPlaceSharesSchema.safeParse({ shares: [share, share] }).success,
         ).toBe(false);
@@ -32,7 +32,7 @@ describe('setPlaceSharesSchema', () => {
 
     it('requires includeNotes', () => {
         expect(
-            setPlaceSharesSchema.safeParse({ shares: [{ userId: 'user-1' }] })
+            setPlaceSharesSchema.safeParse({ shares: [{ userId: newId() }] })
                 .success,
         ).toBe(false);
     });
@@ -42,7 +42,7 @@ describe('sharedPlaceSchema', () => {
     const shared = {
         id: newId(),
         owner: {
-            id: 'user-1',
+            id: newId(),
             username: 'sam_99',
             displayName: 'Sam',
             avatarKey: null,

@@ -1,0 +1,6 @@
+# Local values for the Worker's secrets, for `pnpm dev` and `vite preview`.
+# Copy to .dev.vars (git-ignored) and fill in. Real values for staging and
+# production are Worker secrets (DESIGN.md, Authentication).
+
+# Signs session cookies. Any random value works locally: openssl rand -base64 32
+BETTER_AUTH_SECRET=

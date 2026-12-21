@@ -1,5 +1,6 @@
 import type { ApiError } from '@wwt/shared';
 import { Hono } from 'hono';
+import { getAuth } from './auth';
 import {
     limitBodySize,
     sameOriginOnly,
@@ -14,6 +15,12 @@ const app = new Hono<{ Bindings: Env }>().basePath('/api');
 app.use(securityHeaders(), sameOriginOnly(), limitBodySize());
 
 app.get('/health', (c) => c.json({ status: 'ok' }));
+
+// Better Auth's endpoints: sign-up, sign-in, sign-out, sessions and the
+// user's own account (DESIGN.md, Authentication).
+app.on(['GET', 'POST'], '/auth/*', (c) =>
+    getAuth(c.env, new URL(c.req.url).origin).handler(c.req.raw),
+);
 app.route('/client-errors', clientErrors);
 
 // Every error is JSON in the shared ApiError shape, never Hono's default text.

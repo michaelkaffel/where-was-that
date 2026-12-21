@@ -143,7 +143,7 @@ Platform constraints:
 Auth uses Better Auth on the Hono API, with sessions stored in D1 and held in an httpOnly cookie. Nothing auth-related lives in localStorage, so a script injected into the page can't steal a session.
 
 - **Same origin:** one Worker serves the React app and the API at `where-was-that.com/api/*`. There's no CORS to configure, and the cookie can use the `__Host-` prefix with `Secure; HttpOnly; SameSite=Lax; Path=/`. Requests that change data must also come from our own pages (see Request hardening).
-- **Sessions:** a row per session in D1, lasting 30 days and renewed while in use. Sessions can be revoked: logout, "sign out other devices", and automatically after a password change.
+- **Sessions:** a row per session in D1, lasting 30 days and renewed once a day while in use. Sessions can be revoked: logout, "sign out other devices", and automatically after a password change (a reset signs out every device; the settings page's change-password sends `revokeOtherSessions`).
 - **Passwords:** PBKDF2-SHA256 through Web Crypto at 600,000 iterations, with the settings stored beside each hash so they can be raised later. It plugs into Better Auth's custom hash option, because the default (scrypt) is too CPU-heavy for Workers. Needs the $5 Workers plan.
 - **Google login:** OAuth with PKCE and a state check. A Google sign-in links to an existing account only when Google reports the email as verified.
 - **Email (Resend):** verification at signup, and forgot-password with single-use reset tokens, stored hashed and expiring after 30 minutes. The response is identical whether or not the email has an account. Friend lookup by email matches verified addresses only.
@@ -151,6 +151,18 @@ Auth uses Better Auth on the Hono API, with sessions stored in D1 and held in an
 - **Offline:** the IndexedDB outbox survives logout and an expired session, and syncs after the next login.
 
 Better Auth owns the user, session, account and verification tables. The app's tables reference its user id.
+
+**How it's built** (step 4's first PR, 2026-12-20; the code is in `apps/api/src/auth`):
+
+- **Mounted at `/api/auth/*`** on the Hono app, behind the same request hardening as every route. Better Auth 1.7 in its minimal build (no Kysely), through its Drizzle adapter on D1. Its telemetry is off.
+- **Tables:** Better Auth's models map to `users`, `sessions`, `accounts` and `verifications` in `apps/api/src/db/schema.ts`, with its `name` stored as `display_name`. Better Auth checks the Drizzle schema against its own on first use. Every id it makes, user ids included, is a UUIDv7 from the shared `newId`, so `userIdSchema` is the same as `idSchema`. Dates are ISO 8601 text like every other moment.
+- **Cookies:** Better Auth would prefix its cookies with `__Secure-`, so we name them ourselves: `__Host-wwt.session_token` on https (beta, production and previews), with `Secure`, no `Domain` and `Path=/`. Plain http on localhost (dev, `vite preview`, tests) uses `wwt.session_token` without `Secure`, since `__Host-` requires it and WebKit refuses Secure cookies over http. The base URL is each request's own origin, which Cloudflare's routing sets, so one config serves every environment and preview URL.
+- **The session token in responses:** Better Auth's JSON responses (sign-up, sign-in, get-session) include the session token, which page scripts can read. It can't sign anyone in on its own: the cookie carries it with an HMAC signature made with the secret, and the bearer plugin, which would accept a bare token, isn't used. A test holds this.
+- **Usernames** (decided 2026-12-20): the email sign-up form asks for one. A sign-up without one, as from Google, gets one made from the email's local part (`Sam.K+trips@…` gives `sam.k`, then `sam.k2` and so on; `user` when too little is left), changeable in settings at any time. Better Auth's username plugin owns the column, lowercases it and checks it against the shared `usernameSchema`.
+- **App-only fields:** `plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system` and `avatar_key` are declared to Better Auth with `input: false`, as is its own `email_verified`. At sign-up a field with a default is replaced by the default, and one without (`demo_expires_at`, `avatar_key`) makes the sign-up fail; update-user refuses all of them. Tests cover each field both ways.
+- **Verification tokens** are stored hashed (`storeIdentifier: 'hashed'`).
+- **Rate limits:** Better Auth's own limiter is off. On Workers it counts in memory per isolate, which limits little; the limits come with Workers' rate-limiting binding in their own PR.
+- **The secret:** `BETTER_AUTH_SECRET` signs session cookies and encrypts tokens. It is a Worker secret (`bindings.secret()` in the config), at least 32 random bytes in base64 (`openssl rand -base64 32`); the API refuses to run auth without it. Each Worker has its own (see Environments, Secrets).
 
 ## Request hardening
 
@@ -185,7 +197,7 @@ What we install is code we run, in CI and on the Worker. The defenses:
 - **Dependabot alerts and security updates** are on for the repository, as are GitHub's secret scanning and push protection.
 - **CI audit:** the Audit job runs `pnpm audit --prod --audit-level moderate`, so a known moderate or worse vulnerability in what ships fails the build. Development tools are covered by Dependabot alerts.
 - **Overrides** are logged where they're set. One so far: drizzle-kit still lists the deprecated `@esbuild-kit` loader, which pins esbuild 0.18 (GHSA-67mh-4wv8-2f99, in esbuild's dev server); drizzle-kit never loads it, and the override lifts it to a patched esbuild. Drop it when drizzle-kit removes the dependency.
-- **Exact pins** for tools that run with our credentials or decide the runtime: `cf`, the Cloudflare Vite and Vitest plugins, and drizzle-kit.
+- **Exact pins** for tools that run with our credentials or decide the runtime: `cf`, the Cloudflare Vite and Vitest plugins, and drizzle-kit; and for Better Auth, which handles passwords and sessions, so each upgrade is a reviewed PR whose auth tests must pass.
 
 ## Account settings
 
@@ -433,7 +445,10 @@ Each environment is a mode of `apps/web/cloudflare.config.ts`, which gives it it
   - *Until launch:* `main` deploys to **staging**, served at `beta.where-was-that.com`, the only live v2 site. The production Worker and database stay unused, so production starts empty at launch (v2 starts fresh; anyone trying beta signs up again on the real site).
   - *At launch:* a `dev` branch joins `main`. Feature PRs target `dev`, and a merge to `dev` deploys staging to `beta.where-was-that.com`. A release PR from `dev` to `main` deploys production to `where-was-that.com`. Both branches get the same ruleset (a PR, passing checks, no bypass), and Dependabot targets `dev`. Each migration therefore runs on staging before production. Fixes go to `dev` first, so the branches don't drift.
   - *Once production is live,* `beta.where-was-that.com` sits behind Cloudflare Access, so only Michael can open it and search engines don't index a second copy of the app. The staging Worker's preview URLs go behind Access at the same time, or they'd be a way around it.
-- **Secrets** (Better Auth, Resend, later Stripe) are set per environment with test credentials on staging, and never committed.
+- **Secrets** (Better Auth, Resend, later Stripe) are set per environment with test credentials on staging, and never committed. Each is declared in the config with `bindings.secret()`, and its value is set outside the repository:
+  - *Staging and production:* on each Worker, with `pnpm exec cf workers secrets update <NAME> --worker <worker>` (or the dashboard). Production's are set at launch.
+  - *Previews:* they don't inherit the staging Worker's secrets. The `preview` GitHub environment holds them, and the `Deploy preview` job uploads them with each deploy (`cf previews deploy --secrets-file`), from a JSON file written outside the repository. All previews share one value, separate from staging's.
+  - *Local:* `apps/web/.dev.vars` (git-ignored; copy `.dev.vars.example`) for `pnpm dev` and `vite preview`. The API tests set a fixed test value in `apps/api/vitest.config.ts`, and CI's e2e job writes a random one for each run.
 
 ## Monitoring
 

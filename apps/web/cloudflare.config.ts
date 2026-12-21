@@ -118,6 +118,11 @@ export default defineConfig(({ mode, isPreview }) => {
                 // The app's database. Its schema lives in apps/api/src/db and
                 // its migrations in apps/api/migrations.
                 DB: bindings.d1({ id: databaseId }),
+                // Signs session cookies and encrypts auth tokens. Set per
+                // Worker with `cf secrets put BETTER_AUTH_SECRET`; previews
+                // use the staging Worker's. Locally it comes from the
+                // git-ignored apps/web/.dev.vars (see .dev.vars.example).
+                BETTER_AUTH_SECRET: bindings.secret(),
             },
         },
     };

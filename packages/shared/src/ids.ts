@@ -18,9 +18,9 @@ export type Id = z.infer<typeof idSchema>;
 export const newId = (): Id => uuidv7();
 
 /**
- * User ids are made by Better Auth, not by this module, so they're checked
- * only as non-empty text until auth (build step 4) settles their format.
+ * User ids are UUIDv7 too: Better Auth makes them with newId
+ * (apps/api/src/auth). A separate name keeps the contract readable.
  */
-export const userIdSchema = z.string().min(1);
+export const userIdSchema = idSchema;
 
 export type UserId = z.infer<typeof userIdSchema>;

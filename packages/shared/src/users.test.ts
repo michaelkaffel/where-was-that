@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { newId } from './ids';
 import {
     deleteAccountSchema,
     emailSchema,
@@ -42,7 +43,7 @@ describe('emailSchema', () => {
 });
 
 describe('userSummarySchema', () => {
-    const sam = { id: 'user-1', username: 'sam_99', displayName: 'Sam' };
+    const sam = { id: newId(), username: 'sam_99', displayName: 'Sam' };
 
     it('accepts a user with or without an avatar photo', () => {
         expect(
