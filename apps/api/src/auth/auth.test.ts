@@ -1,113 +1,20 @@
 import { idSchema } from '@wwt/shared';
 import { env } from 'cloudflare:test';
-import { eq } from 'drizzle-orm';
-import { desc } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDb } from '../db';
+import { desc, eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
 import { accounts, sessions, users, verifications } from '../db/schema';
 import app from '../index';
+import {
+    authClient,
+    db,
+    LOCAL,
+    PASSWORD,
+    sessionCookie,
+    userByEmail,
+} from '../../test/auth-client';
 
-const db = createDb(env.DB);
-
-const LOCAL = 'http://localhost';
-const PASSWORD = 'correct horse battery staple';
-
-let requests = 0;
-/**
- * A different caller address for every request, so these tests stay under
- * the per-caller rate limit; rate-limit.test.ts tests the limits themselves.
- */
-const nextIp = () => `198.51.100.${++requests % 250}`;
-
-/** A request as the app's own page sends it (see the same-origin check). */
-const call = (
-    path: string,
-    {
-        body,
-        cookie,
-        origin = LOCAL,
-    }: { body?: unknown; cookie?: string; origin?: string } = {},
-) =>
-    app.request(
-        `${origin}/api/auth${path}`,
-        {
-            method: body === undefined ? 'GET' : 'POST',
-            body: body === undefined ? undefined : JSON.stringify(body),
-            headers: {
-                origin,
-                'sec-fetch-site': 'same-origin',
-                'content-type': 'application/json',
-                'cf-connecting-ip': nextIp(),
-                ...(cookie === undefined ? {} : { cookie }),
-            },
-        },
-        env,
-    );
-
-let counter = 0;
-/** A fresh email per test, since the test database lasts for the file. */
-const freshEmail = () => `walker${++counter}@example.com`;
-
-const signUp = (fields: Record<string, unknown>, origin?: string) =>
-    call('/sign-up/email', {
-        body: { name: 'Sam Walker', password: PASSWORD, ...fields },
-        origin,
-    });
-
-type SentEmail = { to: string; subject: string; text: string };
-
-/**
- * Email is written to the log in tests (EMAIL_DELIVERY is `log`), so the
- * mailbox is what console.info received.
- */
-let mailbox: SentEmail[] = [];
-beforeEach(() => {
-    mailbox = [];
-    vi.spyOn(console, 'info').mockImplementation(
-        (_label: unknown, email: unknown) => {
-            mailbox.push(email as SentEmail);
-        },
-    );
-});
-afterEach(() => {
-    vi.restoreAllMocks();
-});
-
-const emailsTo = (to: string) => mailbox.filter((email) => email.to === to);
-
-/** The link in the latest email to `to`: the last line of its text. */
-const linkTo = (to: string): URL => {
-    const latest = emailsTo(to).at(-1);
-    expect(latest).toBeDefined();
-    return new URL(latest?.text.split('\n').at(-1) ?? '');
-};
-
-/** Opens a link from an email, as a browser would: a GET, no redirects followed. */
-const open = (link: URL) =>
-    app.request(link.href, { headers: { 'cf-connecting-ip': nextIp() } }, env);
-
-/** Signs up and follows the verification link, which signs the user in. */
-const signUpVerified = async (
-    fields: Record<string, unknown> & { email: string },
-    origin?: string,
-) => {
-    expect((await signUp(fields, origin)).status).toBe(200);
-    return open(linkTo(fields.email.toLowerCase()));
-};
-
-/** The `name=value` pair of a Set-Cookie header, for sending it back. */
-const sessionCookie = (res: Response): string => {
-    const header = res.headers
-        .getSetCookie()
-        .find((cookie) => cookie.includes('.session_token='));
-    expect(header).toBeDefined();
-    return (header ?? '').split(';')[0] ?? '';
-};
-
-const userByEmail = async (email: string) => {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user;
-};
+const { call, freshEmail, signUp, emailsTo, linkTo, open, signUpVerified } =
+    authClient({ ipPrefix: '198.51.100', emailPrefix: 'walker' });
 
 describe('sign-up with email and password', () => {
     it('creates the user and a hashed password, but no session', async () => {

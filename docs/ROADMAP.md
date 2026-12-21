@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 4, auth: Better Auth, rate limits, email, Google login and the auth pages are in; the settings page next.
+**Now:** step 4, auth: Better Auth, rate limits, email, Google login, the auth pages and the settings API are in; the settings page next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -60,6 +60,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Rate limits on login, signup and password reset, and on `/api/client-errors` ([#31](https://github.com/michaelkaffel/where-was-that/pull/31))
 - [x] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
 - [x] Sign-up, sign-in, check-your-email, forgot-password and reset-password pages in the web app, with design tokens for light and dark mode and React Router ([#34](https://github.com/michaelkaffel/where-was-that/pull/34))
+- [x] Account settings API: display name and username edits, email change approved by the current address, change password, link and unlink Google, delete account with a recent sign-in (5 minutes) or the password
 - [ ] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again
 
 ## 5. Port existing features

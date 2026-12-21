@@ -370,3 +370,75 @@ describe('an existing account with the same email', () => {
         expect(await providersOf(existing?.id ?? '')).toEqual(['credential']);
     });
 });
+
+describe('linking Google from settings', () => {
+    /** A signed-in password user's cookies. */
+    const signedInWithPassword = async (email: string) => {
+        await signUpWithPassword(email, true);
+        const res = await post('/sign-in/email', { email, password: PASSWORD });
+        expect(res.status).toBe(200);
+        return cookiesOf(res);
+    };
+
+    /** The settings page's link request, then Google's return. */
+    const linkGoogle = async (session: string, as: Profile) => {
+        profile = as;
+        const res = await app.request(
+            `${LOCAL}/api/auth/link-social`,
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    provider: 'google',
+                    callbackURL: '/settings',
+                    errorCallbackURL: '/settings',
+                }),
+                headers: {
+                    origin: LOCAL,
+                    'sec-fetch-site': 'same-origin',
+                    'content-type': 'application/json',
+                    'cf-connecting-ip': nextIp(),
+                    cookie: session,
+                },
+            },
+            env,
+        );
+        expect(res.status).toBe(200);
+        const { url } = await res.json<{ url: string }>();
+        const state = new URL(url).searchParams.get('state') ?? '';
+        return returnFromGoogle(state, `${session}; ${cookiesOf(res)}`);
+    };
+
+    it('links a Google account with the same email', async () => {
+        const as = freshProfile();
+        const session = await signedInWithPassword(as.email);
+        const res = await linkGoogle(session, as);
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toBe('/settings');
+
+        const user = await userByEmail(as.email);
+        expect(await providersOf(user?.id ?? '')).toEqual([
+            'credential',
+            'google',
+        ]);
+        // Google sign-in now reaches the same account.
+        const viaGoogle = await signInWithGoogle(as);
+        expect((await sessionUser(viaGoogle))?.email).toBe(as.email);
+    });
+
+    it('refuses a Google account with a different email', async () => {
+        const email = freshProfile().email;
+        const session = await signedInWithPassword(email);
+        const res = await linkGoogle(session, freshProfile());
+        expect(res.headers.get('location')).toMatch(/^\/settings\?error=/);
+        const user = await userByEmail(email);
+        expect(await providersOf(user?.id ?? '')).toEqual(['credential']);
+    });
+
+    it('needs a session', async () => {
+        const res = await post('/link-social', {
+            provider: 'google',
+            callbackURL: '/settings',
+        });
+        expect(res.status).toBe(401);
+    });
+});

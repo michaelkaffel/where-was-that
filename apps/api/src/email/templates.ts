@@ -52,3 +52,43 @@ export const passwordResetEmail = (user: Recipient, url: string): Email => {
         html: html(lines, { url, label: 'Set a new password' }),
     };
 };
+
+/**
+ * The first step of an email change, sent to the current address: the owner
+ * approves moving the account to `newEmail` (DESIGN.md, Account settings).
+ */
+export const emailChangeApprovalEmail = (
+    user: Recipient,
+    newEmail: string,
+    url: string,
+): Email => {
+    const lines = [
+        `Hi ${user.name},`,
+        `Someone asked to change the email on your Where Was That account to ${newEmail}. Approve it, and we'll send a link to that address to finish the change. The link works for 24 hours.`,
+        "If it wasn't you, ignore this email: your email stays the same. Then change your password, since someone else may be signed in to your account.",
+    ];
+    return {
+        to: user.email,
+        subject: 'Approve the new email for your Where Was That account',
+        text: [...lines, url].join('\n\n'),
+        html: html(lines, { url, label: 'Approve the change' }),
+    };
+};
+
+/** The second step of an email change, sent to the new address. */
+export const newEmailVerificationEmail = (
+    user: Recipient,
+    url: string,
+): Email => {
+    const lines = [
+        `Hi ${user.name},`,
+        'Confirm this address to make it the email for your Where Was That account. The link works for 24 hours.',
+        "If you didn't ask for this, you can ignore this email.",
+    ];
+    return {
+        to: user.email,
+        subject: 'Confirm your new email for Where Was That',
+        text: [...lines, url].join('\n\n'),
+        html: html(lines, { url, label: 'Confirm my new email' }),
+    };
+};

@@ -11,7 +11,17 @@ import { betterAuth } from 'better-auth/minimal';
 import { username } from 'better-auth/plugins/username';
 import { createDb, type Db, schema } from '../db';
 import { sendEmail } from '../email/send';
-import { passwordResetEmail, verificationEmail } from '../email/templates';
+import {
+    emailChangeApprovalEmail,
+    newEmailVerificationEmail,
+    passwordResetEmail,
+    verificationEmail,
+} from '../email/templates';
+import {
+    checkedDisplayName,
+    newDisplayName,
+    refuseSystemAccount,
+} from './account';
 import { checkGoogleIdentity, googleProvider } from './google';
 import { hashPassword, verifyPassword } from './password';
 import { generateUsername } from './username';
@@ -26,6 +36,12 @@ const DAY = 60 * 60 * 24;
 
 /** Sessions last 30 days and are renewed once a day while in use. */
 const SESSION_DAYS = 30;
+
+/**
+ * How recent a sign-in must be to delete the account without a password, or
+ * to unlink Google: Better Auth's `freshAge` (DESIGN.md, Account settings).
+ */
+const FRESH_SIGN_IN = 5 * MINUTE;
 
 /**
  * Better Auth's cookies, named by us so they can carry the `__Host-` prefix
@@ -106,8 +122,16 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             sendOnSignIn: true,
             autoSignInAfterVerification: true,
             expiresIn: DAY,
+            // Also the second step of an email change, to the new address.
+            // Only a verified account can change its email, so a verified
+            // user here is changing theirs, not finishing a sign-up.
             sendVerificationEmail: ({ user, url }) => {
-                sendEmail(env, verificationEmail(user, url));
+                sendEmail(
+                    env,
+                    user.emailVerified
+                        ? newEmailVerificationEmail(user, url)
+                        : verificationEmail(user, url),
+                );
                 return Promise.resolve();
             },
         },
@@ -117,6 +141,29 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             validateUserInfo: ({ user, source }) =>
                 checkGoogleIdentity(db, user, source),
             fields: { name: 'displayName' },
+            // A new email needs the current address's approval, then the new
+            // address's verification, before it replaces the old one; until
+            // then the account keeps its email. An address that already has
+            // an account gets the same answer, and no email.
+            changeEmail: {
+                enabled: true,
+                sendChangeEmailConfirmation: ({ user, newEmail, url }) => {
+                    sendEmail(
+                        env,
+                        emailChangeApprovalEmail(user, newEmail, url),
+                    );
+                    return Promise.resolve();
+                },
+            },
+            // Immediate, with no grace period: the password, or a sign-in
+            // within FRESH_SIGN_IN (a fresh Google sign-in for Google-only
+            // accounts). Everything the user owns is deleted with them
+            // through the tables' cascades. Their photos and avatar in R2 are
+            // deleted here too once uploads exist (build step 5).
+            deleteUser: {
+                enabled: true,
+                beforeDelete: (user) => refuseSystemAccount(db, user.id),
+            },
             additionalFields: {
                 plan: {
                     ...appOnly,
@@ -135,6 +182,7 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             modelName: 'sessions',
             expiresIn: SESSION_DAYS * DAY,
             updateAge: DAY,
+            freshAge: FRESH_SIGN_IN,
         },
         account: {
             modelName: 'accounts',
@@ -170,19 +218,32 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             user: {
                 create: {
                     // A sign-up without a username, such as Google's, gets
-                    // one made from the email.
-                    before: async (user) => {
-                        if (typeof user.username === 'string') return;
-                        return {
-                            data: {
-                                ...user,
-                                username: await generateUsername(
-                                    db,
-                                    user.email,
-                                ),
-                            },
-                        };
-                    },
+                    // one made from the email. The display name is trimmed
+                    // and kept within the shared limit (see newDisplayName).
+                    before: async (user) => ({
+                        data: {
+                            ...user,
+                            name: newDisplayName(user.name, user.email),
+                            username:
+                                typeof user.username === 'string'
+                                    ? user.username
+                                    : await generateUsername(db, user.email),
+                        },
+                    }),
+                },
+                update: {
+                    // A name changed in settings must pass the shared schema.
+                    before: (user) =>
+                        Promise.resolve(
+                            user.name === undefined
+                                ? undefined
+                                : {
+                                      data: {
+                                          ...user,
+                                          name: checkedDisplayName(user.name),
+                                      },
+                                  },
+                        ),
                 },
             },
         },
