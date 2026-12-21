@@ -15,6 +15,10 @@ export default defineConfig({
                     // secrets (DESIGN.md, Authentication).
                     BETTER_AUTH_SECRET:
                         'test-only-secret-not-used-anywhere-else-0000000',
+                    // A made-up Google client; tests stand in for Google's
+                    // token endpoint (src/auth/google.test.ts).
+                    GOOGLE_CLIENT_ID: 'test-client.apps.googleusercontent.com',
+                    GOOGLE_CLIENT_SECRET: 'test-only-google-secret',
                 },
             },
         })),

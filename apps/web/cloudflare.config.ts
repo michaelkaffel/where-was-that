@@ -159,6 +159,11 @@ export default defineConfig(({ mode, isPreview }) => {
                     'Where Was That <noreply@where-was-that.com>',
                 ),
                 RESEND_API_KEY: bindings.secret(),
+                // v2's Google OAuth client (DESIGN.md, Authentication). Both
+                // are optional: a Worker without them has no Google login,
+                // as PR previews, whose addresses Google can't return to.
+                GOOGLE_CLIENT_ID: bindings.secret(),
+                GOOGLE_CLIENT_SECRET: bindings.secret(),
                 // Rate limits (DESIGN.md, Authentication: Rate limits), per
                 // minute and per Cloudflare location, counted in
                 // apps/api/src/http/rate-limit.ts.

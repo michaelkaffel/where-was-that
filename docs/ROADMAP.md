@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 4, auth: Better Auth, rate limits and email are in; Google login and the auth pages next.
+**Now:** step 4, auth: Better Auth, rate limits, email and Google login are in; the auth pages and the settings page next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 4. Auth
 
 - [x] Better Auth with D1 sessions in an httpOnly `__Host-` cookie; PBKDF2 (600k iterations) as the custom hash; Workers paid plan; usernames chosen at sign-up or made from the email ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
-- [ ] Google login with PKCE, with v2's own OAuth client
+- [x] Google login with PKCE, with v2's own OAuth client
 - [x] Email verification (required before sign-in) and password reset through Resend ([#32](https://github.com/michaelkaffel/where-was-that/pull/32))
 - [x] Rate limits on login, signup and password reset, and on `/api/client-errors` ([#31](https://github.com/michaelkaffel/where-was-that/pull/31))
 - [x] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
