@@ -475,7 +475,17 @@ Decided 2026-12-21: **no Redux.** v1 used Redux Toolkit; v2 gives each kind of s
 | App-wide UI bits: toasts, theme | A small React context each | — |
 | Places and notes waiting to sync | Dexie (IndexedDB), from build step 10, shown through its live queries (see Offline capture and sync) | — |
 
-**Why not Redux Toolkit:** most of v1's store was a hand-built cache of API answers, and a query library does that job with less code: caching, loading and error states, refetching after a change, retries, and pausing changes while offline. With the session in its context and filters in the URL, a Redux store would have almost nothing left to hold. RTK Query was the alternative (the same cache inside Redux), but it adds a store, a provider and middleware to host it, and Redux would keep a third copy of offline data beside Dexie and the query cache from step 10. Redux becomes worth it if the app grows a lot of client-only state shared across distant parts of the screen (a map editor with undo, say); adding it then is straightforward.
+**Why not Redux Toolkit:** most of v1's store was a hand-built cache of API answers, and a query library does that job with less code: caching, loading and error states, refetching after a change, retries, and pausing changes while offline. With the session in its context and filters in the URL, a Redux store would have almost nothing left to hold. RTK Query was the alternative (the same cache inside Redux), but it adds a store, a provider and middleware to host it, and Redux would keep a third copy of offline data beside Dexie and the query cache from step 10. Redux becomes worth it if the app grows a lot of state that lives only in the browser, is changed from many places, and is read across distant parts of the screen. Adding it then is straightforward.
+
+**When to revisit:** any of these would make Redux Toolkit worth adding.
+
+- **An editor with undo and redo,** such as a trip planner where places are dragged into a day-by-day route on the map and reordered in a sidebar before saving: every change a named action, and undo mostly a list of past states.
+- **Many sources changing the same state in order:** a WebSocket, a sync engine, a worker and the user, where one reducer is the single place every change happens.
+- **Debugging that needs a timeline** of every change, as Redux DevTools gives.
+- **A larger team,** where Redux's conventions keep many contributors consistent.
+- **Lots of derived data** computed from shared client state, where memoized selectors pay off.
+
+Not reasons on their own: highlighting a map pin from its list row (a small context), live friend activity (written into the query cache as it arrives), and sync status (Dexie's live queries). If some client-only state outgrows a context without needing Redux's structure, **Zustand** (a small store with no provider) is the step between.
 
 **How changes feel instant:** small changes are optimistic updates. Starring a favorite updates the cached place at once in `onMutate`, puts the old value back in `onError` if the request fails, and refetches in `onSettled`, so every list, page and dashboard pane showing that place changes together. TanStack Query's devtools show every cached query, in place of Redux DevTools.
 
