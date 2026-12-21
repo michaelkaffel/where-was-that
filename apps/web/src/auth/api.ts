@@ -69,6 +69,23 @@ export const resetPassword = (token: string, newPassword: string) =>
 export const signOut = () => post('/sign-out', {});
 
 /**
+ * Sends the browser to Google, when the API answered Google's address (and
+ * nowhere else, whatever the answer says).
+ */
+const goToGoogle = (result: AuthResult): AuthResult => {
+    if (!result.ok) return result;
+    const { url } = (result.data ?? {}) as { url?: unknown };
+    if (
+        typeof url !== 'string' ||
+        !url.startsWith('https://accounts.google.com/')
+    ) {
+        return { ok: false, status: 0, code: UNKNOWN_ERROR };
+    }
+    window.location.assign(url);
+    return result;
+};
+
+/**
  * Starts a Google sign-in: the API answers Google's address, with PKCE and a
  * state tied to this browser by a cookie, and the browser goes there. Google
  * returns to the API, which sends the browser on to `returnTo`.
@@ -83,16 +100,7 @@ export const startGoogleSignIn = async (
         errorCallbackURL: '/sign-in',
         newUserCallbackURL: returnTo,
     });
-    if (!result.ok) return result;
-    const { url } = (result.data ?? {}) as { url?: unknown };
-    if (
-        typeof url !== 'string' ||
-        !url.startsWith('https://accounts.google.com/')
-    ) {
-        return { ok: false, status: 0, code: UNKNOWN_ERROR };
-    }
-    window.location.assign(url);
-    return result;
+    return goToGoogle(result);
 };
 
 export type SessionUser = {
@@ -109,3 +117,72 @@ export const getSession = async (): Promise<SessionUser | null> => {
     const body = (await res.json()) as { user?: SessionUser } | null;
     return body?.user ?? null;
 };
+
+// The account settings page (DESIGN.md, Account settings). Every call acts on
+// the signed-in user only; the API ignores anything else the body names.
+
+/** Where the settings page's email and Google links return. */
+export const SETTINGS_PATH = '/settings';
+
+/** A way to sign in: a password (`credential`) or a Google link. */
+export type SignInMethod = { id: string; providerId: string };
+
+/** The account's ways to sign in, with the row ids that unlinking needs. */
+export const listSignInMethods = async (): Promise<SignInMethod[]> => {
+    const res = await fetch('/api/auth/list-accounts');
+    if (!res.ok) throw new Error(`list-accounts answered ${res.status}`);
+    const body = (await res.json()) as unknown;
+    if (!Array.isArray(body)) return [];
+    return body.flatMap((entry: unknown) => {
+        const { id, providerId } = (entry ?? {}) as Record<string, unknown>;
+        return typeof id === 'string' && typeof providerId === 'string'
+            ? [{ id, providerId }]
+            : [];
+    });
+};
+
+/** Changes the display name, the username, or both. */
+export const updateProfile = (fields: { name?: string; username?: string }) =>
+    post('/update-user', fields);
+
+/**
+ * Starts an email change: the current address gets a link to approve it,
+ * then the new address one to confirm it. Both links return to settings.
+ */
+export const changeEmail = (newEmail: string) =>
+    post('/change-email', {
+        newEmail,
+        callbackURL: `${SETTINGS_PATH}?email=link`,
+    });
+
+/** Changes the password and signs out every other device. */
+export const changePassword = (currentPassword: string, newPassword: string) =>
+    post('/change-password', {
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
+    });
+
+/**
+ * Links a Google account: the browser goes to Google, then back to settings,
+ * with `?google=linked`, or `?google=failed&error=…`.
+ */
+export const linkGoogle = async (): Promise<AuthResult> => {
+    const result = await post('/link-social', {
+        provider: 'google',
+        callbackURL: `${SETTINGS_PATH}?google=linked`,
+        errorCallbackURL: `${SETTINGS_PATH}?google=failed`,
+    });
+    return goToGoogle(result);
+};
+
+/** Unlinks a way to sign in, by its row id from listSignInMethods. */
+export const unlinkSignInMethod = (accountId: string) =>
+    post('/unlink-account', { accountId });
+
+/**
+ * Deletes the account at once: with the password, or without one within
+ * five minutes of signing in (a fresh Google sign-in).
+ */
+export const deleteAccount = (password?: string) =>
+    post('/delete-user', password === undefined ? {} : { password });

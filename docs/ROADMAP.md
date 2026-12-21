@@ -2,14 +2,14 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 4, auth: Better Auth, rate limits, email, Google login, the auth pages and the settings API are in; the settings page next.
+**Now:** step 5, porting the existing features: custom categories first.
 
 | Step | | Status |
 | --- | --- | --- |
 | 1 | Monorepo | ✅ Done |
 | 2 | Shared contract (zod schemas) | ✅ Done |
 | 3 | Backend and web app scaffold | ✅ Done |
-| 4 | Auth | 🚧 In progress |
+| 4 | Auth | ✅ Done |
 | 5 | Port existing features | ⬜ |
 | 6 | Friends, sharing and notifications | ⬜ |
 | 7 | Dashboard, activity and admin | ⬜ |
@@ -53,7 +53,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] CI: preview deploy per PR, pinned `cf`, on a preview D1 database shared by all previews; the preview (not the database) is deleted when the PR closes ([#28](https://github.com/michaelkaffel/where-was-that/pull/28))
 - [x] Preview cleanup resets the preview database only when it has a migration `main` doesn't, so a preview account lasts between PRs ([#36](https://github.com/michaelkaffel/where-was-that/pull/36))
 
-## 4. Auth
+## 4. Auth ✅
 
 - [x] Better Auth with D1 sessions in an httpOnly `__Host-` cookie; PBKDF2 (600k iterations) as the custom hash; Workers paid plan; usernames chosen at sign-up or made from the email ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
 - [x] Google login with PKCE, with v2's own OAuth client ([#33](https://github.com/michaelkaffel/where-was-that/pull/33))
@@ -62,7 +62,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Plan and admin fields (`plan`, `is_admin`, `is_demo`, `demo_expires_at`, `is_system`) declared with `input: false`, with a test that users can't set them ([#30](https://github.com/michaelkaffel/where-was-that/pull/30))
 - [x] Sign-up, sign-in, check-your-email, forgot-password and reset-password pages in the web app, with design tokens for light and dark mode and React Router ([#34](https://github.com/michaelkaffel/where-was-that/pull/34))
 - [x] Account settings API: display name and username edits, email change approved by the current address, change password, link and unlink Google, delete account with a recent sign-in (5 minutes) or the password ([#35](https://github.com/michaelkaffel/where-was-that/pull/35))
-- [ ] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again
+- [x] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again ([#37](https://github.com/michaelkaffel/where-was-that/pull/37))
 
 ## 5. Port existing features
 

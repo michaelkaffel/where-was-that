@@ -38,3 +38,19 @@
         background: var(--color-bg);
     }
 }
+
+.danger {
+    composes: base;
+    border: 1px solid transparent;
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+
+    &:hover:not(:disabled) {
+        opacity: 0.9;
+    }
+}
+
+/* As wide as its text, for buttons that sit in a page rather than fill a form. */
+.inline {
+    width: auto;
+}

@@ -2,7 +2,9 @@ import type { ButtonHTMLAttributes } from 'react';
 import styles from './Button.module.css';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-    variant?: 'primary' | 'secondary';
+    variant?: 'primary' | 'secondary' | 'danger';
+    /** As wide as its text, instead of the full width of its form. */
+    inline?: boolean;
     /** Disables the button and shows this text while work is under way. */
     busyText?: string;
     busy?: boolean;
@@ -10,6 +12,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const Button = ({
     variant = 'primary',
+    inline = false,
     busy = false,
     busyText,
     children,
@@ -19,7 +22,9 @@ const Button = ({
 }: Props) => (
     <button
         type={type}
-        className={styles[variant]}
+        className={
+            inline ? `${styles[variant]} ${styles.inline}` : styles[variant]
+        }
         disabled={disabled === true || busy}
         aria-busy={busy || undefined}
         {...rest}

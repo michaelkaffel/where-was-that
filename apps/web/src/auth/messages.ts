@@ -25,6 +25,26 @@ const MESSAGES: Record<string, string> = {
     access_denied: 'Google sign-in was cancelled.',
     email_not_verified:
         'Google hasn’t verified that email address, so it can’t be used to sign in.',
+    // Account settings.
+    INVALID_DISPLAY_NAME: 'Use 1 to 50 characters for your name.',
+    INVALID_PASSWORD: 'That password isn’t right.',
+    CREDENTIAL_ACCOUNT_NOT_FOUND: 'Your account doesn’t have a password.',
+    SESSION_EXPIRED:
+        'For your security, sign in again, then come back within 5 minutes.',
+    SESSION_NOT_FRESH:
+        'For your security, sign in again, then come back within 5 minutes.',
+    FAILED_TO_UNLINK_LAST_ACCOUNT:
+        'Google is your only way to sign in, so it can’t be unlinked.',
+    SYSTEM_ACCOUNT: 'This account can only be removed by an admin.',
+    // Linking Google, from `/settings?google=failed&error=…`.
+    email_does_not_match:
+        'That Google account uses a different email. Link the Google account for your email on Where Was That.',
+    account_already_linked_to_different_user:
+        'That Google account is already linked to another Where Was That account.',
+    // Email links that return to settings with `?error=`.
+    TOKEN_EXPIRED: 'That link has expired. Start the change again.',
+    INVALID_USER:
+        'That link is for another account. Sign out, then open it again.',
 };
 
 const FALLBACK = 'Something went wrong. Please try again.';

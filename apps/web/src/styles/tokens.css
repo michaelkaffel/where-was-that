@@ -35,6 +35,7 @@
     --color-focus: var(--river);
     --color-accent: var(--sunset);
     --color-danger: var(--red);
+    --color-on-danger: var(--cream);
     --color-danger-bg: #fbe9e7;
     --color-success: #4f5331;
     --color-success-bg: #eff0e2;
@@ -86,6 +87,7 @@
         --color-link: var(--peach);
         --color-focus: #7fb6be;
         --color-danger: var(--red-light);
+        --color-on-danger: var(--ink);
         --color-danger-bg: #3a1c1a;
         --color-success: #c9cd9c;
         --color-success-bg: #262a1a;

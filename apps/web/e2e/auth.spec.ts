@@ -73,6 +73,16 @@ test('forgot password answers the same for any address', async ({ page }) => {
     );
 });
 
+test('settings asks a signed-out visitor to sign in first', async ({
+    page,
+}) => {
+    await page.goto('/settings');
+    await expect(
+        page.getByRole('heading', { name: 'Welcome back' }),
+    ).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/settings');
+});
+
 test('the auth pages break no part of the Content Security Policy', async ({
     page,
 }) => {
