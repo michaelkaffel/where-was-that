@@ -1,0 +1,94 @@
+/*
+ * Design tokens (DESIGN.md, Brand kit). Two layers: the palette defines the
+ * semantic tokens, and components use only the semantic ones, so dark mode
+ * is a second mapping of the same names. The palette is a draft until the
+ * design step (build step 9).
+ */
+
+:root {
+    /* Palette: used only in this file. */
+    --pine: #16323e;
+    --river: #49838c;
+    --sunset: #eb8942;
+    --peach: #f6b37f;
+    --olive: #868b58;
+    --cream: #fbf5ea;
+    --ink: #0a1621;
+    --bark: #1f2421;
+    --gray: #868b88;
+    --white: #ffffff;
+    --red: #a3322a;
+    --red-light: #f0a59f;
+
+    /* Semantic colors, light mode. */
+    --color-bg: var(--cream);
+    --color-surface: var(--white);
+    --color-panel: var(--pine);
+    --color-on-panel: var(--cream);
+    --color-text: var(--bark);
+    --color-text-muted: #545a56;
+    --color-border: var(--gray);
+    --color-primary: var(--pine);
+    --color-on-primary: var(--cream);
+    --color-primary-hover: #234a5a;
+    --color-link: var(--pine);
+    --color-focus: var(--river);
+    --color-accent: var(--sunset);
+    --color-danger: var(--red);
+    --color-danger-bg: #fbe9e7;
+    --color-success: #4f5331;
+    --color-success-bg: #eff0e2;
+    --color-info-bg: #e6f0f1;
+
+    /* Type: system fonts until the design step self-hosts the brand fonts. */
+    --font-body:
+        system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+        sans-serif;
+    --font-heading: Georgia, 'Times New Roman', serif;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.75rem;
+    --line-height: 1.5;
+
+    /* Spacing, radii and widths. */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --radius-md: 0.5rem;
+    --radius-full: 999px;
+    --width-form: 24rem;
+
+    color-scheme: light dark;
+}
+
+/*
+ * Dark mode follows the device setting (DESIGN.md: dim screens at night).
+ * Every text pair here meets WCAG AA (4.5:1), and borders and focus rings
+ * meet 3:1, in both modes; check new pairs before adding them.
+ */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-bg: var(--ink);
+        --color-surface: #13222d;
+        --color-panel: #102631;
+        --color-on-panel: var(--cream);
+        --color-text: #eae4d8;
+        --color-text-muted: #b3b8b5;
+        --color-border: #66706b;
+        --color-primary: var(--peach);
+        --color-on-primary: var(--ink);
+        --color-primary-hover: #f9c9a3;
+        --color-link: var(--peach);
+        --color-focus: #7fb6be;
+        --color-danger: var(--red-light);
+        --color-danger-bg: #3a1c1a;
+        --color-success: #c9cd9c;
+        --color-success-bg: #262a1a;
+        --color-info-bg: #15303a;
+    }
+}

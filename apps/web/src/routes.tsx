@@ -1,0 +1,25 @@
+import type { RouteObject } from 'react-router';
+import CheckEmail from './pages/CheckEmail';
+import ForgotPassword from './pages/ForgotPassword';
+import Home from './pages/Home';
+import NotFound from './pages/NotFound';
+import ResetPassword from './pages/ResetPassword';
+import SignIn from './pages/SignIn';
+import SignUp from './pages/SignUp';
+import Verified from './pages/Verified';
+
+/**
+ * The app's pages. The auth paths are fixed by the API: emails link to
+ * /verified and /reset-password, and Google failures return to /sign-in
+ * (DESIGN.md, Authentication, Auth pages).
+ */
+export const routes: RouteObject[] = [
+    { path: '/', element: <Home /> },
+    { path: '/sign-in', element: <SignIn /> },
+    { path: '/sign-up', element: <SignUp /> },
+    { path: '/check-email', element: <CheckEmail /> },
+    { path: '/verified', element: <Verified /> },
+    { path: '/forgot-password', element: <ForgotPassword /> },
+    { path: '/reset-password', element: <ResetPassword /> },
+    { path: '*', element: <NotFound /> },
+];

@@ -1,5 +1,11 @@
 import { waitUntil } from 'cloudflare:workers';
-import { newId, planSchema, usernameSchema } from '@wwt/shared';
+import {
+    newId,
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+    planSchema,
+    usernameSchema,
+} from '@wwt/shared';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { betterAuth } from 'better-auth/minimal';
 import { username } from 'better-auth/plugins/username';
@@ -63,8 +69,8 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
 
         emailAndPassword: {
             enabled: true,
-            minPasswordLength: 8,
-            maxPasswordLength: 128,
+            minPasswordLength: PASSWORD_MIN_LENGTH,
+            maxPasswordLength: PASSWORD_MAX_LENGTH,
             password: { hash: hashPassword, verify: verifyPassword },
             // A password reset signs out every device. A password change
             // does the same for other devices: the settings page sends

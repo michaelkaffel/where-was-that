@@ -36,8 +36,14 @@ test('the Content Security Policy is sent and nothing breaks it', async ({
 });
 
 test('client-side routes load the app', async ({ page }) => {
+    await page.goto('/sign-in');
+    await expect(
+        page.getByRole('heading', { name: 'Welcome back' }),
+    ).toBeVisible();
     await page.goto('/some/client/route');
-    await expect(page.getByRole('heading', { name: APP_NAME })).toBeVisible();
+    await expect(
+        page.getByRole('heading', { name: 'Page not found' }),
+    ).toBeVisible();
 });
 
 test('unknown API paths answer with a JSON 404', async ({ request }) => {

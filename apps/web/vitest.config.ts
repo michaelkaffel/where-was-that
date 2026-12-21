@@ -7,6 +7,7 @@ export default defineConfig({
     plugins: [react()],
     test: {
         environment: 'jsdom',
+        setupFiles: ['./src/test/setup.ts'],
         // e2e/ holds Playwright's tests, which run in real browsers.
         exclude: [...configDefaults.exclude, 'e2e/**'],
     },

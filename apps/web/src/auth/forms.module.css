@@ -1,0 +1,21 @@
+/* Shared by the auth pages' forms. */
+
+.stack {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.form {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.smallLink {
+    font-size: var(--text-sm);
+}
+
+.footer {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+}

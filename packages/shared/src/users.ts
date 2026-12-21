@@ -5,7 +5,7 @@ import { timestampSchema } from './time';
 
 // Users as others see them, and as they see and edit themselves on the
 // account settings page (DESIGN.md, Account settings). Sign-up, sign-in and
-// the email and password settings come with auth in build step 4.
+// the email and password settings are Better Auth's (DESIGN.md, Authentication).
 
 /**
  * Lowercased, so `Sam_99` and `sam_99` are one username. The character set and
@@ -23,6 +23,16 @@ export const usernameSchema = z
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
 export const displayNameSchema = z.string().trim().min(1).max(50);
+
+/** Password length limits, enforced by the API (Better Auth) and the forms. */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
+/** Not trimmed: spaces are part of a passphrase. */
+export const passwordSchema = z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
+    .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters`);
 
 /**
  * The R2 key of a user's avatar photo. The key format, and the check that a
