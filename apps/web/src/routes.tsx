@@ -4,6 +4,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
 import ResetPassword from './pages/ResetPassword';
+import Settings from './pages/Settings';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Verified from './pages/Verified';
@@ -21,5 +22,6 @@ export const routes: RouteObject[] = [
     { path: '/verified', element: <Verified /> },
     { path: '/forgot-password', element: <ForgotPassword /> },
     { path: '/reset-password', element: <ResetPassword /> },
+    { path: '/settings', element: <Settings /> },
     { path: '*', element: <NotFound /> },
 ];

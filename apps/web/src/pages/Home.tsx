@@ -1,8 +1,10 @@
 import { APP_NAME } from '@wwt/shared';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { signOut } from '../auth/api';
 import { useSession } from '../auth/session-context';
+import Alert from '../components/Alert';
+import type { AccountDeletedState } from './Settings';
 import styles from './Home.module.css';
 
 type ApiStatus = 'checking' | 'ok' | 'unavailable';
@@ -18,6 +20,9 @@ const STATUS_TEXT: Record<ApiStatus, string> = {
 const Home = () => {
     const [status, setStatus] = useState<ApiStatus>('checking');
     const { status: sessionStatus, user, refresh } = useSession();
+    const deleted =
+        (useLocation().state as Partial<AccountDeletedState> | null)
+            ?.accountDeleted === true;
 
     useEffect(() => {
         document.title = APP_NAME;
@@ -44,6 +49,11 @@ const Home = () => {
     return (
         <main className={styles.home}>
             <h1>{APP_NAME}</h1>
+            {deleted && (
+                <Alert tone="info">
+                    Your account and everything in it have been deleted.
+                </Alert>
+            )}
             <p role="status">{STATUS_TEXT[status]}</p>
             {sessionStatus === 'ready' &&
                 (user === null ? (
@@ -56,6 +66,7 @@ const Home = () => {
                         <span>
                             Signed in as {user.name} (@{user.username})
                         </span>
+                        <Link to="/settings">Settings</Link>
                         <button type="button" onClick={() => void leave()}>
                             Sign out
                         </button>
