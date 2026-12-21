@@ -39,6 +39,7 @@ Done already (outside this repo):
 | Auth | Better Auth: D1 sessions in an httpOnly `__Host-` cookie (never localStorage), PBKDF2 at 600k iterations in JavaScript (`@noble/hashes`; Cloudflare caps Web Crypto's PBKDF2 at 100k), Google login with PKCE, email verification and password reset |
 | Email | Resend |
 | Frontend | React + Vite, CSS Modules with design tokens (light and dark), Radix Primitives for accessible components |
+| Frontend state | TanStack Query for API data, the URL for filters and the open place, component state and small contexts for the rest; no Redux (DESIGN.md, Frontend state) |
 | Maps | MapLibre with Protomaps (PMTiles) on R2, for downloadable offline areas |
 | Offline | PWA, IndexedDB outbox (Dexie), device-made UUIDv7 ids |
 | Shared contract | zod schemas in `packages/shared`, used by API and web; plan limits defined once there |
@@ -46,7 +47,7 @@ Done already (outside this repo):
 | Monitoring | Workers Logs and Workers Issues; browser errors are posted to `/api/client-errors` and logged there. Sentry only if needed later |
 | Environments | Staging and production (separate D1 databases); a preview deploy per PR; until launch, `main` deploys staging to `beta.where-was-that.com`; at launch, a `dev` branch deploys staging there and `main` deploys production to `where-was-that.com`, with beta behind Cloudflare Access |
 
-Not used in v2: Express, MongoDB/Mongoose, Google Cloud (Cloud Functions, GCS, Firebase), React-Bootstrap, Tailwind, Create React App, server-side Sharp.
+Not used in v2: Express, MongoDB/Mongoose, Google Cloud (Cloud Functions, GCS, Firebase), React-Bootstrap, Redux Toolkit, Tailwind, Create React App, server-side Sharp.
 
 ## Dev Patterns & Workflow
 

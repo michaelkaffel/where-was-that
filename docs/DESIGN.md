@@ -461,6 +461,26 @@ How the frontend is set up:
 - **Set up 2026-12-20** with the auth pages: `apps/web/src/styles/tokens.css` (the palette, semantic tokens for light and dark mode by `prefers-color-scheme`, spacing and radii; contrast checked) and `base.css`. Fonts are system stacks until the design step self-hosts the brand fonts. Routing is React Router (library mode, `createBrowserRouter`, routes in `apps/web/src/routes.tsx`). Radix joins with the first dialog or menu; forms use native elements.
 - **zod in the browser runs `jitless`** (`apps/web/src/zod-config.ts`, imported first): zod probes `new Function` once to compile faster validators, and although it catches the CSP's refusal, the browser reports a violation on every page load, which the e2e CSP checks caught.
 
+## Frontend state
+
+Decided 2026-12-21: **no Redux.** v1 used Redux Toolkit; v2 gives each kind of state its own home, and doesn't need a global store.
+
+| State | Where it lives | v1 |
+| --- | --- | --- |
+| Data from the API: places, notes, categories, friends, activity, counts | **TanStack Query**'s cache: fetched once, shared by every component that shows it, refreshed after each change | The `places` slice: thunks with hand-made loading and error flags |
+| Who is signed in | `SessionProvider` (`apps/web/src/auth`), read from `get-session`; the session itself is an httpOnly cookie | The `user` slice, with the token in localStorage, which v2 forbids (see Authentication) |
+| Filters, sort, search text | URL search params (`?favorites=1&category=…`): kept on reload, linkable, and the back button works | `filterFavoritesOnly`, `filterPlaceType` in the store |
+| The open place | The route (`/places/:id`) | `selectedPlace` in the store |
+| Form fields, open menus, "Saving…" | Component state | Component state |
+| App-wide UI bits: toasts, theme | A small React context each | — |
+| Places and notes waiting to sync | Dexie (IndexedDB), from build step 10, shown through its live queries (see Offline capture and sync) | — |
+
+**Why not Redux Toolkit:** most of v1's store was a hand-built cache of API answers, and a query library does that job with less code: caching, loading and error states, refetching after a change, retries, and pausing changes while offline. With the session in its context and filters in the URL, a Redux store would have almost nothing left to hold. RTK Query was the alternative (the same cache inside Redux), but it adds a store, a provider and middleware to host it, and Redux would keep a third copy of offline data beside Dexie and the query cache from step 10. Redux becomes worth it if the app grows a lot of client-only state shared across distant parts of the screen (a map editor with undo, say); adding it then is straightforward.
+
+**How changes feel instant:** small changes are optimistic updates. Starring a favorite updates the cached place at once in `onMutate`, puts the old value back in `onError` if the request fails, and refetches in `onSettled`, so every list, page and dashboard pane showing that place changes together. TanStack Query's devtools show every cached query, in place of Redux DevTools.
+
+**When:** TanStack Query arrives with the first feature that reads API data (custom categories, build step 5). Query keys and the fetch helpers go in one module per feature, built on the shared zod schemas, so each answer is parsed before it reaches a component.
+
 ## Environments
 
 Each environment is a mode of `apps/web/cloudflare.config.ts`, which gives it its own Worker and its own D1 database. The config is one function of the mode; an unknown mode stops the build, so a typo can't deploy against the wrong database.
@@ -594,6 +614,7 @@ Decisions:
 | Payments | The launch builds the seams only: plan limits defined once in `packages/shared`, the `plan` column, upgrade prompts ("coming soon"), an empty billing area in the API, and a plan field in the admin panel (see Plans and payments). Stripe Checkout, the Customer Portal (which handles cancellation), webhooks and Better Auth's Stripe plugin come when charging starts, along with pricing, terms, refunds and sales tax |
 | Demo mode | A private, temporary account per visitor, pre-filled with sample places, photos, notes and demo friends, with every feature unlocked. Walled off from real users. Deleted after 24 hours, unless the visitor creates an account to keep it: their own additions stay, the sample data and demo friends go, and the plan becomes free |
 | Styling | CSS Modules, with brand tokens as CSS custom properties |
+| Frontend state | No Redux (v1 used Redux Toolkit): TanStack Query for API data, the URL for filters and the open place, component state and small contexts for the rest, Dexie for offline data. See Frontend state |
 | Heading font | Chosen during the frontend and dashboard design |
 | Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared, named `@wwt/*`; the pnpm version pinned through corepack and `packageManager`); the v1 repo renamed where-was-that-v1 now and archived at launch |
 | Environments | Staging and production, each with its own Worker and D1 database, as modes of `cloudflare.config.ts` (see Environments); a preview deploy for every PR. Until launch, `main` deploys staging to `beta.where-was-that.com`; at launch, `dev` deploys staging there and `main` deploys production to the apex, with beta behind Cloudflare Access |
