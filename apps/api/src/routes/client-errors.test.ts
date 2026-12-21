@@ -1,4 +1,5 @@
 import { apiErrorSchema } from '@wwt/shared';
+import { env } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import app from '../index';
 
@@ -9,18 +10,29 @@ const report = {
     path: '/places',
 };
 
-/** A POST as the app's own page sends it (see the same-origin check). */
+let requests = 0;
+
+/**
+ * A POST as the app's own page sends it (see the same-origin check), each
+ * from its own address, so these tests stay under the per-caller rate limit;
+ * rate-limit.test.ts tests the limit itself.
+ */
 const post = (body: string, headers: Record<string, string> = {}) =>
-    app.request('/api/client-errors', {
-        method: 'POST',
-        body,
-        headers: {
-            origin: 'http://localhost',
-            'sec-fetch-site': 'same-origin',
-            'content-type': 'application/json',
-            ...headers,
+    app.request(
+        '/api/client-errors',
+        {
+            method: 'POST',
+            body,
+            headers: {
+                origin: 'http://localhost',
+                'sec-fetch-site': 'same-origin',
+                'content-type': 'application/json',
+                'cf-connecting-ip': `192.0.2.${++requests}`,
+                ...headers,
+            },
         },
-    });
+        env,
+    );
 
 describe('POST /api/client-errors', () => {
     afterEach(() => {

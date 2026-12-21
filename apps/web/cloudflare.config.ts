@@ -28,6 +28,13 @@ import * as entrypoint from '../api/src/index.ts' with { type: 'cf-worker' };
 type Environment = {
     workerName: string;
     databaseId: string;
+    /**
+     * The first of this environment's rate-limit namespace ids. Namespaces
+     * are shared by every Worker on the account, so each environment gets
+     * its own block and staging's counts never limit production. Previews
+     * share staging's.
+     */
+    rateLimitNamespaceBase: number;
     domains?: string[];
     previewDatabaseId?: string;
 };
@@ -36,24 +43,35 @@ const ENVIRONMENTS = {
     development: {
         workerName: 'where-was-that',
         databaseId: '00000000-0000-4000-8000-000000000000',
+        rateLimitNamespaceBase: 1900,
     },
     test: {
         workerName: 'where-was-that',
         databaseId: '00000000-0000-4000-8000-000000000000',
+        rateLimitNamespaceBase: 1900,
     },
     staging: {
         workerName: 'where-was-that-staging',
         databaseId: 'b970b864-ec85-4bec-a7af-813920d70be6',
+        rateLimitNamespaceBase: 1100,
         domains: ['beta.where-was-that.com'],
         previewDatabaseId: '08338151-a995-416b-90d4-424a5b14c921',
     },
     production: {
         workerName: 'where-was-that',
         databaseId: '8c3e6747-7eca-447d-aeca-6c9933e5f34f',
+        rateLimitNamespaceBase: 1000,
     },
 } satisfies Record<string, Environment>;
 
 type Mode = keyof typeof ENVIRONMENTS;
+
+/** A per-minute limiter in the environment's block of namespace ids. */
+const rateLimiter = (environment: Environment, offset: number, limit: number) =>
+    bindings.rateLimit({
+        namespace: String(environment.rateLimitNamespaceBase + offset),
+        simple: { limit, period: 60 },
+    });
 
 const isMode = (mode: string | undefined): mode is Mode =>
     mode !== undefined && Object.hasOwn(ENVIRONMENTS, mode);
@@ -123,6 +141,16 @@ export default defineConfig(({ mode, isPreview }) => {
                 // use the staging Worker's. Locally it comes from the
                 // git-ignored apps/web/.dev.vars (see .dev.vars.example).
                 BETTER_AUTH_SECRET: bindings.secret(),
+                // Rate limits (DESIGN.md, Authentication: Rate limits), per
+                // minute and per Cloudflare location, counted in
+                // apps/api/src/http/rate-limit.ts.
+                // Each caller (IP) on the auth endpoints that hash a
+                // password, send an email or reveal an account.
+                AUTH_RATE_LIMIT: rateLimiter(environment, 1, 10),
+                // Each account aimed at (email or username) on those.
+                ACCOUNT_RATE_LIMIT: rateLimiter(environment, 2, 5),
+                // Each caller on /api/client-errors.
+                CLIENT_ERRORS_RATE_LIMIT: rateLimiter(environment, 3, 10),
             },
         },
     };
