@@ -1,0 +1,68 @@
+import { APP_NAME } from '@wwt/shared';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { signOut } from '../auth/api';
+import { useSession } from '../auth/session-context';
+import styles from './Home.module.css';
+
+type ApiStatus = 'checking' | 'ok' | 'unavailable';
+
+const STATUS_TEXT: Record<ApiStatus, string> = {
+    checking: 'Checking the API…',
+    ok: 'API ok',
+    unavailable: 'API unavailable',
+};
+
+// Placeholder home until the dashboard (build step 9): who is signed in, and
+// proof that the app and the API are served together by the one Worker.
+const Home = () => {
+    const [status, setStatus] = useState<ApiStatus>('checking');
+    const { status: sessionStatus, user, refresh } = useSession();
+
+    useEffect(() => {
+        document.title = APP_NAME;
+        const controller = new AbortController();
+        const checkApi = async () => {
+            try {
+                const res = await fetch('/api/health', {
+                    signal: controller.signal,
+                });
+                setStatus(res.ok ? 'ok' : 'unavailable');
+            } catch {
+                if (!controller.signal.aborted) setStatus('unavailable');
+            }
+        };
+        void checkApi();
+        return () => controller.abort();
+    }, []);
+
+    const leave = async () => {
+        await signOut();
+        await refresh();
+    };
+
+    return (
+        <main className={styles.home}>
+            <h1>{APP_NAME}</h1>
+            <p role="status">{STATUS_TEXT[status]}</p>
+            {sessionStatus === 'ready' &&
+                (user === null ? (
+                    <p className={styles.links}>
+                        <Link to="/sign-in">Sign in</Link>
+                        <Link to="/sign-up">Create an account</Link>
+                    </p>
+                ) : (
+                    <p className={styles.links}>
+                        <span>
+                            Signed in as {user.name} (@{user.username})
+                        </span>
+                        <button type="button" onClick={() => void leave()}>
+                            Sign out
+                        </button>
+                    </p>
+                ))}
+        </main>
+    );
+};
+
+export default Home;

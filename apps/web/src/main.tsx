@@ -1,5 +1,10 @@
+// First: zod's settings, before any schema runs.
+import './zod-config';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+// Tokens, then the reset; each component brings its own module.
+import './styles/tokens.css';
+import './styles/base.css';
 import App from './App';
 import { installErrorReporting } from './errors/report';
 

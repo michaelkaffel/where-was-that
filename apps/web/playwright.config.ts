@@ -26,8 +26,10 @@ export default defineConfig({
     ],
     webServer: {
         // A production build, so the tests see what deploys: the bundled
-        // app, the Worker, and the _headers file. Bindings stay local.
-        command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+        // app, the Worker, and the _headers file. Bindings stay local; the
+        // build binds the production database id, so its local copy is
+        // migrated first (local only: --local never reaches Cloudflare).
+        command: `pnpm db:migrate:local-production && pnpm build && pnpm preview --port ${PORT} --strictPort`,
         url: `http://localhost:${PORT}/api/health`,
         reuseExistingServer: !isCI,
         timeout: 120_000,

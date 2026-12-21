@@ -3,6 +3,7 @@ import { newId } from './ids';
 import {
     deleteAccountSchema,
     emailSchema,
+    passwordSchema,
     updateProfileSchema,
     userSummarySchema,
     usernameSchema,
@@ -132,5 +133,17 @@ describe('deleteAccountSchema', () => {
                 confirmation: 'delete',
             }).success,
         ).toBe(false);
+    });
+});
+
+describe('passwordSchema', () => {
+    it('accepts 8 to 128 characters, spaces kept', () => {
+        expect(passwordSchema.parse('  8 chars')).toBe('  8 chars');
+        expect(passwordSchema.safeParse('x'.repeat(128)).success).toBe(true);
+    });
+
+    it('refuses shorter or longer', () => {
+        expect(passwordSchema.safeParse('7 chars').success).toBe(false);
+        expect(passwordSchema.safeParse('x'.repeat(129)).success).toBe(false);
     });
 });
