@@ -10,7 +10,7 @@ import {
     findCategory,
     insertCategory,
     listCategories,
-    renameCategory,
+    updateCategory,
 } from '../db/categories';
 import { isForeignKeyViolation, isUniqueViolation } from '../db/errors';
 import { ApiFailure, notFound } from '../http/failure';
@@ -44,17 +44,17 @@ const categories = new Hono<SignedIn>()
     )
     .post('/', async (c) => {
         const { db, userId } = c.var;
-        const { name } = await parseBody(c, createCategorySchema);
+        const input = await parseBody(c, createCategorySchema);
         await requireCanAdd(db, userId, 'customCategories');
-        const category = await withFreeName(insertCategory(db, userId, name));
+        const category = await withFreeName(insertCategory(db, userId, input));
         if (category === undefined) throw new Error('No category returned');
         return c.json<Category>(category, 201);
     })
     .patch('/:id', async (c) => {
         const id = pathId(c.req.param('id'));
-        const { name } = await parseBody(c, updateCategorySchema);
+        const changes = await parseBody(c, updateCategorySchema);
         const category = await withFreeName(
-            renameCategory(c.var.db, c.var.userId, id, name),
+            updateCategory(c.var.db, c.var.userId, id, changes),
         );
         if (category === undefined) throw notFound();
         return c.json<Category>(category);

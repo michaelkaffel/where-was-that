@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+    CATEGORY_COLORS,
+    type CategoryColor,
+    nextCategoryColor,
     DEFAULT_CATEGORY_NAMES,
     categoryNameSchema,
     createCategorySchema,
@@ -56,5 +59,19 @@ describe('createCategorySchema and updateCategorySchema', () => {
         ).toEqual({
             name: 'Lakes',
         });
+    });
+});
+
+describe('nextCategoryColor', () => {
+    it('gives each color once before repeating any', () => {
+        const used: CategoryColor[] = [];
+        for (let i = 0; i < CATEGORY_COLORS.length * 2; i++) {
+            used.push(nextCategoryColor(used));
+        }
+        expect(used).toEqual([...CATEGORY_COLORS, ...CATEGORY_COLORS]);
+    });
+
+    it('fills a gap first', () => {
+        expect(nextCategoryColor(['orange', 'blue'])).toBe('green');
     });
 });

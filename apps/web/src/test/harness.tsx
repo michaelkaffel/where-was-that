@@ -1,4 +1,9 @@
-import { type Category, DEFAULT_CATEGORY_NAMES, newId } from '@wwt/shared';
+import {
+    type Category,
+    CATEGORY_COLORS,
+    DEFAULT_CATEGORY_NAMES,
+    newId,
+} from '@wwt/shared';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
@@ -21,6 +26,7 @@ export const defaultCategories: Category[] = DEFAULT_CATEGORY_NAMES.map(
     (name, sortOrder) => ({
         id: newId(),
         name,
+        color: CATEGORY_COLORS[sortOrder] ?? 'orange',
         isDefault: true,
         sortOrder,
         createdAt: '2026-12-22T12:00:00.000Z',

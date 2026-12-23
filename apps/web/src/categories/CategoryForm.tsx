@@ -1,31 +1,38 @@
-import { categoryNameSchema } from '@wwt/shared';
+import { type CategoryColor, categoryNameSchema } from '@wwt/shared';
 import { type SubmitEvent, useState } from 'react';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
 import styles from './categories.module.css';
+import ColorPicker from './ColorPicker';
 import { categoryMessage } from './queries';
 
 type Props = {
     label: string;
     initialName?: string;
+    initialColor: CategoryColor;
     submitText: string;
     busyText: string;
-    /** Saves the trimmed name; a rejection is explained in the form. */
-    onSubmit: (name: string) => Promise<unknown>;
+    /** Saves the trimmed name and color; a rejection is explained here. */
+    onSubmit: (category: {
+        name: string;
+        color: CategoryColor;
+    }) => Promise<unknown>;
     onCancel: () => void;
 };
 
-/** The one-field form that adds or renames a category. */
-const CategoryNameForm = ({
+/** The form that adds or edits a category: its name and map color. */
+const CategoryForm = ({
     label,
     initialName = '',
+    initialColor,
     submitText,
     busyText,
     onSubmit,
     onCancel,
 }: Props) => {
     const [name, setName] = useState(initialName);
+    const [color, setColor] = useState(initialColor);
     const [nameError, setNameError] = useState<string | undefined>();
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -38,7 +45,7 @@ const CategoryNameForm = ({
         if (!parsed.success) return;
         setBusy(true);
         try {
-            await onSubmit(parsed.data);
+            await onSubmit({ name: parsed.data, color });
         } catch (failure) {
             setError(categoryMessage(failure as Error));
         }
@@ -62,6 +69,7 @@ const CategoryNameForm = ({
                 error={nameError}
                 onChange={(event) => setName(event.target.value)}
             />
+            <ColorPicker value={color} onChange={setColor} />
             <div className={styles.actions}>
                 <Button type="submit" inline busy={busy} busyText={busyText}>
                     {submitText}
@@ -74,4 +82,4 @@ const CategoryNameForm = ({
     );
 };
 
-export default CategoryNameForm;
+export default CategoryForm;

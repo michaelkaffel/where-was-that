@@ -3,7 +3,12 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapProps } from '../map/MapCanvas';
-import { renderAt, signedInUser, stubApi } from '../test/harness';
+import {
+    defaultCategories,
+    renderAt,
+    signedInUser,
+    stubApi,
+} from '../test/harness';
 
 // The home page's map, with a stand-in for the canvas: jsdom has no WebGL.
 // The real one is tested in e2e/map.spec.ts.
@@ -24,6 +29,7 @@ vi.mock('../map/MapCanvas', async () => {
                 {pins.map((pin) => (
                     <span key={pin.id}>
                         {pin.label} at {pin.lat}, {pin.lng}
+                        {pin.color && ` in ${pin.color}`}
                     </span>
                 ))}
             </div>
@@ -55,6 +61,39 @@ beforeEach(() => {
 });
 
 describe('the map of places', () => {
+    it('colors and names each pin by its category', async () => {
+        const hikes = defaultCategories[1];
+        stubApi(
+            {
+                '/api/places': {
+                    body: { places: [{ ...place, categoryId: hikes?.id }] },
+                },
+            },
+            signedInUser,
+        );
+        renderAt('/');
+        expect(
+            await screen.findByText(
+                'Suttle Lake (Hikes) at 44.42, -121.8 in var(--category-green)',
+            ),
+        ).toBeTruthy();
+    });
+
+    it('still shows the pins when the categories can’t be loaded', async () => {
+        stubApi(
+            {
+                '/api/places': { body: { places: [place] } },
+                '/api/categories': {
+                    status: 400,
+                    body: { error: { code: 'invalid_request', message: '' } },
+                },
+            },
+            signedInUser,
+        );
+        renderAt('/');
+        expect(await screen.findByText(/^Suttle Lake at/)).toBeTruthy();
+    });
+
     it('pins each place', async () => {
         stubApi({ '/api/places': { body: { places: [place] } } }, signedInUser);
         renderAt('/');

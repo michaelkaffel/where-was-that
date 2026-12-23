@@ -72,7 +72,7 @@ Draft schema:
 | Table | Key columns | Notes |
 | --- | --- | --- |
 | users | id, email (unique, lowercase), email\_verified, image (nullable), username (unique, lowercase), display\_name, avatar\_key (nullable), is\_admin, plan (free, paid), is\_demo, demo\_expires\_at (nullable), is\_system, created\_at, updated\_at; managed by Better Auth, whose session, account and verification tables hold sessions, passwords and Google links | Fresh start: no existing users or data are migrated. is\_system marks the welcome friend's account (see Friends and sharing). email\_verified, image and updated\_at are columns Better Auth requires (its `name` maps to display\_name); image holds its profile photo URL, such as Google's, and the app shows avatar\_key. demo\_expires\_at is set exactly when is\_demo is |
-| categories | id, owner\_id → users, name, is\_default, sort\_order, created\_at | UNIQUE(owner\_id, lower(name)); Campsites, Hikes and Overlooks created at signup with is\_default set. All are renamable; defaults can't be deleted |
+| categories | id, owner\_id → users, name, color, is\_default, sort\_order, created\_at | UNIQUE(owner\_id, lower(name)); Campsites, Hikes and Overlooks created at signup with is\_default set. All are renamable; defaults can't be deleted |
 | places | id, owner\_id → users, category\_id → categories, title, description (may be empty), lat, lng, address\_text (nullable), visited\_on, image\_key (nullable: the photo is optional), is\_sample, copied\_from\_place\_id → places (nullable), captured\_at, created\_at | The id is made on the device (UUIDv7); captured\_at is the device's capture time and created\_at the server's receive time. Every place has a pin. Index on (lat, lng) for nearby box queries; index on (owner\_id, category\_id). copied\_from\_place\_id marks a saved copy of a friend's place and is set to null if the original is deleted |
 | place\_favorites | user\_id, place\_id, PK(user\_id, place\_id) | Per user, so a friend can favorite a place shared with them |
 | notes | id, place\_id → places, author\_id → users, body, captured\_at, created\_at | Id and captured\_at as for places, since notes can be added offline. ON DELETE CASCADE from places; only the owner writes notes at launch |
@@ -102,12 +102,17 @@ Sharing decisions:
 
 ## Custom categories
 
-Users can add their own categories beyond campsites, hikes and overlooks, rename any of them after creation, and each category keeps its own page.
+Users can add their own categories beyond campsites, hikes and overlooks, rename or recolor any of them after creation, and each category keeps its own page.
 
 - Every user starts with Campsites, Hikes and Overlooks as ordinary category rows, so the defaults can be renamed like any other, but never deleted. A custom category can be deleted only when it has no places. Otherwise the API answers 409 Conflict, and the UI asks the user to move or delete its places first.
 - One category page at `/categories/:id` replaces the three separate pages. Using the id in the URL means a rename never breaks a link. This also closes the backlog item to unify the category pages.
 - The place form's category picker lists the user's own categories, with an inline "New category" option.
 - Places shared by a friend don't belong to any of your categories, so they show in a separate "Shared with me" view.
+- **Each category has a color,** worn by its pins on the map and by a dot beside its name, which serves as the map's legend. A new category starts with the first color the user isn't using yet. Campsites, Hikes and Overlooks keep v1's orange, green and blue.
+  - *Sixteen colors* (`CATEGORY_COLORS` in `packages/shared`), most distinct first, chosen 2026-12-23 by measured difference (CIEDE2000, normal and red-green color-blind vision). Every pair in the 16 stays distinct; a 17th matched one already there. After 16 they repeat evenly, and a pin's label names its category, so color is never the only clue.
+  - *A name is stored, not a shade,* so the redesign can change the shades (`tokens.css`) without touching anyone's data. Pins are outlined, dark on the light map and white on the dark one, so every color shows on both.
+  - *No CHECK on the column:* SQLite would have to rebuild the table, which places refer to, each time the list grows. Only the API sets it.
+  - *People can choose it* from the 16 when adding a category, in the place form too, and change it later, defaults included. The picker starts on the next unused color, and two categories may share one. Color belongs to the category, not the place, so the dots stay a reliable legend.
 - **Creating the defaults:** Better Auth's after-create hook adds them when the account is made. The user row is already saved by then, so a failure there is logged rather than failing the sign-up, and `GET /categories` creates them for any user who has none. That also covers accounts made before this feature, so no backfill migration was needed.
 
 **API endpoints**, all for the signed-in user's own categories. Another user's category answers 404, like one that doesn't exist.
@@ -115,8 +120,8 @@ Users can add their own categories beyond campsites, hikes and overlooks, rename
 | Endpoint | Purpose | Refusals |
 | --- | --- | --- |
 | `GET /categories` | All of them, in display order | |
-| `POST /categories` | Add a custom category, after the others | 403 `plan_limit`; 409 `category_name_taken` |
-| `PATCH /categories/:id` | Rename any category, defaults included | 409 `category_name_taken` |
+| `POST /categories` | Add a custom category, after the others, in a chosen color or the next unused one | 403 `plan_limit`; 409 `category_name_taken` |
+| `PATCH /categories/:id` | Change any category's name or color, defaults included | 409 `category_name_taken` |
 | `DELETE /categories/:id` | Delete an empty custom category | 409 `category_not_empty` or `category_is_default` |
 
 Names are compared ignoring case for A to Z only, which is what SQLite's `lower()` does: "Lakes" and "LAKES" clash, "Étangs" and "étangs" don't.
@@ -470,7 +475,7 @@ This is a starting proposal to react to, not a finished identity. The direction 
 | `--color-bark` | #1F2421 | Body text |
 | `--color-gray` | #868B88 | Borders, dividers, disabled states. Too light for body text on cream |
 
-Check every text and background pair for WCAG AA contrast (4.5:1 for body text) before locking the palette. Custom categories also need a set of about 8 marker colors that stay distinct from each other and readable on the map.
+Check every text and background pair for WCAG AA contrast (4.5:1 for body text) before locking the palette. The 16 category colors are set apart from it (see Custom categories).
 
 **Light and dark mode.** Colors work in two layers. Palette tokens (`--pine`, `--sunset`) are used only to define semantic tokens (`--color-bg`, `--color-text`, `--color-accent`), and components use only the semantic ones. Dark mode is then a second mapping of the same semantic tokens, chosen by the device setting. Both modes ship at launch: a dim screen matters at a campsite at night.
 

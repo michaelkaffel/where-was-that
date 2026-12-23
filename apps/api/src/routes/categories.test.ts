@@ -1,4 +1,6 @@
+import { type D1Migration, env } from 'cloudflare:test';
 import {
+    CATEGORY_COLORS,
     type Category,
     categoryListSchema,
     categorySchema,
@@ -297,5 +299,104 @@ describe('access', () => {
             401,
             'unauthorized',
         );
+    });
+});
+
+describe('category colors', () => {
+    const colors = async (cookie: string) =>
+        (await list(cookie)).map((category) => category.color);
+
+    it('are given out in order, reusing one that a deletion freed', async () => {
+        const { cookie } = await signedIn();
+        expect(await colors(cookie)).toEqual(CATEGORY_COLORS.slice(0, 3));
+        const lakes = await created(cookie, 'Lakes');
+        const caves = await created(cookie, 'Caves');
+        expect([lakes.color, caves.color]).toEqual(CATEGORY_COLORS.slice(3, 5));
+        await send('DELETE', `/${lakes.id}`, { cookie });
+        expect((await created(cookie, 'Tarns')).color).toBe(lakes.color);
+    });
+
+    it('can be chosen when adding, and changed, defaults included', async () => {
+        const { cookie } = await signedIn();
+        const res = await send('POST', '', {
+            cookie,
+            body: { name: 'Lakes', color: 'navy' },
+        });
+        expect(categorySchema.parse(await res.json()).color).toBe('navy');
+        const { id, name } = await firstDefault(cookie);
+        const changed = await send('PATCH', `/${id}`, {
+            cookie,
+            body: { color: 'pink' },
+        });
+        expect(categorySchema.parse(await changed.json())).toMatchObject({
+            name,
+            color: 'pink',
+        });
+    });
+
+    it.each([{ color: 'plaid' }, { color: 'red; x' }, {}])(
+        'refuse %o',
+        async (body) => {
+            const { cookie } = await signedIn();
+            const { id } = await firstDefault(cookie);
+            await expectError(
+                await send('PATCH', `/${id}`, { cookie, body }),
+                400,
+                'invalid_request',
+            );
+        },
+    );
+
+    it("can't be changed by another user", async () => {
+        const owner = await signedIn();
+        const other = await signedIn();
+        const { id, color } = await firstDefault(owner.cookie);
+        await expectError(
+            await send('PATCH', `/${id}`, {
+                cookie: other.cookie,
+                body: { color: 'pink' },
+            }),
+            404,
+            'not_found',
+        );
+        expect((await firstDefault(owner.cookie)).color).toBe(color);
+    });
+
+    it('stay the same through a rename', async () => {
+        const { cookie } = await signedIn();
+        const { id, color } = await firstDefault(cookie);
+        const res = await send('PATCH', `/${id}`, {
+            cookie,
+            body: { name: 'Camps' },
+        });
+        expect(categorySchema.parse(await res.json()).color).toBe(color);
+    });
+
+    it('are filled in by the migration for older categories', async () => {
+        const { cookie, userId } = await signedIn();
+        await db.insert(categories).values(
+            Array.from({ length: 14 }, (_, index) => ({
+                id: newId(),
+                ownerId: userId,
+                name: `Custom ${index}`,
+                sortOrder: index + 3,
+            })),
+        );
+        const { TEST_MIGRATIONS } = env as typeof env & {
+            TEST_MIGRATIONS: D1Migration[];
+        };
+        const migration = TEST_MIGRATIONS.find(({ name }) =>
+            name.startsWith('0002_'),
+        );
+        const backfill = migration?.queries.find((query) =>
+            query.includes('UPDATE'),
+        );
+        if (backfill === undefined) throw new Error('No backfill');
+        // eslint-disable-next-line no-restricted-syntax -- runs the migration's own SQL
+        await env.DB.prepare(backfill).run();
+        expect(await colors(cookie)).toEqual([
+            ...CATEGORY_COLORS,
+            CATEGORY_COLORS[0],
+        ]);
     });
 });
