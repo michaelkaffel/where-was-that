@@ -110,9 +110,14 @@ export type SessionUser = {
     username: string;
 };
 
-/** The signed-in user, or null. */
+/** How long to wait for get-session, so a stalled answer can be retried. */
+const SESSION_TIMEOUT_MS = 10_000;
+
+/** The signed-in user, or null. Throws when the API can't say. */
 export const getSession = async (): Promise<SessionUser | null> => {
-    const res = await fetch('/api/auth/get-session');
+    const res = await fetch('/api/auth/get-session', {
+        signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
+    });
     if (!res.ok) throw new Error(`get-session answered ${res.status}`);
     const body = (await res.json()) as { user?: SessionUser } | null;
     return body?.user ?? null;

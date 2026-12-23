@@ -66,6 +66,10 @@ test('a wrong password is explained', async ({ page }) => {
 test('forgot password answers the same for any address', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByRole('link', { name: 'Forgot password?' }).click();
+    // Sign-in has an Email field too: wait for the new page before typing.
+    await expect(
+        page.getByRole('heading', { name: 'Forgot your password?' }),
+    ).toBeVisible();
     await page.getByLabel('Email').fill(freshEmail('nobody'));
     await page.getByRole('button', { name: 'Send the link' }).click();
     await expect(page.getByRole('status')).toContainText(

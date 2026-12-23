@@ -40,6 +40,22 @@ describe('Settings', () => {
         );
     });
 
+    it('stays here when the sign-in check fails, and loads on a retry', async () => {
+        let down = true;
+        open([PASSWORD_ROW], {
+            '/api/auth/get-session': () =>
+                down
+                    ? { status: 503 }
+                    : { body: { session: {}, user: signedInUser } },
+        });
+        const router = renderAt('/settings');
+        const retry = await screen.findByRole('button', { name: 'Try again' });
+        expect(router.state.location.pathname).toBe('/settings');
+        down = false;
+        await userEvent.click(retry);
+        expect(await section('Profile')).toBeTruthy();
+    });
+
     describe('profile', () => {
         it('saves only what changed', async () => {
             const calls = open([PASSWORD_ROW], {

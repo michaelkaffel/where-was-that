@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { listSignInMethods, type SignInMethod } from '../auth/api';
 import { googleMessageFor, messageFor } from '../auth/messages';
+import SessionCheck from '../auth/SessionCheck';
 import { useSession } from '../auth/session-context';
 import Alert from '../components/Alert';
 import DeleteSection from '../settings/DeleteSection';
@@ -120,7 +121,17 @@ const Settings = () => {
         return Promise.resolve();
     }, []);
 
-    if (status === 'loading') return null;
+    // Not signed out, as far as anyone knows: don't send them to sign in.
+    if (status !== 'ready') {
+        return (
+            <div className={styles.page}>
+                <main className={styles.main}>
+                    <h1 className={styles.title}>Settings</h1>
+                    <SessionCheck />
+                </main>
+            </div>
+        );
+    }
     if (user === null) {
         const here = `${location.pathname}${location.search}`;
         return (

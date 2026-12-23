@@ -26,10 +26,54 @@ describe('Home', () => {
         );
         renderAt('/');
         expect(await screen.findByText('API unavailable')).toBeTruthy();
-        // Treated as signed out.
-        expect(
-            await screen.findByRole('link', { name: 'Sign in' }),
-        ).toBeTruthy();
+        // Not taken for signed out.
+        expect((await screen.findByRole('alert')).textContent).toMatch(
+            /Couldn’t check whether you’re signed in/,
+        );
+        expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+    });
+
+    it('says it is checking, and gives up on a stalled answer', async () => {
+        const timeout = new AbortController();
+        vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal);
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(
+                (_input: unknown, init?: RequestInit) =>
+                    new Promise((_resolve, reject) => {
+                        init?.signal?.addEventListener('abort', () =>
+                            reject(
+                                new DOMException('Timed out', 'TimeoutError'),
+                            ),
+                        );
+                    }),
+            ),
+        );
+        renderAt('/');
+        expect(screen.getByText('Checking your sign-in…')).toBeTruthy();
+        timeout.abort();
+        expect(await screen.findByRole('alert')).toBeTruthy();
+        expect(screen.queryByText('Checking your sign-in…')).toBeNull();
+    });
+
+    it('tries a failed check again', async () => {
+        let down = true;
+        stubApi({
+            '/api/auth/get-session': () =>
+                down
+                    ? { status: 500 }
+                    : { body: { session: {}, user: signedInUser } },
+        });
+        renderAt('/');
+        const retry = await screen.findByRole('button', { name: 'Try again' });
+        await userEvent.click(retry);
+        expect(await screen.findByRole('alert')).toBeTruthy();
+        down = false;
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Try again' }),
+        );
+        expect(await screen.findByText(/Signed in as Sam Walker/)).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('offers sign-in and sign-up when signed out', async () => {

@@ -482,7 +482,7 @@ Decided 2026-12-21: **no Redux.** v1 used Redux Toolkit; v2 gives each kind of s
 | State | Where it lives | v1 |
 | --- | --- | --- |
 | Data from the API: places, notes, categories, friends, activity, counts | **TanStack Query**'s cache: fetched once, shared by every component that shows it, refreshed after each change | The `places` slice: thunks with hand-made loading and error flags |
-| Who is signed in | `SessionProvider` (`apps/web/src/auth`), read from `get-session`; the session itself is an httpOnly cookie | The `user` slice, with the token in localStorage, which v2 forbids (see Authentication) |
+| Who is signed in | `SessionProvider` (`apps/web/src/auth`), read from `get-session`; the session itself is an httpOnly cookie. A check that fails or takes over 10 seconds is `unavailable`, not signed out: pages say so and offer a retry (`SessionCheck`) rather than redirecting to sign-in | The `user` slice, with the token in localStorage, which v2 forbids (see Authentication) |
 | Filters, sort, search text | URL search params (`?favorites=1&category=…`): kept on reload, linkable, and the back button works | `filterFavoritesOnly`, `filterPlaceType` in the store |
 | The open place | The route (`/places/:id`) | `selectedPlace` in the store |
 | Form fields, open menus, "Saving…" | Component state | Component state |
