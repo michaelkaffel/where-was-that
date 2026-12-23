@@ -10,6 +10,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { betterAuth } from 'better-auth/minimal';
 import { username } from 'better-auth/plugins/username';
 import { createDb, type Db, schema } from '../db';
+import { addDefaultCategories } from '../db/categories';
 import { sendEmail } from '../email/send';
 import {
     emailChangeApprovalEmail,
@@ -230,6 +231,16 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
                                     : await generateUsername(db, user.email),
                         },
                     }),
+                    // The user row is already saved here, so a failure is
+                    // logged rather than failing the sign-up; listing the
+                    // categories creates any that are missing.
+                    after: async (user) => {
+                        try {
+                            await addDefaultCategories(db, user.id);
+                        } catch (error) {
+                            console.error(error);
+                        }
+                    },
                 },
                 update: {
                     // A name changed in settings must pass the shared schema.

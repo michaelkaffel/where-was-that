@@ -1,6 +1,7 @@
 import type { ApiError, SignUpResult } from '@wwt/shared';
 import { Hono } from 'hono';
 import { getAuth } from './auth';
+import { ApiFailure } from './http/failure';
 import {
     limitBodySize,
     sameOriginOnly,
@@ -12,6 +13,7 @@ import {
     rateLimit,
     targetAccount,
 } from './http/rate-limit';
+import categories from './routes/categories';
 import clientErrors from './routes/client-errors';
 
 // The API: one Hono app, served by the Worker under /api/*.
@@ -54,6 +56,7 @@ app.on(['GET', 'POST'], '/auth/*', (c) =>
     getAuth(c.env, new URL(c.req.url).origin).handler(c.req.raw),
 );
 app.route('/client-errors', clientErrors);
+app.route('/categories', categories);
 
 // Every error is JSON in the shared ApiError shape, never Hono's default text.
 app.notFound((c) =>
@@ -64,6 +67,13 @@ app.notFound((c) =>
 );
 
 app.onError((err, c) => {
+    // A refusal a route threw on purpose, not a fault: nothing to log.
+    if (err instanceof ApiFailure) {
+        return c.json<ApiError>(
+            { error: { code: err.code, message: err.message } },
+            err.status,
+        );
+    }
     console.error(err);
     return c.json<ApiError>(
         { error: { code: 'internal_error', message: 'Something went wrong' } },
