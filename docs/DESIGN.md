@@ -145,6 +145,13 @@ Another user's place or note answers 404, like one that doesn't exist.
 - **No photos yet:** a request with an `imageKey` gets a 400 until the presigned upload exists, since nothing could check that the key is the user's own.
 - **One list, not pages.** The web app needs every place for the map, and filters and sorts the cached list itself. A free account has at most 50. Revisit if a paid account's list gets slow to load.
 
+**The place form** is a page, `/places/new`, opened from the home page or from a category's page, which it then starts on (`?category=`). It ends on the category page, where the new place is listed.
+
+- **The pin has one value, its coordinates as text,** set three ways: tapping the map, "Use my location", or typing or pasting "44.42, -121.8". Typing is also how keyboards, screen readers, devices without WebGL and places beyond the map's coverage set a pin. Tapping doesn't move the map; the other two do.
+- **"New category…"** in the picker asks for a name, and saving adds the category first, then the place. If only the place fails, the category stays and is chosen for the next try.
+- **Retrying keeps the same id,** so a place is never saved twice. If an earlier try was saved but its answer was lost, the API answers with that first version, and the web app sends anything corrected since as an edit.
+- **Required:** title, category, pin and date (today to start with). v1 also required a location name, description and photo; these are optional, so logging a place stays quick.
+
 ## Maps
 
 Decided 2026-12-22: our own copy of the map, covering North and Central America at full detail (zoom 0 to 15). A hosted map API, like the public tile server v1 uses, would do for showing pins, but not for the downloadable areas planned for launch. The basic map came forward from build step 10 to step 5, since adding a place means dropping a pin; downloadable areas stay in step 10.

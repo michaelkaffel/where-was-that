@@ -14,7 +14,10 @@ import {
 } from '../categories/queries';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
+import ButtonLink from '../components/ButtonLink';
 import PageLayout from '../components/PageLayout';
+import CategoryPlaces from '../places/CategoryPlaces';
+import { addPlacePath } from '../places/paths';
 
 /** Rename, and for a category the user added, delete after confirming. */
 const CategoryActions = ({
@@ -125,7 +128,12 @@ const CategoryView = ({ id }: { id: string }) => {
     }
     return (
         <PageLayout title={category.name}>
-            <p>No places here yet.</p>
+            <CategoryPlaces categoryId={category.id} />
+            <div className={styles.actions}>
+                <ButtonLink to={addPlacePath(category.id)}>
+                    Add a place
+                </ButtonLink>
+            </div>
             <CategoryActions category={category} remove={remove} />
         </PageLayout>
     );
@@ -133,7 +141,7 @@ const CategoryView = ({ id }: { id: string }) => {
 
 /**
  * One category's page (DESIGN.md, Custom categories). The address holds the
- * id, so a rename never breaks a link. Its places join with that feature.
+ * id, so a rename never breaks a link.
  */
 const CategoryPage = () => {
     const { user } = useSession();

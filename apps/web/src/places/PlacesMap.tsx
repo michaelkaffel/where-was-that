@@ -1,9 +1,8 @@
 import { useId, useMemo } from 'react';
-import Alert from '../components/Alert';
-import Button from '../components/Button';
-import { CONTACT_EMAIL } from '../contact';
 import Map from '../map/Map';
+import MapCoverage from './MapCoverage';
 import styles from './places.module.css';
+import PlacesError from './PlacesError';
 import { usePlaces } from './queries';
 
 /** Every place of the user's, on one map. */
@@ -28,23 +27,12 @@ const PlacesMap = () => {
             {pins !== undefined ? (
                 <>
                     <Map label="Map of your places" pins={pins} />
-                    <p className={styles.note}>
-                        The map covers North and Central America. Want another
-                        continent? Email{' '}
-                        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-                    </p>
+                    <MapCoverage />
                 </>
             ) : isPending ? (
                 <p>Loading your places…</p>
             ) : (
-                <>
-                    <Alert tone="error">Couldn’t load your places.</Alert>
-                    <div>
-                        <Button inline onClick={() => void refetch()}>
-                            Try again
-                        </Button>
-                    </div>
-                </>
+                <PlacesError onRetry={() => void refetch()} />
             )}
         </section>
     );
