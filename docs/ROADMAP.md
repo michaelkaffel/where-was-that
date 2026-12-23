@@ -72,7 +72,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] End-to-end: port v1's journey (sign up, log in, add a place with a photo, delete it, delete the account) as these features land
 - [x] Places and notes API: safe retries of device-made ids, favorites, and the place limit through `requireCanAdd` (DESIGN.md, Places and notes) ([#43](https://github.com/michaelkaffel/where-was-that/pull/43))
 - [x] The basic map, brought forward from step 10: North and Central America's tiles from R2 through the Worker, and the user's places pinned on the home page (DESIGN.md, Maps) ([#44](https://github.com/michaelkaffel/where-was-that/pull/44))
-- [x] Adding places in the web app: the place form at `/places/new`, with a map pin, and places on the category pages
+- [x] Adding places in the web app: the place form at `/places/new`, with a map pin, and places on the category pages ([#45](https://github.com/michaelkaffel/where-was-that/pull/45))
 - [ ] The place page: its details and notes, editing, deleting and favorites
 - [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
 - [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2
