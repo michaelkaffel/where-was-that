@@ -4,13 +4,21 @@ import { bodyLimit } from 'hono/body-limit';
 
 // Request hardening for every /api route (DESIGN.md, Request hardening).
 
+/** Lets a route whose answers are public replace the default `no-store`. */
+export type Cacheable = { Variables: { cacheControl?: string } };
+
 /** Sets the shared security headers on every API response, errors included. */
-export const securityHeaders = (): MiddlewareHandler => async (c, next) => {
-    await next();
-    for (const [name, value] of Object.entries(API_SECURITY_HEADERS)) {
-        c.res.headers.set(name, value);
-    }
-};
+export const securityHeaders =
+    (): MiddlewareHandler<Cacheable> => async (c, next) => {
+        await next();
+        for (const [name, value] of Object.entries(API_SECURITY_HEADERS)) {
+            c.res.headers.set(name, value);
+        }
+        const cacheControl = c.get('cacheControl');
+        if (cacheControl !== undefined && c.res.ok) {
+            c.res.headers.set('Cache-Control', cacheControl);
+        }
+    };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 

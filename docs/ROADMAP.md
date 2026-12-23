@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features: custom categories are done; places and notes are under way (the API is done; the web app is next).
+**Now:** step 5, porting the existing features: custom categories are done; places and notes are under way (the API and the map are done; the web pages are next).
 
 | Step | | Status |
 | --- | --- | --- |
@@ -71,6 +71,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Custom categories in the web app: the category page at `/categories/:id`, adding, renaming and deleting, with the first signed-in end-to-end test ([#42](https://github.com/michaelkaffel/where-was-that/pull/42))
 - [ ] End-to-end: port v1's journey (sign up, log in, add a place with a photo, delete it, delete the account) as these features land
 - [x] Places and notes API: safe retries of device-made ids, favorites, and the place limit through `requireCanAdd` (DESIGN.md, Places and notes) ([#43](https://github.com/michaelkaffel/where-was-that/pull/43))
+- [x] The basic map, brought forward from step 10: North and Central America's tiles from R2 through the Worker, and the user's places pinned on the home page (DESIGN.md, Maps) ([#44](https://github.com/michaelkaffel/where-was-that/pull/44))
 - [ ] Places and notes in the web app: the place form with a map pin, the place page with its notes, and places on the category pages
 - [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
 - [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2
@@ -109,7 +110,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Installable PWA with a cached app shell
 - [ ] IndexedDB outbox (Dexie) for places and notes
 - [ ] Sync, including the plan-limit hold
-- [ ] Downloadable map areas (MapLibre with Protomaps on R2)
+- [ ] Downloadable map areas, from the map file step 5 put on R2
 
 ## 11. Launch
 
