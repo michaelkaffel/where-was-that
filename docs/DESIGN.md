@@ -121,6 +121,30 @@ Users can add their own categories beyond campsites, hikes and overlooks, rename
 
 Names are compared ignoring case for A to Z only, which is what SQLite's `lower()` does: "Lakes" and "LAKES" clash, "Étangs" and "étangs" don't.
 
+## Places and notes
+
+The owner's side of places. What a friend sees is under Friends and sharing.
+
+| Endpoint | Purpose | Refusals |
+| --- | --- | --- |
+| `GET /places` | All of the user's places, the latest added first | |
+| `POST /places` | Add a place, with its device-made id | 403 `plan_limit`; 404 `category_not_found`; 409 `id_taken` |
+| `GET /places/:id` | One place | |
+| `PATCH /places/:id` | Change any of its fields | 404 `category_not_found` |
+| `DELETE /places/:id` | Delete it, with its notes, favorites, shares and events | |
+| `PUT /places/:id/favorite` | Star or unstar it | |
+| `GET /places/:placeId/notes` | Its notes, the latest written first | |
+| `POST /places/:placeId/notes` | Add a note, with its device-made id | 409 `id_taken` |
+| `PATCH`, `DELETE /places/:placeId/notes/:id` | Edit or delete a note | |
+
+Another user's place or note answers 404, like one that doesn't exist.
+
+- **Retries are safe.** Posting an id the user has already saved answers 200 with what was saved the first time, and adds nothing. For places this is checked before the plan limit, so a retried sync isn't refused by the limit its own place reached. An id that belongs to anyone else's row is a 409.
+- **A place goes only in the user's own category.** The API checks this, since the foreign key alone would accept anyone's.
+- **A place and its `place_added` event** are written in one `batch()`, so the activity feed (build step 7) has its history from the start.
+- **No photos yet:** a request with an `imageKey` gets a 400 until the presigned upload exists, since nothing could check that the key is the user's own.
+- **One list, not pages.** The web app needs every place for the map, and filters and sorts the cached list itself. A free account has at most 50. Revisit if a paid account's list gets slow to load.
+
 ## Dashboard
 
 The dashboard needs a fuller design pass later. At launch it holds four panes:

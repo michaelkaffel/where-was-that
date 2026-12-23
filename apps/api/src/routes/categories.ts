@@ -2,7 +2,6 @@ import {
     type Category,
     type CategoryList,
     createCategorySchema,
-    idSchema,
     updateCategorySchema,
 } from '@wwt/shared';
 import { Hono } from 'hono';
@@ -16,7 +15,7 @@ import {
 import { isForeignKeyViolation, isUniqueViolation } from '../db/errors';
 import { ApiFailure, notFound } from '../http/failure';
 import { requireUser, type SignedIn } from '../http/require-user';
-import { parseBody } from '../http/validate';
+import { parseBody, pathId } from '../http/validate';
 import { requireCanAdd } from '../plans/require-can-add';
 
 /** Runs a write that sets a name; one the user already has is a 409. */
@@ -33,13 +32,6 @@ const withFreeName = async (
             'You already have a category with that name',
         );
     }
-};
-
-/** The id in the path. One that isn't an id can't match a category. */
-const categoryId = (param: string): string => {
-    const parsed = idSchema.safeParse(param);
-    if (!parsed.success) throw notFound();
-    return parsed.data;
 };
 
 /** /api/categories: the signed-in user's own (DESIGN.md, Custom categories). */
@@ -59,7 +51,7 @@ const categories = new Hono<SignedIn>()
         return c.json<Category>(category, 201);
     })
     .patch('/:id', async (c) => {
-        const id = categoryId(c.req.param('id'));
+        const id = pathId(c.req.param('id'));
         const { name } = await parseBody(c, updateCategorySchema);
         const category = await withFreeName(
             renameCategory(c.var.db, c.var.userId, id, name),
@@ -69,7 +61,7 @@ const categories = new Hono<SignedIn>()
     })
     .delete('/:id', async (c) => {
         const { db, userId } = c.var;
-        const id = categoryId(c.req.param('id'));
+        const id = pathId(c.req.param('id'));
         const category = await findCategory(db, userId, id);
         if (category === undefined) throw notFound();
         if (category.isDefault) {

@@ -18,6 +18,11 @@ export const noteSchema = z.object({
 
 export type Note = z.infer<typeof noteSchema>;
 
+/** Answer of `GET /places/:placeId/notes`, the latest written first. */
+export const noteListSchema = z.object({ notes: z.array(noteSchema) });
+
+export type NoteList = z.infer<typeof noteListSchema>;
+
 /**
  * Body of `POST /places/:placeId/notes`. Like places, notes get their id on
  * the device and can be added offline; a note on a place saved offline syncs

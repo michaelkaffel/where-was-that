@@ -1,5 +1,6 @@
+import { idSchema } from '@wwt/shared';
 import type { Context } from 'hono';
-import { ApiFailure } from './failure';
+import { ApiFailure, notFound } from './failure';
 
 /** What parseBody needs of a shared zod schema. */
 type Schema<Output> = {
@@ -24,5 +25,12 @@ export const parseBody = async <Output>(
             parsed.error.issues[0]?.message ?? 'Not a valid request',
         );
     }
+    return parsed.data;
+};
+
+/** An id in the path. One that isn't an id can't match a row: a 404. */
+export const pathId = (param: string | undefined): string => {
+    const parsed = idSchema.safeParse(param);
+    if (!parsed.success) throw notFound();
     return parsed.data;
 };

@@ -1,5 +1,4 @@
 import {
-    apiErrorSchema,
     type Category,
     categoryListSchema,
     categorySchema,
@@ -7,53 +6,27 @@ import {
     newId,
     PLAN_LIMITS,
 } from '@wwt/shared';
-import { env } from 'cloudflare:test';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import {
-    authClient,
-    db,
-    LOCAL,
-    sessionCookie,
-    userByEmail,
-} from '../../test/auth-client';
+    expectError,
+    send as sendTo,
+    userFactory,
+} from '../../test/api-client';
+import { db } from '../../test/auth-client';
 import * as categoryQueries from '../db/categories';
 import { categories, places, users } from '../db/schema';
-import app from '../index';
 
-const { freshEmail, signUpVerified } = authClient({
+const signedIn = userFactory({
     ipPrefix: '198.51.100',
     emailPrefix: 'sorter',
 });
 
-const signedIn = async () => {
-    const email = freshEmail();
-    const cookie = sessionCookie(await signUpVerified({ email }));
-    const user = await userByEmail(email);
-    if (user === undefined) throw new Error('No user after sign-up');
-    return { cookie, userId: user.id };
-};
-
-/** A request as the app's own page sends it. */
 const send = (
     method: string,
     path: string,
-    { cookie, body }: { cookie?: string; body?: unknown } = {},
-) =>
-    app.request(
-        `${LOCAL}/api/categories${path}`,
-        {
-            method,
-            body: body === undefined ? undefined : JSON.stringify(body),
-            headers: {
-                origin: LOCAL,
-                'sec-fetch-site': 'same-origin',
-                'content-type': 'application/json',
-                ...(cookie === undefined ? {} : { cookie }),
-            },
-        },
-        env,
-    );
+    options?: Parameters<typeof sendTo>[2],
+) => sendTo(method, `/categories${path}`, options);
 
 const list = async (cookie: string): Promise<Category[]> => {
     const res = await send('GET', '', { cookie });
@@ -77,11 +50,6 @@ const firstDefault = async (cookie: string): Promise<Category> => {
     const [category] = await list(cookie);
     if (category === undefined) throw new Error('No default categories');
     return category;
-};
-
-const expectError = async (res: Response, status: number, code: string) => {
-    expect(res.status).toBe(status);
-    expect(apiErrorSchema.parse(await res.json()).error.code).toBe(code);
 };
 
 const addPlace = async (ownerId: string, categoryId: string) => {
