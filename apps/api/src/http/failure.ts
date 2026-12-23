@@ -18,3 +18,7 @@ export class ApiFailure extends Error {
 
 /** Also the answer for another user's row, so ids can't be probed. */
 export const notFound = () => new ApiFailure(404, 'not_found', 'Not found');
+
+/** A new row's device-made id already belongs to a row that isn't its retry. */
+export const idTaken = () =>
+    new ApiFailure(409, 'id_taken', 'That id is already in use');

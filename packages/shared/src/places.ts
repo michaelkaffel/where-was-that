@@ -45,6 +45,11 @@ export const placeSchema = z.object({
 
 export type Place = z.infer<typeof placeSchema>;
 
+/** Answer of `GET /places`: all of the user's own, the latest added first. */
+export const placeListSchema = z.object({ places: z.array(placeSchema) });
+
+export type PlaceList = z.infer<typeof placeListSchema>;
+
 /** Enough of a place to name and link it, in activity and notifications. */
 export const placeSummarySchema = placeSchema.pick({ id: true, title: true });
 
