@@ -1,5 +1,5 @@
 import { displayNameSchema, usernameSchema } from '@wwt/shared';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { type SessionUser, updateProfile } from '../auth/api';
 import { messageFor } from '../auth/messages';
 import Alert from '../components/Alert';
@@ -23,7 +23,7 @@ const ProfileSection = ({ user, onSaved }: Props) => {
     const [saved, setSaved] = useState(false);
     const [busy, setBusy] = useState(false);
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);
         setSaved(false);

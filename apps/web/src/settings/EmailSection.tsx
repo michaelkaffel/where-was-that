@@ -1,5 +1,5 @@
 import { emailSchema } from '@wwt/shared';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { changeEmail } from '../auth/api';
 import { messageFor } from '../auth/messages';
 import { rememberPendingEmail } from './pending-email';
@@ -23,7 +23,7 @@ const EmailSection = ({ email }: Props) => {
     const [sentFor, setSentFor] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);
         const parsed = emailSchema.safeParse(newEmail);

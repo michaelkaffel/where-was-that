@@ -3,7 +3,7 @@ import {
     PASSWORD_MIN_LENGTH,
     passwordSchema,
 } from '@wwt/shared';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { changePassword, requestPasswordReset } from '../auth/api';
 import { messageFor } from '../auth/messages';
 import Alert from '../components/Alert';
@@ -32,7 +32,7 @@ const ChangePassword = () => {
     const [done, setDone] = useState(false);
     const [busy, setBusy] = useState(false);
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);
         setDone(false);

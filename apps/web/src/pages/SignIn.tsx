@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { signInWithEmail } from '../auth/api';
 import AuthLayout from '../auth/AuthLayout';
@@ -27,7 +27,7 @@ const SignIn = () => {
         googleError === null ? null : googleMessageFor(googleError),
     );
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         setBusy(true);
         setError(null);
