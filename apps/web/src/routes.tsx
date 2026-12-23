@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import CategoryPage from './pages/CategoryPage';
 import CheckEmail from './pages/CheckEmail';
 import ForgotPassword from './pages/ForgotPassword';
 import Home from './pages/Home';
@@ -23,5 +24,6 @@ export const routes: RouteObject[] = [
     { path: '/forgot-password', element: <ForgotPassword /> },
     { path: '/reset-password', element: <ResetPassword /> },
     { path: '/settings', element: <Settings /> },
+    { path: '/categories/:id', element: <CategoryPage /> },
     { path: '*', element: <NotFound /> },
 ];
