@@ -13,8 +13,8 @@ const csp = (directives: Record<string, string>): string =>
 /**
  * The app's Content-Security-Policy: only our own scripts, styles, fonts and
  * connections; nothing may frame the app. It starts strict and is loosened
- * one directive at a time when a feature needs it (MapLibre's workers and
- * tiles, photos from R2, Sentry), with the reason in DESIGN.md.
+ * one directive at a time when a feature needs it (photos from R2,
+ * Sentry), with the reason in DESIGN.md.
  */
 export const APP_CSP = csp({
     'default-src': "'self'",

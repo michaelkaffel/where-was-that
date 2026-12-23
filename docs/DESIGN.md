@@ -145,6 +145,18 @@ Another user's place or note answers 404, like one that doesn't exist.
 - **No photos yet:** a request with an `imageKey` gets a 400 until the presigned upload exists, since nothing could check that the key is the user's own.
 - **One list, not pages.** The web app needs every place for the map, and filters and sorts the cached list itself. A free account has at most 50. Revisit if a paid account's list gets slow to load.
 
+## Maps
+
+Decided 2026-12-22: the whole world at full detail (zoom 0 to 15), so a pin can be placed on a trail or campsite anywhere. The basic map came forward from build step 10 to step 5, since adding a place means dropping a pin; downloadable areas stay in step 10.
+
+- **The basemap** is one Protomaps file of OpenStreetMap data, about 140 GB, in the R2 bucket `where-was-that-map`. It's public data that no environment changes, so staging, previews and production all read the same bucket.
+- **Tiles** come from our own Worker at `GET /api/map/:build/:z/:x/:y`, which reads the parts it needs from the file (`pmtiles`). The build is the file's date, so a tile's address never changes meaning: tiles are cached for a year at Cloudflare's edge and in the browser, and most never reach R2. (The edge cache works on our own domains, not on previews' `workers.dev` addresses.) The route is public, like the data.
+- **Updating the map:** upload the new `<date>.pmtiles`, then change `BASEMAP_BUILD` in `packages/shared/src/map.ts`, and delete the old file once open pages have moved on. Never replace a file under the same name: browsers keep its tiles for a year.
+- **In the browser,** MapLibre draws the map in light or dark mode, following the device. Its code is a separate chunk (about 275 KB compressed, plus its worker), loaded only on pages with a map. A device without WebGL gets a message instead.
+- **The Content-Security-Policy didn't change:** MapLibre's worker, the icons (`public/map/sprites`) and the tiles all come from our own origin. Labels use the device's fonts, so there are no font files to serve.
+- **The credit** to OpenStreetMap on the map is required by its license.
+- **Locally and in tests** the bucket holds a small sample around Suttle Lake, Oregon (`apps/api/test/fixtures`), loaded by `pnpm --filter @wwt/web map:local`.
+
 ## Dashboard
 
 The dashboard needs a fuller design pass later. At launch it holds four panes:
@@ -232,7 +244,7 @@ Defenses that don't wait for features. SQL injection is covered under Database (
 **In place**
 
 - **Security headers**, defined once in `packages/shared/src/security.ts`. The API sets them on every response, errors included. The web build writes them to the static assets' `_headers` file, because Cloudflare serves the app's files without running the Worker.
-  - *Content-Security-Policy* for the app: scripts, styles, fonts, connections and workers only from our own origin; images also from `data:` and `blob:` (local photo previews); no plugins, no `<base>` changes, forms only to our origin, and nothing may frame the app. No `unsafe-inline` or `unsafe-eval`, and no `upgrade-insecure-requests`: everything loads from our own origin, which HSTS keeps on HTTPS, and WebKit applies that directive to `localhost` too, which left the app blank in Safari on a local preview (found by the first end-to-end run). API responses get `default-src 'none'`. The policy is loosened one directive at a time when a feature needs it (MapLibre's workers and tiles, photos from R2, Sentry), with the reason recorded here. `vite dev` runs without it, since Vite's dev server injects inline scripts; `vite preview` serves the real headers.
+  - *Content-Security-Policy* for the app: scripts, styles, fonts, connections and workers only from our own origin; images also from `data:` and `blob:` (local photo previews); no plugins, no `<base>` changes, forms only to our origin, and nothing may frame the app. No `unsafe-inline` or `unsafe-eval`, and no `upgrade-insecure-requests`: everything loads from our own origin, which HSTS keeps on HTTPS, and WebKit applies that directive to `localhost` too, which left the app blank in Safari on a local preview (found by the first end-to-end run). API responses get `default-src 'none'`. The policy is loosened one directive at a time when a feature needs it (photos from R2, Sentry), with the reason recorded here; the map needed no change (see Maps). `vite dev` runs without it, since Vite's dev server injects inline scripts; `vite preview` serves the real headers.
   - *Also:* `nosniff`, `strict-origin-when-cross-origin` referrers, HSTS for a year (no preload list until the apex moves to v2), `X-Frame-Options: DENY`, same-origin opener and resource policies, and a permissions policy that allows only the camera and geolocation, on our own pages. API responses are `Cache-Control: no-store`.
 - **Same-origin writes (CSRF):** every `/api` request other than GET, HEAD and OPTIONS must carry `Sec-Fetch-Site: same-origin`, or, from a browser that doesn't send it, an `Origin` equal to ours; anything else gets 403 `cross_origin_request`. This covers every content type, JSON included; Hono's own `csrf()` checks only form types. Server-to-server callers, such as a payment webhook, will be exempted by path, each with its own signature check. Together with the `SameSite=Lax` cookie, this is the CSRF defense.
 - **Body size:** `/api` reads at most 100 KB per request, checked from `Content-Length` and while streaming; larger bodies get 413 `payload_too_large`. Photos never pass through the API.
@@ -589,6 +601,7 @@ Option 3 should cost about $5 a month at 200 users, almost all of it the Workers
 | API | Cloudflare Workers, paid plan | $5 | Likely needed once login ships, because password hashing exceeds the free plan's 10 ms CPU limit per request. Includes about 10 million requests a month |
 | Database | D1 | $0, included in the Workers plan | About 5 GB storage included |
 | Images | R2 | $0 (10 GB free, no egress fees) | Photos and thumbnails, compressed in the browser |
+| Map | R2 | About $2 | One 140 GB file, which uses up the free 10 GB; photos then cost about 1.5 cents per GB |
 | Frontend | Workers static assets | $0 | Served by the API's Worker as static assets (not Cloudflare Pages), on the same origin; also serves the installable offline app |
 | Email | Resend | $0 on the free tier | Transactional email, already in use |
 

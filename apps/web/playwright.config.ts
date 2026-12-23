@@ -29,7 +29,7 @@ export default defineConfig({
         // app, the Worker, and the _headers file. Bindings stay local; the
         // build binds the production database id, so its local copy is
         // migrated first (local only: --local never reaches Cloudflare).
-        command: `pnpm db:migrate:local-production && pnpm build && pnpm preview --port ${PORT} --strictPort`,
+        command: `pnpm db:migrate:local-production && pnpm map:local && pnpm build && pnpm preview --port ${PORT} --strictPort`,
         url: `http://localhost:${PORT}/api/health`,
         reuseExistingServer: !isCI,
         timeout: 120_000,

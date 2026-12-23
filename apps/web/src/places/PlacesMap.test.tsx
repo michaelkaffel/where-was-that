@@ -1,0 +1,112 @@
+import { newId, type Place } from '@wwt/shared';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MapProps } from '../map/MapCanvas';
+import { renderAt, signedInUser, stubApi } from '../test/harness';
+
+// The home page's map, with a stand-in for the canvas: jsdom has no WebGL.
+// The real one is tested in e2e/map.spec.ts.
+
+const canvas = vi.hoisted(() => ({ fails: false }));
+vi.mock('../map/MapCanvas', async () => {
+    const { useEffect } = await import('react');
+    const MapCanvas = ({
+        label,
+        pins,
+        onFail,
+    }: MapProps & { onFail: () => void }) => {
+        useEffect(() => {
+            if (canvas.fails) onFail();
+        }, [onFail]);
+        return (
+            <div role="region" aria-label={label}>
+                {pins.map((pin) => (
+                    <span key={pin.id}>
+                        {pin.label} at {pin.lat}, {pin.lng}
+                    </span>
+                ))}
+            </div>
+        );
+    };
+    return { default: MapCanvas };
+});
+
+const place: Place = {
+    id: newId(),
+    ownerId: signedInUser.id,
+    categoryId: newId(),
+    title: 'Suttle Lake',
+    description: '',
+    lat: 44.42,
+    lng: -121.8,
+    addressText: null,
+    visitedOn: '2026-07-04',
+    imageKey: null,
+    isFavorite: false,
+    isSample: false,
+    copiedFromPlaceId: null,
+    capturedAt: '2026-07-04T18:30:00.000Z',
+    createdAt: '2026-07-04T18:30:00.000Z',
+};
+
+beforeEach(() => {
+    canvas.fails = false;
+});
+
+describe('the map of places', () => {
+    it('pins each place', async () => {
+        stubApi({ '/api/places': { body: { places: [place] } } }, signedInUser);
+        renderAt('/');
+        expect(
+            await screen.findByRole('region', { name: 'Map of your places' }),
+        ).toBeTruthy();
+        expect(screen.getByText('Suttle Lake at 44.42, -121.8')).toBeTruthy();
+    });
+
+    it("isn't loaded for a signed-out visitor", async () => {
+        const calls = stubApi();
+        renderAt('/');
+        await screen.findByRole('link', { name: 'Sign in' });
+        expect(calls.map((call) => call.path)).not.toContain('/api/places');
+    });
+
+    it('says so when the device can’t draw it', async () => {
+        canvas.fails = true;
+        stubApi({}, signedInUser);
+        renderAt('/');
+        expect(
+            await screen.findByText('The map can’t be shown on this device.'),
+        ).toBeTruthy();
+    });
+
+    it("offers a retry when the places can't be loaded", async () => {
+        let down = true;
+        stubApi(
+            {
+                '/api/places': () =>
+                    down
+                        ? {
+                              status: 400,
+                              body: {
+                                  error: {
+                                      code: 'invalid_request',
+                                      message: '',
+                                  },
+                              },
+                          }
+                        : { body: { places: [place] } },
+            },
+            signedInUser,
+        );
+        renderAt('/');
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            'Couldn’t load your places.',
+        );
+        down = false;
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Try again' }),
+        );
+        expect(await screen.findByText(/^Suttle Lake at/)).toBeTruthy();
+    });
+});

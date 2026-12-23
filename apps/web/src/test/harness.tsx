@@ -45,6 +45,7 @@ export const stubApi = (
         calls.push({ path, method, body });
         const defaults: Replies = {
             '/api/health': { body: { status: 'ok' } },
+            '/api/places': { body: { places: [] } },
             '/api/categories': { body: { categories: defaultCategories } },
             '/api/auth/get-session': {
                 body: user === null ? null : { session: {}, user },

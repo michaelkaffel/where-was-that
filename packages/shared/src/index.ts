@@ -11,6 +11,7 @@ export * from './friends';
 export * from './geo';
 export * from './ids';
 export * from './invites';
+export * from './map';
 export * from './notes';
 export * from './notifications';
 export * from './pagination';

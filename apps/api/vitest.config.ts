@@ -9,6 +9,10 @@ export default defineConfig({
         cloudflareTest(async () => ({
             config: '../web/cloudflare.config.ts',
             miniflare: {
+                // A small piece of the real basemap (test/fixtures/README.md).
+                dataBlobBindings: {
+                    TEST_MAP: './test/fixtures/20261222-sample.pmtiles',
+                },
                 bindings: {
                     TEST_MIGRATIONS: await readD1Migrations('./migrations'),
                     // A fixed secret for tests only; real ones are Worker

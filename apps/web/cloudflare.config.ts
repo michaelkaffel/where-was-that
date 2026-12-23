@@ -145,6 +145,10 @@ export default defineConfig(({ mode, isPreview }) => {
                 // The app's database. Its schema lives in apps/api/src/db and
                 // its migrations in apps/api/migrations.
                 DB: bindings.d1({ id: databaseId }),
+                // The basemap (DESIGN.md, Maps): one large file of public map
+                // data, so every environment reads the same bucket. Locally
+                // it holds a small sample; see the map:local script.
+                MAP_TILES: bindings.r2({ name: 'where-was-that-map' }),
                 // Signs session cookies and encrypts auth tokens. Set per
                 // Worker with `cf secrets put BETTER_AUTH_SECRET`; previews
                 // use the staging Worker's. Locally it comes from the
