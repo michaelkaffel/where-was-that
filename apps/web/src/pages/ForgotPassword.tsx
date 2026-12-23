@@ -1,5 +1,5 @@
 import { emailSchema } from '@wwt/shared';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { requestPasswordReset } from '../auth/api';
 import AuthLayout from '../auth/AuthLayout';
@@ -19,7 +19,7 @@ const ForgotPassword = () => {
     const [sent, setSent] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         const parsed = emailSchema.safeParse(email);
         if (!parsed.success) {

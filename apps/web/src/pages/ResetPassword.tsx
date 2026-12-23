@@ -3,7 +3,7 @@ import {
     PASSWORD_MIN_LENGTH,
     passwordSchema,
 } from '@wwt/shared';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { resetPassword } from '../auth/api';
 import AuthLayout from '../auth/AuthLayout';
@@ -31,7 +31,7 @@ const ResetPassword = () => {
     const [fieldError, setFieldError] = useState<string | undefined>();
     const [confirmError, setConfirmError] = useState<string | undefined>();
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);
         const parsed = passwordSchema.safeParse(password);

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { deleteAccount, SETTINGS_PATH, startGoogleSignIn } from '../auth/api';
 import { messageFor } from '../auth/messages';
 import Alert from '../components/Alert';
@@ -45,7 +45,7 @@ const DeleteSection = ({ hasPassword, reauthenticated, onDeleted }: Props) => {
         }
     };
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);
         if (!confirmed) return;

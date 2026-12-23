@@ -6,7 +6,7 @@ import {
     passwordSchema,
     usernameSchema,
 } from '@wwt/shared';
-import { type FormEvent, useState } from 'react';
+import { type SubmitEvent, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { signUpWithEmail } from '../auth/api';
 import AuthLayout from '../auth/AuthLayout';
@@ -70,7 +70,7 @@ const SignUp = () => {
         setFieldErrors((current) => ({ ...current, [name]: undefined }));
     };
 
-    const submit = async (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);
         const errors = check(fields);
