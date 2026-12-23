@@ -70,7 +70,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Custom categories API, with the three defaults created at signup, and `requireCanAdd`, the one plan-limit check ([#40](https://github.com/michaelkaffel/where-was-that/pull/40))
 - [x] Custom categories in the web app: the category page at `/categories/:id`, adding, renaming and deleting, with the first signed-in end-to-end test ([#42](https://github.com/michaelkaffel/where-was-that/pull/42))
 - [ ] End-to-end: port v1's journey (sign up, log in, add a place with a photo, delete it, delete the account) as these features land
-- [x] Places and notes API: safe retries of device-made ids, favorites, and the place limit through `requireCanAdd` (DESIGN.md, Places and notes)
+- [x] Places and notes API: safe retries of device-made ids, favorites, and the place limit through `requireCanAdd` (DESIGN.md, Places and notes) ([#43](https://github.com/michaelkaffel/where-was-that/pull/43))
 - [ ] Places and notes in the web app: the place form with a map pin, the place page with its notes, and places on the category pages
 - [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
 - [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2
