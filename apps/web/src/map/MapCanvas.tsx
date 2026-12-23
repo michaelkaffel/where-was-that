@@ -31,8 +31,8 @@ const DARK = '(prefers-color-scheme: dark)';
 const currentScheme = (): ColorScheme =>
     window.matchMedia(DARK).matches ? 'dark' : 'light';
 
-/** Where a map with no pins starts: the whole world. */
-const WORLD = { center: [0, 20], zoom: 0.5 } as const;
+/** Where a map with no pins starts: the area the basemap covers. */
+const START = { center: [-98, 40], zoom: 2 } as const;
 
 /** Close enough to a single pin to see the roads and trails around it. */
 const PIN_ZOOM = 12;
@@ -52,8 +52,8 @@ const MapCanvas = ({
             created = new MapLibreMap({
                 container: container.current,
                 style: mapStyle(currentScheme()),
-                center: [...WORLD.center],
-                zoom: WORLD.zoom,
+                center: [...START.center],
+                zoom: START.zoom,
                 // Scrolling the page past the map doesn't zoom it, and one
                 // finger scrolls the page: two move the map.
                 cooperativeGestures: true,

@@ -64,6 +64,19 @@ describe('the map of places', () => {
         expect(screen.getByText('Suttle Lake at 44.42, -121.8')).toBeTruthy();
     });
 
+    it('says what the map covers and how to ask for more', async () => {
+        stubApi({}, signedInUser);
+        renderAt('/');
+        expect(
+            await screen.findByText(/covers North and Central America/),
+        ).toBeTruthy();
+        expect(
+            screen
+                .getByRole('link', { name: 'contact@where-was-that.com' })
+                .getAttribute('href'),
+        ).toBe('mailto:contact@where-was-that.com');
+    });
+
     it("isn't loaded for a signed-out visitor", async () => {
         const calls = stubApi();
         renderAt('/');

@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 // The basemap (DESIGN.md, Maps): one Protomaps file, a build of OpenStreetMap
-// data named by its date, in R2. The date is part of every tile's address, so
+// data for North and Central America, named by its date, in R2. The date is part of every tile's address, so
 // a tile never changes and can be cached for good.
 
 /** The build the web app shows. Upload `<build>.pmtiles` before changing it. */

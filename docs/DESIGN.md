@@ -147,11 +147,12 @@ Another user's place or note answers 404, like one that doesn't exist.
 
 ## Maps
 
-Decided 2026-12-22: the whole world at full detail (zoom 0 to 15), so a pin can be placed on a trail or campsite anywhere. The basic map came forward from build step 10 to step 5, since adding a place means dropping a pin; downloadable areas stay in step 10.
+Decided 2026-12-22: our own copy of the map, covering North and Central America at full detail (zoom 0 to 15). A hosted map API, like the public tile server v1 uses, would do for showing pins, but not for the downloadable areas planned for launch. The basic map came forward from build step 10 to step 5, since adding a place means dropping a pin; downloadable areas stay in step 10.
 
-- **The basemap** is one Protomaps file of OpenStreetMap data, about 140 GB, in the R2 bucket `where-was-that-map`. It's public data that no environment changes, so staging, previews and production all read the same bucket.
+- **Coverage** is `apps/web/map/coverage.geojson`: from Panama to the Arctic, with the Caribbean, Hawaii and the Aleutians. The whole world is about 140 GB, against 36 GB. Beyond the coverage the map is blank, so a note under it says what it covers and gives an address for asking for another continent. Places can still be saved anywhere.
+- **The basemap** is one Protomaps file of OpenStreetMap data, about 36 GB, in the R2 bucket `where-was-that-map`. It's public data that no environment changes, so staging, previews and production all read the same bucket.
 - **Tiles** come from our own Worker at `GET /api/map/:build/:z/:x/:y`, which reads the parts it needs from the file (`pmtiles`). The build is the file's date, so a tile's address never changes meaning: tiles are cached for a year at Cloudflare's edge and in the browser, and most never reach R2. (The edge cache works on our own domains, not on previews' `workers.dev` addresses.) The route is public, like the data.
-- **Updating the map:** upload the new `<date>.pmtiles`, then change `BASEMAP_BUILD` in `packages/shared/src/map.ts`, and delete the old file once open pages have moved on. Never replace a file under the same name: browsers keep its tiles for a year.
+- **Updating the map, or adding a continent:** cut a new file with `pmtiles extract https://build.protomaps.com/<date>.pmtiles <date>.pmtiles --region=apps/web/map/coverage.geojson` (Protomaps keeps about a week of daily builds), upload it, then change `BASEMAP_BUILD` in `packages/shared/src/map.ts`, and delete the old file once open pages have moved on. Never replace a file under the same name, even to add coverage: browsers keep its tiles, and its blanks, for a year.
 - **In the browser,** MapLibre draws the map in light or dark mode, following the device. Its code is a separate chunk (about 275 KB compressed, plus its worker), loaded only on pages with a map. A device without WebGL gets a message instead.
 - **The Content-Security-Policy didn't change:** MapLibre's worker, the icons (`public/map/sprites`) and the tiles all come from our own origin. Labels use the device's fonts, so there are no font files to serve.
 - **The credit** to OpenStreetMap on the map is required by its license.
@@ -601,7 +602,7 @@ Option 3 should cost about $5 a month at 200 users, almost all of it the Workers
 | API | Cloudflare Workers, paid plan | $5 | Likely needed once login ships, because password hashing exceeds the free plan's 10 ms CPU limit per request. Includes about 10 million requests a month |
 | Database | D1 | $0, included in the Workers plan | About 5 GB storage included |
 | Images | R2 | $0 (10 GB free, no egress fees) | Photos and thumbnails, compressed in the browser |
-| Map | R2 | About $2 | One 140 GB file, which uses up the free 10 GB; photos then cost about 1.5 cents per GB |
+| Map | R2 | About $0.50 | One 36 GB file, which uses up the free 10 GB; photos then cost about 1.5 cents per GB |
 | Frontend | Workers static assets | $0 | Served by the API's Worker as static assets (not Cloudflare Pages), on the same origin; also serves the installable offline app |
 | Email | Resend | $0 on the free tier | Transactional email, already in use |
 
