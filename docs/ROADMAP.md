@@ -67,7 +67,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 5. Port existing features
 
 - [ ] TanStack Query in the web app for API data, with the first feature that reads it (DESIGN.md, Frontend state)
-- [x] Custom categories API, with the three defaults created at signup, and `requireCanAdd`, the one plan-limit check
+- [x] Custom categories API, with the three defaults created at signup, and `requireCanAdd`, the one plan-limit check ([#40](https://github.com/michaelkaffel/where-was-that/pull/40))
 - [ ] Custom categories in the web app: the category page at `/categories/:id`, adding, renaming and deleting, with the first signed-in end-to-end test
 - [ ] End-to-end: port v1's journey (sign up, log in, add a place with a photo, delete it, delete the account) as these features land
 - [ ] Places and notes, with plan limits enforced in the API through `requireCanAdd`, and a test per adding route (DESIGN.md, Plans and payments)
