@@ -2,6 +2,7 @@ import { APP_NAME } from '@wwt/shared';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { signOut } from '../auth/api';
+import SessionCheck from '../auth/SessionCheck';
 import { useSession } from '../auth/session-context';
 import Alert from '../components/Alert';
 import type { AccountDeletedState } from './Settings';
@@ -55,6 +56,7 @@ const Home = () => {
                 </Alert>
             )}
             <p role="status">{STATUS_TEXT[status]}</p>
+            <SessionCheck />
             {sessionStatus === 'ready' &&
                 (user === null ? (
                     <p className={styles.links}>

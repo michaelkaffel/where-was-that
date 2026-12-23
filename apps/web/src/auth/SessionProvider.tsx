@@ -5,35 +5,36 @@ import {
     useMemo,
     useState,
 } from 'react';
-import { getSession, type SessionUser } from './api';
+import { getSession } from './api';
 import { type Session, SessionContext } from './session-context';
 
-/** The signed-in user; offline or with the API down, treated as signed out. */
-const readSession = async (): Promise<SessionUser | null> => {
+type Answer = Pick<Session, 'status' | 'user'>;
+
+/** Asks the API; offline, timed out or with the API down, nobody knows. */
+const readSession = async (): Promise<Answer> => {
     try {
-        return await getSession();
+        return { status: 'ready', user: await getSession() };
     } catch {
-        return null;
+        return { status: 'unavailable', user: null };
     }
 };
 
 /** Who is signed in, read once from the API and again on `refresh()`. */
 const SessionProvider = ({ children }: { children: ReactNode }) => {
-    const [status, setStatus] = useState<Session['status']>('loading');
-    const [user, setUser] = useState<SessionUser | null>(null);
+    const [answer, setAnswer] = useState<Answer>({
+        status: 'loading',
+        user: null,
+    });
 
     const refresh = useCallback(async () => {
-        setUser(await readSession());
-        setStatus('ready');
+        setAnswer(await readSession());
     }, []);
 
     useEffect(() => {
         let active = true;
         const load = async () => {
             const current = await readSession();
-            if (!active) return;
-            setUser(current);
-            setStatus('ready');
+            if (active) setAnswer(current);
         };
         void load();
         return () => {
@@ -41,10 +42,7 @@ const SessionProvider = ({ children }: { children: ReactNode }) => {
         };
     }, []);
 
-    const value = useMemo(
-        () => ({ status, user, refresh }),
-        [status, user, refresh],
-    );
+    const value = useMemo(() => ({ ...answer, refresh }), [answer, refresh]);
     return (
         <SessionContext.Provider value={value}>
             {children}
