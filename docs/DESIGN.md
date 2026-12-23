@@ -108,6 +108,18 @@ Users can add their own categories beyond campsites, hikes and overlooks, rename
 - One category page at `/categories/:id` replaces the three separate pages. Using the id in the URL means a rename never breaks a link. This also closes the backlog item to unify the category pages.
 - The place form's category picker lists the user's own categories, with an inline "New category" option.
 - Places shared by a friend don't belong to any of your categories, so they show in a separate "Shared with me" view.
+- **Creating the defaults:** Better Auth's after-create hook adds them when the account is made. The user row is already saved by then, so a failure there is logged rather than failing the sign-up, and `GET /categories` creates them for any user who has none. That also covers accounts made before this feature, so no backfill migration was needed.
+
+**API endpoints**, all for the signed-in user's own categories. Another user's category answers 404, like one that doesn't exist.
+
+| Endpoint | Purpose | Refusals |
+| --- | --- | --- |
+| `GET /categories` | All of them, in display order | |
+| `POST /categories` | Add a custom category, after the others | 403 `plan_limit`; 409 `category_name_taken` |
+| `PATCH /categories/:id` | Rename any category, defaults included | 409 `category_name_taken` |
+| `DELETE /categories/:id` | Delete an empty custom category | 409 `category_not_empty` or `category_is_default` |
+
+Names are compared ignoring case for A to Z only, which is what SQLite's `lower()` does: "Lakes" and "LAKES" clash, "Étangs" and "étangs" don't.
 
 ## Dashboard
 
@@ -201,6 +213,8 @@ Defenses that don't wait for features. SQL injection is covered under Database (
 - **Same-origin writes (CSRF):** every `/api` request other than GET, HEAD and OPTIONS must carry `Sec-Fetch-Site: same-origin`, or, from a browser that doesn't send it, an `Origin` equal to ours; anything else gets 403 `cross_origin_request`. This covers every content type, JSON included; Hono's own `csrf()` checks only form types. Server-to-server callers, such as a payment webhook, will be exempted by path, each with its own signature check. Together with the `SameSite=Lax` cookie, this is the CSRF defense.
 - **Body size:** `/api` reads at most 100 KB per request, checked from `Content-Length` and while streaming; larger bodies get 413 `payload_too_large`. Photos never pass through the API.
 - **XSS:** React escapes what it renders and refuses `javascript:` URLs. Lint in `apps/web` fails on the ways around that: `dangerouslySetInnerHTML`, `innerHTML` and `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` and `new Function`, and `javascript:` strings. The CSP is the second line.
+
+- **Signed-in routes** go behind `requireUser` (`apps/api/src/http/require-user.ts`), which answers 401 `unauthorized` without a session and hands the route only the user's id. It doesn't renew the session: only Better Auth's own `get-session` does, since its response carries the renewed cookie.
 
 **Rules for the steps ahead**
 

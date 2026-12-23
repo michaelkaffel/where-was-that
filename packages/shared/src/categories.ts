@@ -26,6 +26,13 @@ export const categorySchema = z.object({
 
 export type Category = z.infer<typeof categorySchema>;
 
+/** Answer of `GET /categories`: all of the user's, in display order. */
+export const categoryListSchema = z.object({
+    categories: z.array(categorySchema),
+});
+
+export type CategoryList = z.infer<typeof categoryListSchema>;
+
 /** Body of `POST /categories`. The API makes the id: categories need a connection. */
 export const createCategorySchema = z.object({
     name: categoryNameSchema,

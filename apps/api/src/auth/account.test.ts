@@ -366,21 +366,15 @@ describe('deleting the account', () => {
     it('deletes the user and everything they own, with the password', async () => {
         const { cookie, user } = await signedIn();
         await ageSessions(user.id, 60);
-        await db.insert(categories).values({
-            id: newId(),
-            ownerId: user.id,
-            name: 'Campsites',
-        });
+        const ownCategories = () =>
+            db.select().from(categories).where(eq(categories.ownerId, user.id));
+        // The defaults, from sign-up.
+        expect(await ownCategories()).toHaveLength(3);
 
         const res = await deleteUser(cookie, { password: PASSWORD });
         expect(res.status).toBe(200);
         expect(await exists(user.id)).toBe(false);
-        expect(
-            await db
-                .select()
-                .from(categories)
-                .where(eq(categories.ownerId, user.id)),
-        ).toEqual([]);
+        expect(await ownCategories()).toEqual([]);
         expect(await providersOf(user.id)).toEqual([]);
         expect(await isSignedIn(cookie)).toBe(false);
     });
