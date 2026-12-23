@@ -4,9 +4,11 @@ import {
     type CreatePlace,
     createPlaceSchema,
     newId,
+    nextCategoryColor,
 } from '@wwt/shared';
 import { type SubmitEvent, useState } from 'react';
 import { flushSync } from 'react-dom';
+import ColorPicker from '../categories/ColorPicker';
 import { categoryMessage, useCreateCategory } from '../categories/queries';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
@@ -100,6 +102,9 @@ const PlaceForm = ({
         visitedOn: today(),
         description: '',
     }));
+    const [newColor, setNewColor] = useState(() =>
+        nextCategoryColor(categories.map(({ color }) => color)),
+    );
     const [errors, setErrors] = useState<Errors>({});
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -113,9 +118,10 @@ const PlaceForm = ({
     const saveCategory = async (): Promise<string | null> => {
         if (values.categoryId !== NEW_CATEGORY) return values.categoryId;
         try {
-            const { id: created } = await createCategory.mutateAsync(
-                values.newCategory.trim(),
-            );
+            const { id: created } = await createCategory.mutateAsync({
+                name: values.newCategory.trim(),
+                color: newColor,
+            });
             // Chosen from here on, so a retry doesn't add it again.
             set('categoryId')(created);
             return created;
@@ -198,15 +204,20 @@ const PlaceForm = ({
                 <option value={NEW_CATEGORY}>New category…</option>
             </SelectField>
             {values.categoryId === NEW_CATEGORY && (
-                <TextField
-                    label="New category’s name"
-                    autoComplete="off"
-                    required
-                    maxLength={40}
-                    value={values.newCategory}
-                    error={errors.newCategory}
-                    onChange={(event) => set('newCategory')(event.target.value)}
-                />
+                <>
+                    <TextField
+                        label="New category’s name"
+                        autoComplete="off"
+                        required
+                        maxLength={40}
+                        value={values.newCategory}
+                        error={errors.newCategory}
+                        onChange={(event) =>
+                            set('newCategory')(event.target.value)
+                        }
+                    />
+                    <ColorPicker value={newColor} onChange={setNewColor} />
+                </>
             )}
             <PinField
                 value={values.pin}

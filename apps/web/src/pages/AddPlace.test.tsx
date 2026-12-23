@@ -194,6 +194,7 @@ describe('the place form', () => {
             ...hikes,
             id: newId(),
             name: 'Caves',
+            color: 'purple',
             isDefault: false,
             sortOrder: 3,
         };
@@ -216,6 +217,7 @@ describe('the place form', () => {
             'New category…',
         );
         await userEvent.type(await field('New category’s name'), ' Caves ');
+        await userEvent.click(screen.getByRole('radio', { name: 'Purple' }));
         await save();
         expect((await screen.findByRole('alert')).textContent).toMatch(
             /went wrong/,
@@ -230,7 +232,9 @@ describe('the place form', () => {
         const added = calls.filter(
             (call) => call.path === '/api/categories' && call.method === 'POST',
         );
-        expect(added.map((call) => call.body)).toEqual([{ name: 'Caves' }]);
+        expect(added.map((call) => call.body)).toEqual([
+            { name: 'Caves', color: 'purple' },
+        ]);
         // The same id both times, so the API can tell it's a retry.
         const ids = posts().map((call) => (call.body as Place).id);
         expect(ids).toHaveLength(2);

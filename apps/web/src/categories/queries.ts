@@ -1,4 +1,6 @@
 import {
+    type CreateCategory,
+    type UpdateCategory,
     type Category,
     type CategoryList,
     categoryListSchema,
@@ -36,28 +38,28 @@ const useUpdateList = () => {
 export const useCreateCategory = () => {
     const updateList = useUpdateList();
     return useMutation({
-        mutationFn: (name: string) =>
+        mutationFn: (category: CreateCategory) =>
             request('/categories', categorySchema, {
                 method: 'POST',
-                body: { name },
+                body: category,
             }),
         onSuccess: (created) =>
             updateList((categories) => [...categories, created]),
     });
 };
 
-export const useRenameCategory = (id: string) => {
+export const useUpdateCategory = (id: string) => {
     const updateList = useUpdateList();
     return useMutation({
-        mutationFn: (name: string) =>
+        mutationFn: (changes: UpdateCategory) =>
             request(`/categories/${id}`, categorySchema, {
                 method: 'PATCH',
-                body: { name },
+                body: changes,
             }),
-        onSuccess: (renamed) =>
+        onSuccess: (updated) =>
             updateList((categories) =>
                 categories.map((category) =>
-                    category.id === id ? renamed : category,
+                    category.id === id ? updated : category,
                 ),
             ),
     });

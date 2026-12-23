@@ -41,6 +41,29 @@
     --color-success-bg: #eff0e2;
     --color-info-bg: #e6f0f1;
 
+    /*
+     * Category colors on the map, one for each CATEGORY_COLORS name in
+     * packages/shared. The same in both modes: they only need to differ from
+     * each other, since the outline is what stands out from the map.
+     */
+    --category-orange: #e76f51;
+    --category-green: #2d6a4f;
+    --category-blue: #457b9d;
+    --category-aqua: #4fe0dc;
+    --category-yellow: #f5c92e;
+    --category-navy: #1b2a7a;
+    --category-lavender: #b59cf5;
+    --category-brown: #80501c;
+    --category-teal: #0fa08c;
+    --category-maroon: #7d1128;
+    --category-purple: #7a35b0;
+    --category-sand: #e6d3a3;
+    --category-amber: #ee8f00;
+    --category-charcoal: #30343a;
+    --category-pink: #f7a8c8;
+    --category-olive: #7f8a1f;
+    --color-marker-outline: var(--bark);
+
     /* Type: system fonts until the design step self-hosts the brand fonts. */
     --font-body:
         system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
@@ -92,5 +115,6 @@
         --color-success: #c9cd9c;
         --color-success-bg: #262a1a;
         --color-info-bg: #15303a;
+        --color-marker-outline: var(--white);
     }
 }

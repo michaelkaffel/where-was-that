@@ -1,9 +1,11 @@
+import { nextCategoryColor } from '@wwt/shared';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import Button from '../components/Button';
 import CategoriesError from './CategoriesError';
 import styles from './categories.module.css';
-import CategoryNameForm from './CategoryNameForm';
+import CategoryDot from './CategoryDot';
+import CategoryForm from './CategoryForm';
 import { useCategories, useCreateCategory } from './queries';
 
 /** Links to each of the user's category pages, and a form to add one. */
@@ -31,18 +33,22 @@ const CategoryLinks = () => {
                                     to={`/categories/${category.id}`}
                                     className={styles.link}
                                 >
+                                    <CategoryDot color={category.color} />
                                     {category.name}
                                 </Link>
                             </li>
                         ))}
                     </ul>
                     {adding ? (
-                        <CategoryNameForm
+                        <CategoryForm
                             label="New category"
+                            initialColor={nextCategoryColor(
+                                categories.map(({ color }) => color),
+                            )}
                             submitText="Add category"
                             busyText="Adding…"
-                            onSubmit={async (name) => {
-                                await create.mutateAsync(name);
+                            onSubmit={async (category) => {
+                                await create.mutateAsync(category);
                                 setAdding(false);
                             }}
                             onCancel={() => setAdding(false)}

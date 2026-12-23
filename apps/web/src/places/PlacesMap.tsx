@@ -1,4 +1,6 @@
 import { useId, useMemo } from 'react';
+import { categoryColor } from '../categories/color';
+import { useCategories } from '../categories/queries';
 import Map from '../map/Map';
 import MapCoverage from './MapCoverage';
 import styles from './places.module.css';
@@ -9,17 +11,28 @@ import { usePlaces } from './queries';
 const PlacesMap = () => {
     const headingId = useId();
     const { data: places, isPending, refetch } = usePlaces();
-    // Kept while the places are the same, so the map isn't moved again.
-    const pins = useMemo(
-        () =>
-            places?.map(({ id, title, lat, lng }) => ({
+    const categories = useCategories();
+    const pins = useMemo(() => {
+        // Wait for the colors, but a map without them beats none.
+        if (places === undefined || categories.isPending) return undefined;
+        const byId = new globalThis.Map(
+            categories.data?.map((category) => [category.id, category]),
+        );
+        return places.map(({ id, title, lat, lng, categoryId }) => {
+            const category = byId.get(categoryId);
+            return {
                 id,
-                label: title,
+                // Named too, so color is never the only clue.
+                label:
+                    category === undefined
+                        ? title
+                        : `${title} (${category.name})`,
                 lat,
                 lng,
-            })),
-        [places],
-    );
+                color: category && categoryColor(category.color),
+            };
+        });
+    }, [places, categories.data, categories.isPending]);
 
     return (
         <section aria-labelledby={headingId} className={styles.section}>
@@ -29,7 +42,7 @@ const PlacesMap = () => {
                     <Map label="Map of your places" pins={pins} />
                     <MapCoverage />
                 </>
-            ) : isPending ? (
+            ) : isPending || places !== undefined ? (
                 <p>Loading your places…</p>
             ) : (
                 <PlacesError onRetry={() => void refetch()} />

@@ -1,5 +1,6 @@
 import {
     activityTypeSchema,
+    CATEGORY_COLORS,
     friendshipStatusSchema,
     notificationTypeSchema,
     planSchema,
@@ -163,6 +164,13 @@ export const categories = sqliteTable(
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
         name: text().notNull(),
+        /**
+         * No CHECK, unlike other enum columns: SQLite can't change one
+         * without rebuilding the table, which places refer to, and this list
+         * will grow. Only the API sets it. The default covers rows written
+         * between a migration and its deploy.
+         */
+        color: enumText(CATEGORY_COLORS).notNull().default('orange'),
         isDefault: flag().notNull().default(false),
         sortOrder: integer().notNull().default(0),
         createdAt: createdAt(),

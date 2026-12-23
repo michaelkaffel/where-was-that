@@ -5,12 +5,12 @@ import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
 import CategoriesError from '../categories/CategoriesError';
 import styles from '../categories/categories.module.css';
-import CategoryNameForm from '../categories/CategoryNameForm';
+import CategoryForm from '../categories/CategoryForm';
 import {
     categoryMessage,
     useCategories,
     useDeleteCategory,
-    useRenameCategory,
+    useUpdateCategory,
 } from '../categories/queries';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
@@ -19,7 +19,7 @@ import PageLayout from '../components/PageLayout';
 import CategoryPlaces from '../places/CategoryPlaces';
 import { addPlacePath } from '../places/paths';
 
-/** Rename, and for a category the user added, delete after confirming. */
+/** Edit, and for a category the user added, delete after confirming. */
 const CategoryActions = ({
     category,
     remove,
@@ -27,18 +27,19 @@ const CategoryActions = ({
     category: Category;
     remove: ReturnType<typeof useDeleteCategory>;
 }) => {
-    const rename = useRenameCategory(category.id);
-    const [open, setOpen] = useState<'rename' | 'delete' | null>(null);
+    const update = useUpdateCategory(category.id);
+    const [open, setOpen] = useState<'edit' | 'delete' | null>(null);
 
-    if (open === 'rename') {
+    if (open === 'edit') {
         return (
-            <CategoryNameForm
+            <CategoryForm
                 label="Category name"
                 initialName={category.name}
-                submitText="Save name"
+                initialColor={category.color}
+                submitText="Save category"
                 busyText="Saving…"
-                onSubmit={async (name) => {
-                    await rename.mutateAsync(name);
+                onSubmit={async (changes) => {
+                    await update.mutateAsync(changes);
                     setOpen(null);
                 }}
                 onCancel={() => setOpen(null)}
@@ -78,12 +79,8 @@ const CategoryActions = ({
     }
     return (
         <div className={styles.actions}>
-            <Button
-                variant="secondary"
-                inline
-                onClick={() => setOpen('rename')}
-            >
-                Rename
+            <Button variant="secondary" inline onClick={() => setOpen('edit')}>
+                Edit
             </Button>
             {!category.isDefault && (
                 <Button

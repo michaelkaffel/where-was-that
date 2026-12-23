@@ -46,6 +46,12 @@ test('the home page maps the user’s places', async ({ page }) => {
     await tile;
     const map = page.getByRole('region', { name: 'Map of your places' });
     await expect(map.getByRole('img', { name: 'Suttle Lake' })).toBeVisible();
+    // In its category's color, which the policy lets the page set.
+    await expect(
+        map
+            .getByRole('img', { name: 'Suttle Lake (Campsites)' })
+            .locator('path'),
+    ).toHaveCSS('fill', 'rgb(231, 111, 81)');
     // The license's credit.
     await expect(map.getByText('OpenStreetMap')).toBeAttached();
     const violations = await page.evaluate(

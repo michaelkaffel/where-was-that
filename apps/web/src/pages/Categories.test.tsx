@@ -16,6 +16,7 @@ import {
 const lakes: Category = {
     id: newId(),
     name: 'Lakes',
+    color: 'aqua',
     isDefault: false,
     sortOrder: 3,
     createdAt: '2026-12-22T12:00:00.000Z',
@@ -94,6 +95,7 @@ describe('the category links', () => {
         expect(screen.queryByLabelText('New category')).toBeNull();
         expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
             name: 'Caves',
+            color: 'yellow',
         });
     });
 
@@ -220,7 +222,7 @@ describe('the category page', () => {
         const { calls } = open(LAKES_PATH, {
             [`/api${LAKES_PATH}`]: { body: { ...lakes, name: 'Tarns' } },
         });
-        await userEvent.click(await button('Rename'));
+        await userEvent.click(await button('Edit'));
         const field = screen.getByLabelText<HTMLInputElement>('Category name');
         expect(field.value).toBe('Lakes');
         await userEvent.clear(field);
@@ -228,9 +230,28 @@ describe('the category page', () => {
         expect(await heading('Tarns')).toBeTruthy();
         expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
             name: 'Tarns',
+            color: 'aqua',
         });
         await userEvent.click(screen.getByRole('link', { name: 'Back home' }));
         expect(await linkNames()).toContain('Tarns');
+    });
+
+    it('changes the color', async () => {
+        const { calls } = open(LAKES_PATH, {
+            [`/api${LAKES_PATH}`]: { body: { ...lakes, color: 'pink' } },
+        });
+        await userEvent.click(await button('Edit'));
+        const current = screen.getByRole<HTMLInputElement>('radio', {
+            name: 'Aqua',
+        });
+        expect(current.checked).toBe(true);
+        await userEvent.click(screen.getByRole('radio', { name: 'Pink' }));
+        await userEvent.click(await button('Save category'));
+        expect(await button('Edit')).toBeTruthy();
+        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
+            name: 'Lakes',
+            color: 'pink',
+        });
     });
 
     it('deletes the category after confirming, and goes home', async () => {
@@ -258,7 +279,7 @@ describe('the category page', () => {
 
     it('offers no delete for a default category', async () => {
         open(`/categories/${campsites.id}`);
-        expect(await button('Rename')).toBeTruthy();
+        expect(await button('Edit')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Delete…' })).toBeNull();
     });
 });

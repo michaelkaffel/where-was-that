@@ -20,7 +20,12 @@ import { type ColorScheme, mapStyle } from './style';
 // would otherwise look for one beside its own module.
 setWorkerUrl(workerUrl);
 
-export type Pin = Coordinates & { id: string; label: string };
+export type Pin = Coordinates & {
+    id: string;
+    label: string;
+    /** Any CSS color; the accent color without one. */
+    color?: string;
+};
 
 export type MapProps = {
     /** What the map shows, for screen readers. */
@@ -43,6 +48,35 @@ const PIN_ZOOM = 12;
 /** Six decimals is about 10 cm, finer than any phone's GPS. */
 const rounded = (degrees: number) => Number(degrees.toFixed(6));
 
+const pointsOf = (points: Coordinates[]) =>
+    points.map(({ lat, lng }) => `${lat},${lng}`).join(' ');
+
+/** A pin whose tip is its bottom center. */
+const pinElement = (color = 'var(--color-accent)') => {
+    const element = document.createElement('div');
+    element.className = styles.pin ?? '';
+    const add = (parent: Element, name: string, attributes: object) => {
+        const child = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            name,
+        );
+        for (const [key, value] of Object.entries(attributes)) {
+            child.setAttribute(key, String(value));
+        }
+        parent.append(child);
+        return child;
+    };
+    const svg = add(element, 'svg', { viewBox: '-1 -1 26 38' });
+    const shape = add(svg, 'path', {
+        class: styles.pinShape,
+        d: 'M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z',
+    }) as SVGPathElement;
+    // Set from code, which the Content-Security-Policy allows.
+    shape.style.fill = color;
+    add(svg, 'circle', { class: styles.pinCenter, cx: 12, cy: 12, r: 4 });
+    return element;
+};
+
 const MapCanvas = ({
     label,
     pins,
@@ -51,7 +85,8 @@ const MapCanvas = ({
 }: MapProps & { onFail: () => void }) => {
     const container = useRef<HTMLDivElement>(null);
     const [map, setMap] = useState<MapLibreMap | null>(null);
-    const lastPick = useRef<Coordinates | null>(null);
+    /** The points the map was last moved to show, or that were tapped on it. */
+    const shown = useRef('');
 
     useEffect(() => {
         if (container.current === null) return;
@@ -73,6 +108,7 @@ const MapCanvas = ({
             return;
         }
         created.addControl(new NavigationControl({ showCompass: false }));
+        shown.current = '';
         setMap(created);
 
         const media = window.matchMedia(DARK);
@@ -91,7 +127,9 @@ const MapCanvas = ({
             // Wrapped: a map panned past the date line counts on beyond 180.
             const { lat, lng } = lngLat.wrap();
             const point = { lat: rounded(lat), lng: rounded(lng) };
-            lastPick.current = point;
+            // Already in view: moving the map would pull the pin out from
+            // under the finger.
+            shown.current = pointsOf([point]);
             onPick(point);
         };
         map.on('click', pick);
@@ -107,7 +145,10 @@ const MapCanvas = ({
         const bounds = new LngLatBounds();
         const markers = pins.map((pin) => {
             bounds.extend([pin.lng, pin.lat]);
-            const marker = new Marker({ className: styles.pin })
+            const marker = new Marker({
+                element: pinElement(pin.color),
+                anchor: 'bottom',
+            })
                 .setLngLat([pin.lng, pin.lat])
                 .addTo(map);
             const element = marker.getElement();
@@ -116,14 +157,11 @@ const MapCanvas = ({
             element.title = pin.label;
             return marker;
         });
-        // A pin just dropped by hand is already in view: moving the map
-        // would pull it out from under the finger.
-        const [only] = pins;
-        const dropped =
-            pins.length === 1 &&
-            only?.lat === lastPick.current?.lat &&
-            only?.lng === lastPick.current?.lng;
-        if (!dropped) {
+        // Only for new points: a renamed or recolored pin leaves the map
+        // where the person moved it.
+        const points = pointsOf(pins);
+        if (points !== shown.current) {
+            shown.current = points;
             map.fitBounds(bounds, {
                 padding: 48,
                 maxZoom: PIN_ZOOM,

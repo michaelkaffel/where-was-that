@@ -1,4 +1,12 @@
-import { type Category, DEFAULT_CATEGORY_NAMES, newId } from '@wwt/shared';
+import {
+    type CreateCategory,
+    type UpdateCategory,
+    type Category,
+    DEFAULT_CATEGORY_NAMES,
+    newId,
+    nextCategoryColor,
+    CATEGORY_COLORS,
+} from '@wwt/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Db } from './index';
 import { categories } from './schema';
@@ -10,6 +18,7 @@ import { categories } from './schema';
 const columns = {
     id: categories.id,
     name: categories.name,
+    color: categories.color,
     isDefault: categories.isDefault,
     sortOrder: categories.sortOrder,
     createdAt: categories.createdAt,
@@ -33,6 +42,7 @@ export const addDefaultCategories = async (
                 id: newId(),
                 ownerId,
                 name,
+                color: CATEGORY_COLORS[sortOrder],
                 isDefault: true,
                 sortOrder,
             })),
@@ -73,33 +83,38 @@ export const findCategory = async (
     return category;
 };
 
-/** Adds a custom category after the user's others. */
+/** Adds a custom category after the user's others, in an unused color unless one is chosen. */
 export const insertCategory = async (
     db: Db,
     ownerId: string,
-    name: string,
+    { name, color }: CreateCategory,
 ): Promise<Category | undefined> => {
+    const used = await db
+        .select({ color: categories.color })
+        .from(categories)
+        .where(eq(categories.ownerId, ownerId));
     const [category] = await db
         .insert(categories)
         .values({
             id: newId(),
             ownerId,
             name,
+            color: color ?? nextCategoryColor(used.map((each) => each.color)),
             sortOrder: sql`(select coalesce(max(${categories.sortOrder}), -1) + 1 from ${categories} where ${categories.ownerId} = ${ownerId})`,
         })
         .returning(columns);
     return category;
 };
 
-export const renameCategory = async (
+export const updateCategory = async (
     db: Db,
     ownerId: string,
     id: string,
-    name: string,
+    changes: UpdateCategory,
 ): Promise<Category | undefined> => {
     const [category] = await db
         .update(categories)
-        .set({ name })
+        .set(changes)
         .where(owned(ownerId, id))
         .returning(columns);
     return category;
