@@ -1,15 +1,31 @@
+import { type Category, DEFAULT_CATEGORY_NAMES, newId } from '@wwt/shared';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { vi } from 'vitest';
+import QueryProvider from '../api/QueryProvider';
 import SessionProvider from '../auth/SessionProvider';
 import { routes } from '../routes';
 
 // Renders the app's real routes at a path, with fetch answered per endpoint.
 
 type Reply = { status?: number; body?: unknown };
-export type Replies = Record<string, Reply | ((body: unknown) => Reply)>;
+export type Replies = Record<
+    string,
+    Reply | ((body: unknown, method: string) => Reply)
+>;
 
-export type Call = { path: string; body: unknown };
+export type Call = { path: string; method: string; body: unknown };
+
+/** The three every account starts with, as the API lists them. */
+export const defaultCategories: Category[] = DEFAULT_CATEGORY_NAMES.map(
+    (name, sortOrder) => ({
+        id: newId(),
+        name,
+        isDefault: true,
+        sortOrder,
+        createdAt: '2026-12-22T12:00:00.000Z',
+    }),
+);
 
 /**
  * Stubs fetch: `replies` maps an API path (such as `/api/auth/sign-in/email`)
@@ -25,9 +41,11 @@ export const stubApi = (
         const path = new URL(url, 'http://localhost').pathname;
         const body: unknown =
             typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-        calls.push({ path, body });
+        const method = init?.method ?? 'GET';
+        calls.push({ path, method, body });
         const defaults: Replies = {
             '/api/health': { body: { status: 'ok' } },
+            '/api/categories': { body: { categories: defaultCategories } },
             '/api/auth/get-session': {
                 body: user === null ? null : { session: {}, user },
             },
@@ -36,9 +54,13 @@ export const stubApi = (
         if (entry === undefined) {
             return Promise.reject(new Error(`No reply for ${path}`));
         }
-        const reply = typeof entry === 'function' ? entry(body) : entry;
+        const reply = typeof entry === 'function' ? entry(body, method) : entry;
         return Promise.resolve(
-            Response.json(reply.body ?? {}, { status: reply.status ?? 200 }),
+            reply.status === 204
+                ? new Response(null, { status: 204 })
+                : Response.json(reply.body ?? {}, {
+                      status: reply.status ?? 200,
+                  }),
         );
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -57,7 +79,9 @@ export const renderAt = (path: string, state?: unknown) => {
     });
     render(
         <SessionProvider>
-            <RouterProvider router={router} />
+            <QueryProvider>
+                <RouterProvider router={router} />
+            </QueryProvider>
         </SessionProvider>,
     );
     return router;

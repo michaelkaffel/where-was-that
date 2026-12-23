@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 import { signOut } from '../auth/api';
 import SessionCheck from '../auth/SessionCheck';
 import { useSession } from '../auth/session-context';
+import CategoryLinks from '../categories/CategoryLinks';
 import Alert from '../components/Alert';
 import type { AccountDeletedState } from './Settings';
 import styles from './Home.module.css';
@@ -74,6 +75,7 @@ const Home = () => {
                         </button>
                     </p>
                 ))}
+            {user !== null && <CategoryLinks />}
         </main>
     );
 };

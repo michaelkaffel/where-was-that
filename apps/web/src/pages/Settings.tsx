@@ -1,11 +1,11 @@
-import { APP_NAME } from '@wwt/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { listSignInMethods, type SignInMethod } from '../auth/api';
 import { googleMessageFor, messageFor } from '../auth/messages';
-import SessionCheck from '../auth/SessionCheck';
 import { useSession } from '../auth/session-context';
+import SignInGate from '../auth/SignInGate';
 import Alert from '../components/Alert';
+import PageLayout from '../components/PageLayout';
 import DeleteSection from '../settings/DeleteSection';
 import EmailSection from '../settings/EmailSection';
 import GoogleSection from '../settings/GoogleSection';
@@ -15,7 +15,6 @@ import {
     readPendingEmail,
 } from '../settings/pending-email';
 import ProfileSection from '../settings/ProfileSection';
-import styles from '../settings/Settings.module.css';
 
 /** State passed home after deleting, for its notice. */
 export type AccountDeletedState = { accountDeleted: true };
@@ -71,7 +70,7 @@ const noticeFor = (
 
 /** The signed-in user's account settings (DESIGN.md, Account settings). */
 const Settings = () => {
-    const { status, user, refresh } = useSession();
+    const { user, refresh } = useSession();
     const location = useLocation();
     const navigate = useNavigate();
     const params = new URLSearchParams(location.search);
@@ -87,10 +86,6 @@ const Settings = () => {
     const [loadError, setLoadError] = useState(false);
     // Bumped to load the ways to sign in again, as after unlinking Google.
     const [reloads, setReloads] = useState(0);
-
-    useEffect(() => {
-        document.title = `Settings · ${APP_NAME}`;
-    }, []);
 
     // The change is finished: nothing is pending any more.
     useEffect(() => {
@@ -121,26 +116,7 @@ const Settings = () => {
         return Promise.resolve();
     }, []);
 
-    // Not signed out, as far as anyone knows: don't send them to sign in.
-    if (status !== 'ready') {
-        return (
-            <div className={styles.page}>
-                <main className={styles.main}>
-                    <h1 className={styles.title}>Settings</h1>
-                    <SessionCheck />
-                </main>
-            </div>
-        );
-    }
-    if (user === null) {
-        const here = `${location.pathname}${location.search}`;
-        return (
-            <Navigate
-                to={`/sign-in?redirect=${encodeURIComponent(here)}`}
-                replace
-            />
-        );
-    }
+    if (user === null) return <SignInGate title="Settings" />;
 
     const notice = noticeFor(params, user.email, pendingEmail);
     const hasPassword =
@@ -155,51 +131,36 @@ const Settings = () => {
     };
 
     return (
-        <div className={styles.page}>
-            <header className={styles.header}>
-                <Link to="/" className={styles.brand}>
-                    {APP_NAME}
-                </Link>
-                <Link to="/" className={styles.headerLink}>
-                    Back home
-                </Link>
-            </header>
-            <main className={styles.main}>
-                <h1 className={styles.title}>Settings</h1>
-                {notice !== null && (
-                    <Alert tone={notice.tone}>{notice.text}</Alert>
-                )}
-                <ProfileSection user={user} onSaved={refresh} />
-                <EmailSection email={user.email} />
-                {loadError ? (
-                    <Alert tone="error">
-                        Couldn’t load your sign-in settings. Reload the page to
-                        try again.
-                    </Alert>
-                ) : (
-                    methods !== null && (
-                        <>
-                            <PasswordSection
-                                email={user.email}
-                                hasPassword={hasPassword}
-                            />
-                            <GoogleSection
-                                googleId={googleId}
-                                hasPassword={hasPassword}
-                                onUnlinked={reloadMethods}
-                            />
-                            <DeleteSection
-                                hasPassword={hasPassword}
-                                reauthenticated={
-                                    params.get('reauth') === 'delete'
-                                }
-                                onDeleted={onDeleted}
-                            />
-                        </>
-                    )
-                )}
-            </main>
-        </div>
+        <PageLayout title="Settings">
+            {notice !== null && <Alert tone={notice.tone}>{notice.text}</Alert>}
+            <ProfileSection user={user} onSaved={refresh} />
+            <EmailSection email={user.email} />
+            {loadError ? (
+                <Alert tone="error">
+                    Couldn’t load your sign-in settings. Reload the page to try
+                    again.
+                </Alert>
+            ) : (
+                methods !== null && (
+                    <>
+                        <PasswordSection
+                            email={user.email}
+                            hasPassword={hasPassword}
+                        />
+                        <GoogleSection
+                            googleId={googleId}
+                            hasPassword={hasPassword}
+                            onUnlinked={reloadMethods}
+                        />
+                        <DeleteSection
+                            hasPassword={hasPassword}
+                            reauthenticated={params.get('reauth') === 'delete'}
+                            onDeleted={onDeleted}
+                        />
+                    </>
+                )
+            )}
+        </PageLayout>
     );
 };
 

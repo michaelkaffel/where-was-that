@@ -1,48 +1,4 @@
-/* The account settings page: one column of section cards. */
-
-.page {
-    display: grid;
-    min-height: 100dvh;
-    grid-template-rows: auto 1fr;
-}
-
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-6);
-    background: var(--color-panel);
-    color: var(--color-on-panel);
-}
-
-.brand {
-    color: inherit;
-    font-family: var(--font-heading);
-    font-size: var(--text-lg);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.headerLink {
-    color: inherit;
-    font-size: var(--text-sm);
-}
-
-.main {
-    display: grid;
-    width: 100%;
-    max-width: 40rem;
-    align-content: start;
-    gap: var(--space-6);
-    margin-inline: auto;
-    padding: var(--space-8) var(--space-4);
-}
-
-.title {
-    font-family: var(--font-heading);
-    font-size: var(--text-xl);
-}
+/* The section cards on the account settings page. */
 
 .section {
     display: grid;
