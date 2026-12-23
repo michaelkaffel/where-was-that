@@ -2,6 +2,7 @@ import type { Coordinates } from '@wwt/shared';
 import {
     LngLatBounds,
     Map as MapLibreMap,
+    type MapMouseEvent,
     Marker,
     NavigationControl,
     setWorkerUrl,
@@ -25,6 +26,8 @@ export type MapProps = {
     /** What the map shows, for screen readers. */
     label: string;
     pins: Pin[];
+    /** Makes the map a picker: called with each point clicked or tapped. */
+    onPick?: (point: Coordinates) => void;
 };
 
 const DARK = '(prefers-color-scheme: dark)';
@@ -37,13 +40,18 @@ const START = { center: [-98, 40], zoom: 2 } as const;
 /** Close enough to a single pin to see the roads and trails around it. */
 const PIN_ZOOM = 12;
 
+/** Six decimals is about 10 cm, finer than any phone's GPS. */
+const rounded = (degrees: number) => Number(degrees.toFixed(6));
+
 const MapCanvas = ({
     label,
     pins,
+    onPick,
     onFail,
 }: MapProps & { onFail: () => void }) => {
     const container = useRef<HTMLDivElement>(null);
     const [map, setMap] = useState<MapLibreMap | null>(null);
+    const lastPick = useRef<Coordinates | null>(null);
 
     useEffect(() => {
         if (container.current === null) return;
@@ -78,6 +86,23 @@ const MapCanvas = ({
     }, [onFail]);
 
     useEffect(() => {
+        if (map === null || onPick === undefined) return;
+        const pick = ({ lngLat }: MapMouseEvent) => {
+            // Wrapped: a map panned past the date line counts on beyond 180.
+            const { lat, lng } = lngLat.wrap();
+            const point = { lat: rounded(lat), lng: rounded(lng) };
+            lastPick.current = point;
+            onPick(point);
+        };
+        map.on('click', pick);
+        map.getCanvas().style.cursor = 'crosshair';
+        return () => {
+            map.off('click', pick);
+            map.getCanvas().style.cursor = '';
+        };
+    }, [map, onPick]);
+
+    useEffect(() => {
         if (map === null || pins.length === 0) return;
         const bounds = new LngLatBounds();
         const markers = pins.map((pin) => {
@@ -91,11 +116,20 @@ const MapCanvas = ({
             element.title = pin.label;
             return marker;
         });
-        map.fitBounds(bounds, {
-            padding: 48,
-            maxZoom: PIN_ZOOM,
-            animate: false,
-        });
+        // A pin just dropped by hand is already in view: moving the map
+        // would pull it out from under the finger.
+        const [only] = pins;
+        const dropped =
+            pins.length === 1 &&
+            only?.lat === lastPick.current?.lat &&
+            only?.lng === lastPick.current?.lng;
+        if (!dropped) {
+            map.fitBounds(bounds, {
+                padding: 48,
+                maxZoom: PIN_ZOOM,
+                animate: false,
+            });
+        }
         return () => {
             for (const marker of markers) marker.remove();
         };

@@ -6,6 +6,8 @@ import SessionCheck from '../auth/SessionCheck';
 import { useSession } from '../auth/session-context';
 import CategoryLinks from '../categories/CategoryLinks';
 import Alert from '../components/Alert';
+import ButtonLink from '../components/ButtonLink';
+import { addPlacePath } from '../places/paths';
 import PlacesMap from '../places/PlacesMap';
 import type { AccountDeletedState } from './Settings';
 import styles from './Home.module.css';
@@ -78,6 +80,9 @@ const Home = () => {
                 ))}
             {user !== null && (
                 <>
+                    <div>
+                        <ButtonLink to={addPlacePath()}>Add a place</ButtonLink>
+                    </div>
                     <CategoryLinks />
                     <PlacesMap />
                 </>

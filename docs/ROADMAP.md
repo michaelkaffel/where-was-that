@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features: custom categories are done; places and notes are under way (the API and the map are done; the web pages are next).
+**Now:** step 5, porting the existing features: custom categories are done; places and notes are under way (the API, the map and the place form are done; the place page is next).
 
 | Step | | Status |
 | --- | --- | --- |
@@ -72,7 +72,8 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] End-to-end: port v1's journey (sign up, log in, add a place with a photo, delete it, delete the account) as these features land
 - [x] Places and notes API: safe retries of device-made ids, favorites, and the place limit through `requireCanAdd` (DESIGN.md, Places and notes) ([#43](https://github.com/michaelkaffel/where-was-that/pull/43))
 - [x] The basic map, brought forward from step 10: North and Central America's tiles from R2 through the Worker, and the user's places pinned on the home page (DESIGN.md, Maps) ([#44](https://github.com/michaelkaffel/where-was-that/pull/44))
-- [ ] Places and notes in the web app: the place form with a map pin, the place page with its notes, and places on the category pages
+- [x] Adding places in the web app: the place form at `/places/new`, with a map pin, and places on the category pages
+- [ ] The place page: its details and notes, editing, deleting and favorites
 - [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
 - [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2
 - [ ] Address search on the place form (geocoder chosen at build time)
