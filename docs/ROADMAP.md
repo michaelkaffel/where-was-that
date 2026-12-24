@@ -76,7 +76,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Category colors: 16, given out automatically or chosen, on the map's pins and beside category names ([#46](https://github.com/michaelkaffel/where-was-that/pull/46))
 - [x] The place page: its details and notes, editing, deleting and favorites, linked from the lists and from a card on each map pin ([#47](https://github.com/michaelkaffel/where-was-that/pull/47))
 - [x] Images: one photo per place, compressed in the browser (display and thumbnail) and stored on R2 through the API, seen only by those who may see the place ([#48](https://github.com/michaelkaffel/where-was-that/pull/48))
-- [x] Avatars: initials by default; an uploaded photo, cropped square, on R2; shown in settings and the header
+- [x] Avatars: initials by default; an uploaded photo, cropped square, on R2; shown in settings and the header ([#49](https://github.com/michaelkaffel/where-was-that/pull/49))
 - [ ] Address search on the place form (geocoder chosen at build time)
 - [ ] Favorites: a filter for the lists and the map, kept in the URL (DESIGN.md, Frontend state), in place of v1's favorites list
 
