@@ -15,6 +15,7 @@ export * from './map';
 export * from './notes';
 export * from './notifications';
 export * from './pagination';
+export * from './photos';
 export * from './places';
 export * from './plans';
 export * from './security';

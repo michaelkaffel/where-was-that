@@ -125,6 +125,31 @@ describe('the place page', () => {
         ).toBe(`/categories/${campsites.id}`);
     });
 
+    it('shows the photo, and removes it from the edit form', async () => {
+        const withPhoto = { ...lake, imageKey: 'photos/me/1' };
+        let saved: Place = withPhoto;
+        const { sent } = open({
+            '/api/places': () => ({ body: { places: [saved] } }),
+            [`/api${PATH}`]: () => ({ body: withPhoto }),
+            [`/api${PATH}/photo`]: () => {
+                saved = lake;
+                return { body: lake };
+            },
+        });
+        const photo = await screen.findByAltText('Photo of Suttle Lake');
+        expect(photo.getAttribute('src')).toBe(
+            `/api${PATH}/photo/display?v=photos%2Fme%2F1`,
+        );
+        await click('Edit');
+        await click('Remove photo');
+        await click('Save changes');
+        await heading('Suttle Lake');
+        expect(screen.queryByAltText('Photo of Suttle Lake')).toBeNull();
+        expect(sent('DELETE').map(({ path }) => path)).toEqual([
+            `/api${PATH}/photo`,
+        ]);
+    });
+
     it('says when there is no such place', async () => {
         open({}, [], `/places/${newId()}`);
         expect(await heading('Place not found')).toBeTruthy();

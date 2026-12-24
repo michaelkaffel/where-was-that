@@ -20,8 +20,11 @@ import {
 import { ApiFailure, idTaken, notFound } from '../http/failure';
 import { requireUser, type SignedIn } from '../http/require-user';
 import { parseBody, pathId } from '../http/validate';
+import { inBackground } from '../photos/background';
+import { deletePhoto } from '../photos/storage';
 import { requireCanAdd } from '../plans/require-can-add';
 import notes from './notes';
+import photo from './photo';
 
 const categoryNotFound = () =>
     new ApiFailure(404, 'category_not_found', 'That category no longer exists');
@@ -33,20 +36,6 @@ const categoryNotFound = () =>
 const requireOwnCategory = async (db: Db, userId: string, id: string) => {
     if ((await findCategory(db, userId, id)) === undefined) {
         throw categoryNotFound();
-    }
-};
-
-/**
- * Photos come with the presigned upload, which is what will prove that a key
- * is the user's own. Until then a key from the browser can't be trusted.
- */
-const refusePhoto = (imageKey: string | null | undefined) => {
-    if (typeof imageKey === 'string') {
-        throw new ApiFailure(
-            400,
-            'invalid_request',
-            'Photos can’t be added yet',
-        );
     }
 };
 
@@ -64,6 +53,7 @@ const requirePlace = async (
 const places = new Hono<SignedIn>()
     .use(requireUser())
     .route('/:placeId/notes', notes)
+    .route('/:placeId/photo', photo)
     .get('/', async (c) =>
         c.json<PlaceList>({
             places: await listPlaces(c.var.db, c.var.userId),
@@ -72,7 +62,6 @@ const places = new Hono<SignedIn>()
     .post('/', async (c) => {
         const { db, userId } = c.var;
         const input = await parseBody(c, createPlaceSchema);
-        refusePhoto(input.imageKey);
 
         // A retried sync sends the same id: answer with what was saved the
         // first time, before the limit, which that place may have reached.
@@ -107,7 +96,6 @@ const places = new Hono<SignedIn>()
         const { db, userId } = c.var;
         const id = pathId(c.req.param('id'));
         const changes = await parseBody(c, updatePlaceSchema);
-        refusePhoto(changes.imageKey);
         await requirePlace(db, userId, id);
         if (changes.categoryId !== undefined) {
             await requireOwnCategory(db, userId, changes.categoryId);
@@ -121,8 +109,11 @@ const places = new Hono<SignedIn>()
         return c.json<Place>(await requirePlace(db, userId, id));
     })
     .delete('/:id', async (c) => {
+        const { db, userId } = c.var;
         const id = pathId(c.req.param('id'));
-        if (!(await deletePlace(c.var.db, c.var.userId, id))) throw notFound();
+        const deleted = await deletePlace(db, userId, id);
+        if (deleted === undefined) throw notFound();
+        inBackground(deletePhoto(c.env.PHOTOS, userId, deleted.imageKey));
         return c.body(null, 204);
     })
     .put('/:id/favorite', async (c) => {

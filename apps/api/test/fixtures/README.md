@@ -9,3 +9,5 @@ pmtiles extract https://build.protomaps.com/20261222.pmtiles 20261222-sample.pmt
 ```
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL.
+
+`photo.jpg` is a real JPEG, a 32 by 20 color gradient made for these tests, for converting to WebP as the API does with photos from iPhones.

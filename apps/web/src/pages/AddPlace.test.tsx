@@ -1,5 +1,5 @@
 import { type Category, newId, type Place } from '@wwt/shared';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapProps } from '../map/MapCanvas';
@@ -35,6 +35,17 @@ vi.mock('../map/MapCanvas', () => {
     return { default: MapCanvas };
 });
 
+/** Stands in for the canvas, which jsdom lacks; e2e/photos.spec.ts has it. */
+vi.mock('../photos/compress', () => ({
+    compressPhoto: (file: File) =>
+        file.type === 'image/jpeg'
+            ? Promise.resolve({
+                  display: new Blob(['large']),
+                  thumbnail: new Blob(['small']),
+              })
+            : Promise.reject(new Error('Unreadable')),
+}));
+
 const [campsites, hikes] = defaultCategories as [Category, Category];
 
 const refusal = (status: number, code: string) => ({
@@ -55,13 +66,14 @@ const savedFrom = (body: unknown): Place => ({
 
 const open = (replies: Replies = {}, path = '/places/new') => {
     const calls = stubApi(
-        {
-            '/api/places': (body, method) =>
+        // The same object, so a test can add a reply later.
+        Object.assign(replies, {
+            '/api/places': (body: unknown, method: string) =>
                 method === 'POST'
                     ? { status: 201, body: savedFrom(body) }
                     : { body: { places: [] } },
             ...replies,
-        },
+        }),
         signedInUser,
     );
     const posts = () =>
@@ -93,6 +105,76 @@ const stubLocation = (
 
 beforeEach(() => {
     vi.unstubAllGlobals();
+});
+
+describe('the photo', () => {
+    const choose = async (type = 'image/jpeg') =>
+        userEvent
+            .setup({ applyAccept: false })
+            .upload(
+                await field('Photo file'),
+                new File(['x'], 'photo', { type }),
+            );
+    /** From the category page, so the places are already loaded. */
+    const openForm = async (replies: Replies = {}) => {
+        const opened = open(replies, `/categories/${hikes.id}`);
+        await screen.findByText('No places here yet.');
+        await userEvent.click(
+            screen.getByRole('link', { name: 'Add a place' }),
+        );
+        return opened;
+    };
+    const preview = () => screen.queryByAltText('The photo for this place');
+
+    beforeEach(() => {
+        // jsdom has neither.
+        URL.createObjectURL = () => 'blob:photo';
+        URL.revokeObjectURL = () => undefined;
+    });
+
+    it('uploads after the place, and says when only the photo fails', async () => {
+        // No answer for the photo at first, as if the signal dropped.
+        const replies: Replies = {};
+        const { calls, posts, router } = await openForm(replies);
+        await fillIn();
+        await choose();
+        await waitFor(() => expect(preview()).toBeTruthy());
+        await save();
+        expect(
+            await screen.findByText(/^The place is saved, but not the change/),
+        ).toBeTruthy();
+        expect(router.state.location.pathname).toBe('/places/new');
+
+        const place = savedFrom(posts()[0]?.body);
+        const path = `/api/places/${place.id}/photo`;
+        replies[path] = { body: { ...place, imageKey: 'photos/me/1' } };
+        await save();
+        const list = await screen.findByRole('list', { name: 'Places' });
+        expect(list.querySelector('img')?.getAttribute('src')).toBe(
+            `${path}/thumbnail?v=photos%2Fme%2F1`,
+        );
+        // The retry kept the place's id.
+        expect(savedFrom(posts()[1]?.body).id).toBe(place.id);
+        expect(calls.filter((call) => call.path === path)).toHaveLength(2);
+    });
+
+    it('can be taken off before saving, and refuses other files', async () => {
+        const { calls } = await openForm();
+        await fillIn();
+        await choose('application/pdf');
+        expect(
+            await screen.findByText(/^That file couldn’t be read/),
+        ).toBeTruthy();
+        expect(preview()).toBeNull();
+
+        await choose();
+        await waitFor(() => expect(preview()).toBeTruthy());
+        await click('Remove photo');
+        expect(preview()).toBeNull();
+        await save();
+        await screen.findByRole('list', { name: 'Places' });
+        expect(calls.some((call) => call.path.endsWith('/photo'))).toBe(false);
+    });
 });
 
 describe('the place form', () => {

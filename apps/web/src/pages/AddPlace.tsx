@@ -7,7 +7,7 @@ import CategoriesError from '../categories/CategoriesError';
 import { useCategories } from '../categories/queries';
 import PageLayout from '../components/PageLayout';
 import PlaceForm from '../places/PlaceForm';
-import { useCreatePlace } from '../places/queries';
+import { useCreatePlace, useSavePhoto } from '../places/queries';
 
 const TITLE = 'Add a place';
 
@@ -15,6 +15,7 @@ const AddPlaceView = () => {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const create = useCreatePlace();
+    const savePhoto = useSavePhoto();
     // One id for every try, so a retry can't save the place twice.
     const [id] = useState(newId);
     const { data: categories, isPending, refetch } = useCategories();
@@ -34,13 +35,13 @@ const AddPlaceView = () => {
             categories={categories}
             initialCategoryId={from?.id}
             submitText="Save place"
-            onSave={async (fields) => {
+            onSave={async (fields, photo) => {
                 await create.mutateAsync({
                     ...fields,
                     id,
-                    imageKey: null,
                     capturedAt: new Date().toISOString(),
                 });
+                if (photo) await savePhoto.mutateAsync({ id, photo });
                 // Replaced, so going back doesn't reopen an empty form.
                 await navigate(`/categories/${fields.categoryId}`, {
                     replace: true,

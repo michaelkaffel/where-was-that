@@ -11,9 +11,8 @@ export const placeDescriptionSchema = z.string().trim().max(5000);
 export const addressTextSchema = z.string().trim().min(1).max(300);
 
 /**
- * The R2 key of a place's photo. The key format (and how the thumbnail is
- * found from it), and the check that a key belongs to its uploader, come with
- * the presigned upload in build step 5.
+ * Where a place's photo is kept on R2. Made by the API when a photo is
+ * uploaded, never sent by a browser; it changes with each new photo.
  */
 export const imageKeySchema = z.string().min(1).max(200);
 
@@ -69,7 +68,6 @@ export const createPlaceSchema = z.object({
     lng: longitudeSchema,
     addressText: addressTextSchema.nullable().default(null),
     visitedOn: calendarDateSchema,
-    imageKey: imageKeySchema.nullable().default(null),
     capturedAt: timestampSchema,
 });
 
@@ -80,7 +78,7 @@ export type CreatePlace = z.output<typeof createPlaceSchema>;
 
 /**
  * Body of `PATCH /places/:id`: any of the editable fields, at least one. Edits
- * need a connection. `null` clears the address or removes the photo.
+ * need a connection. `null` clears the address. The photo has routes of its own.
  */
 export const updatePlaceSchema = z
     .object({
@@ -91,7 +89,6 @@ export const updatePlaceSchema = z
         lng: longitudeSchema,
         addressText: addressTextSchema.nullable(),
         visitedOn: calendarDateSchema,
-        imageKey: imageKeySchema.nullable(),
     })
     .partial()
     .refine((update) => Object.keys(update).length > 0, {

@@ -12,6 +12,8 @@ export default defineConfig({
                 // A small piece of the real basemap (test/fixtures/README.md).
                 dataBlobBindings: {
                     TEST_MAP: './test/fixtures/20261222-sample.pmtiles',
+                    // A real JPEG, 32 by 20.
+                    TEST_JPEG: './test/fixtures/photo.jpg',
                 },
                 bindings: {
                     TEST_MIGRATIONS: await readD1Migrations('./migrations'),

@@ -1,4 +1,8 @@
-import { type ApiError, API_SECURITY_HEADERS } from '@wwt/shared';
+import {
+    type ApiError,
+    API_SECURITY_HEADERS,
+    PHOTO_MAX_BYTES,
+} from '@wwt/shared';
 import type { MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 
@@ -56,14 +60,19 @@ export const sameOriginOnly = (): MiddlewareHandler => async (c, next) => {
 
 /**
  * The largest request body the API reads. Bodies are small JSON (the biggest,
- * a share list of 500 friends, is under 40 KB); photos go straight to R2.
+ * a share list of 500 friends, is under 40 KB).
  */
 export const MAX_BODY_BYTES = 100 * 1024;
 
-/** Refuses bodies over MAX_BODY_BYTES, before they're read into memory. */
-export const limitBodySize = (): MiddlewareHandler =>
+/** The one larger body: a photo's two sizes, and the form around them. */
+export const MAX_PHOTO_BODY_BYTES =
+    PHOTO_MAX_BYTES.display + PHOTO_MAX_BYTES.thumbnail + 4 * 1024;
+
+const PHOTO_PATH = /^\/api\/places\/[^/]+\/photo$/;
+
+const refuseOver = (maxSize: number): MiddlewareHandler =>
     bodyLimit({
-        maxSize: MAX_BODY_BYTES,
+        maxSize,
         onError: (c) =>
             c.json<ApiError>(
                 {
@@ -75,3 +84,13 @@ export const limitBodySize = (): MiddlewareHandler =>
                 413,
             ),
     });
+
+/** Refuses bodies over the limit, before they're read into memory. */
+export const limitBodySize = (): MiddlewareHandler => {
+    const usual = refuseOver(MAX_BODY_BYTES);
+    const photo = refuseOver(MAX_PHOTO_BODY_BYTES);
+    return (c, next) =>
+        c.req.method === 'PUT' && PHOTO_PATH.test(c.req.path)
+            ? photo(c, next)
+            : usual(c, next);
+};

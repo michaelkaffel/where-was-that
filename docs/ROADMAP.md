@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features: custom categories are done; places and notes are done; images are next.
+**Now:** step 5, porting the existing features: custom categories are done; places and notes are done; so are images; avatars are next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Adding places in the web app: the place form at `/places/new`, with a map pin, and places on the category pages ([#45](https://github.com/michaelkaffel/where-was-that/pull/45))
 - [x] Category colors: 16, given out automatically or chosen, on the map's pins and beside category names ([#46](https://github.com/michaelkaffel/where-was-that/pull/46))
 - [x] The place page: its details and notes, editing, deleting and favorites, linked from the lists and from a card on each map pin ([#47](https://github.com/michaelkaffel/where-was-that/pull/47))
-- [ ] Images: browser-side compression (display and thumbnail) and presigned upload to R2
+- [x] Images: one photo per place, compressed in the browser (display and thumbnail) and stored on R2 through the API, seen only by those who may see the place ([#48](https://github.com/michaelkaffel/where-was-that/pull/48))
 - [ ] Avatars: initials by default; an uploaded photo, cropped square, on R2
 - [ ] Address search on the place form (geocoder chosen at build time)
 - [ ] Favorites: a filter for the lists and the map, kept in the URL (DESIGN.md, Frontend state), in place of v1's favorites list

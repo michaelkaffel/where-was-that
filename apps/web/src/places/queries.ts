@@ -12,6 +12,7 @@ import type * as z from 'zod';
 import { request, requestNothing, RequestError } from '../api/request';
 import { useUpdateCached } from '../api/useUpdateCached';
 import { messageFor } from '../auth/messages';
+import type { Photo } from '../photos/compress';
 
 // The signed-in user's places (DESIGN.md, Places and notes): one cached list,
 // which every page and the map read, and each change updates.
@@ -93,6 +94,56 @@ export const useUpdatePlace = (id: string) => {
     });
 };
 
+/** Photos can take a while on a weak signal. */
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+/** The place itself was saved, but the change to its photo wasn't. */
+export class PhotoNotSaved extends Error {
+    constructor(readonly reason: Error) {
+        super(`Photo not saved: ${reason.message}`);
+        this.name = 'PhotoNotSaved';
+    }
+}
+
+const savePhoto = async (id: string, photo: Photo | null): Promise<Place> => {
+    const path = `/places/${id}/photo`;
+    if (photo === null) return request(path, placeSchema, { method: 'DELETE' });
+    const body = new FormData();
+    body.set('display', photo.display);
+    body.set('thumbnail', photo.thumbnail);
+    return request(path, placeSchema, {
+        method: 'PUT',
+        body,
+        timeoutMs: UPLOAD_TIMEOUT_MS,
+    });
+};
+
+/** Uploads a saved place's photo, or removes it with `null`. */
+export const useSavePhoto = () => {
+    const updateList = useUpdateList();
+    return useMutation({
+        mutationFn: async ({
+            id,
+            photo,
+        }: {
+            id: string;
+            photo: Photo | null;
+        }) => {
+            try {
+                return await savePhoto(id, photo);
+            } catch (error) {
+                throw new PhotoNotSaved(error as Error);
+            }
+        },
+        onSuccess: (updated) =>
+            updateList((places) =>
+                places.map((place) =>
+                    place.id === updated.id ? updated : place,
+                ),
+            ),
+    });
+};
+
 /** Takes the place, so the page knows where to go once it's gone. */
 export const useDeletePlace = () => {
     const updateList = useUpdateList();
@@ -130,10 +181,15 @@ const MESSAGES: Record<string, string> = {
     plan_limit: `The free plan includes ${PLAN_LIMITS.free.places} places, and you’ve used them all.`,
     category_not_found: 'That category no longer exists. Choose another.',
     not_found: 'That place no longer exists.',
+    invalid_photo: 'That photo can’t be used. Try another.',
+    payload_too_large: 'That photo is too large. Try another.',
 };
 
 /** What a failed place request means to the person who made it. */
 export const placeMessage = (error: Error): string => {
+    if (error instanceof PhotoNotSaved) {
+        return `The place is saved, but not the change to its photo. ${placeMessage(error.reason)}`;
+    }
     const code = error instanceof RequestError ? error.code : '';
     return MESSAGES[code] ?? messageFor(code);
 };

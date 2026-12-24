@@ -13,6 +13,8 @@ import Button from '../components/Button';
 import SelectField from '../components/SelectField';
 import TextAreaField from '../components/TextAreaField';
 import TextField from '../components/TextField';
+import PhotoField, { type PhotoChange } from '../photos/PhotoField';
+import { photoUrl } from '../photos/url';
 import { formatCoordinates, parseCoordinates } from './coordinates';
 import PinField from './PinField';
 import styles from './places.module.css';
@@ -82,7 +84,7 @@ type Props = {
     initialCategoryId?: string;
     submitText: string;
     /** Saves what was filled in; a rejection is explained in the form. */
-    onSave: (fields: PlaceFields) => Promise<unknown>;
+    onSave: (fields: PlaceFields, photo: PhotoChange) => Promise<unknown>;
     onCancel: () => void;
 };
 
@@ -107,6 +109,8 @@ const PlaceForm = ({
     const [newColor, setNewColor] = useState(() =>
         nextCategoryColor(categories.map(({ color }) => color)),
     );
+    const [photo, setPhoto] = useState<PhotoChange>();
+    const [photoBusy, setPhotoBusy] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -145,6 +149,7 @@ const PlaceForm = ({
                     addressText: values.addressText.trim() || null,
                     visitedOn: values.visitedOn,
                 }),
+                photo,
             );
         } catch (failure) {
             setError(placeMessage(failure as Error));
@@ -247,9 +252,23 @@ const PlaceForm = ({
                 error={errors.description}
                 onChange={(event) => set('description')(event.target.value)}
             />
+            <PhotoField
+                savedUrl={
+                    place === undefined ? null : photoUrl(place, 'display')
+                }
+                change={photo}
+                onChange={setPhoto}
+                onBusy={setPhotoBusy}
+            />
             {error !== null && <Alert tone="error">{error}</Alert>}
             <div className={styles.actions}>
-                <Button type="submit" inline busy={busy} busyText="Saving…">
+                <Button
+                    type="submit"
+                    inline
+                    busy={busy}
+                    busyText="Saving…"
+                    disabled={photoBusy}
+                >
                     {submitText}
                 </Button>
                 <Button
