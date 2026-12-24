@@ -7,8 +7,9 @@ import {
     categorySchema,
     PLAN_LIMITS,
 } from '@wwt/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { request, requestNothing, RequestError } from '../api/request';
+import { useUpdateCached } from '../api/useUpdateCached';
 import { messageFor } from '../auth/messages';
 
 // The signed-in user's categories (DESIGN.md, Custom categories): one cached
@@ -23,16 +24,11 @@ export const useCategories = () =>
         select: (list) => list.categories,
     });
 
-/** Changes the cached list, first stopping any older answer on its way. */
+/** Changes the cached list. */
 const useUpdateList = () => {
-    const client = useQueryClient();
-    return async (change: (categories: Category[]) => Category[]) => {
-        await client.cancelQueries({ queryKey: LIST_KEY });
-        client.setQueryData<CategoryList>(
-            LIST_KEY,
-            (list) => list && { categories: change(list.categories) },
-        );
-    };
+    const update = useUpdateCached<CategoryList>(LIST_KEY);
+    return (change: (categories: Category[]) => Category[]) =>
+        update((list) => ({ categories: change(list.categories) }));
 };
 
 export const useCreateCategory = () => {

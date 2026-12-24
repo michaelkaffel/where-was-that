@@ -20,7 +20,7 @@ export class RequestError extends Error {
     }
 }
 
-type Options = { method?: 'POST' | 'PATCH' | 'DELETE'; body?: unknown };
+type Options = { method?: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown };
 
 const send = async (path: string, { method, body }: Options) => {
     let res: Response;

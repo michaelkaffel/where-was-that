@@ -1,14 +1,9 @@
-import type { CalendarDate } from '@wwt/shared';
+import { Link } from 'react-router';
+import { placePath } from './paths';
 import styles from './places.module.css';
+import VisitedOn from './VisitedOn';
 import PlacesError from './PlacesError';
 import { usePlaces } from './queries';
-
-/** In UTC, as the date is parsed, so no time zone moves it to another day. */
-const dayFormat = new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-});
-const formatDay = (day: CalendarDate) => dayFormat.format(new Date(day));
 
 /** The user's places in one category, the latest added first. */
 const CategoryPlaces = ({ categoryId }: { categoryId: string }) => {
@@ -26,15 +21,25 @@ const CategoryPlaces = ({ categoryId }: { categoryId: string }) => {
         <ul className={styles.list} aria-label="Places">
             {places.map((place) => (
                 <li key={place.id} className={styles.item}>
-                    <span className={styles.itemTitle}>{place.title}</span>
+                    <span>
+                        <Link
+                            to={placePath(place.id)}
+                            className={styles.itemTitle}
+                        >
+                            {place.title}
+                        </Link>
+                        {place.isFavorite && (
+                            <span role="img" aria-label="Favorite">
+                                {' '}
+                                ★
+                            </span>
+                        )}
+                    </span>
                     {place.addressText !== null && (
                         <span>{place.addressText}</span>
                     )}
                     <span className={styles.note}>
-                        Visited{' '}
-                        <time dateTime={place.visitedOn}>
-                            {formatDay(place.visitedOn)}
-                        </time>
+                        <VisitedOn day={place.visitedOn} />
                     </span>
                 </li>
             ))}

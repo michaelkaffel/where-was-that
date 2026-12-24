@@ -3,3 +3,5 @@ export const addPlacePath = (categoryId?: string) =>
     categoryId === undefined
         ? '/places/new'
         : `/places/new?category=${categoryId}`;
+
+export const placePath = (id: string) => `/places/${id}`;

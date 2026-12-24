@@ -5,6 +5,8 @@ import {
     type MapMouseEvent,
     Marker,
     NavigationControl,
+    type Offset,
+    Popup,
     setWorkerUrl,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -25,6 +27,8 @@ export type Pin = Coordinates & {
     label: string;
     /** Any CSS color; the accent color without one. */
     color?: string;
+    /** What clicking the pin shows: a name, and a link to more. */
+    card?: { title: string; detail?: string; href: string };
 };
 
 export type MapProps = {
@@ -33,6 +37,8 @@ export type MapProps = {
     pins: Pin[];
     /** Makes the map a picker: called with each point clicked or tapped. */
     onPick?: (point: Coordinates) => void;
+    /** Follows a card's link within the app. */
+    onOpen?: (href: string) => void;
 };
 
 const DARK = '(prefers-color-scheme: dark)';
@@ -51,10 +57,69 @@ const rounded = (degrees: number) => Number(degrees.toFixed(6));
 const pointsOf = (points: Coordinates[]) =>
     points.map(({ lat, lng }) => `${lat},${lng}`).join(' ');
 
-/** A pin whose tip is its bottom center. */
-const pinElement = (color = 'var(--color-accent)') => {
+/** Around a pin whose point is its bottom center, from any side. */
+const CARD_OFFSET: Offset = {
+    center: [0, 0],
+    top: [0, 4],
+    'top-left': [0, 4],
+    'top-right': [0, 4],
+    bottom: [0, -40],
+    'bottom-left': [0, -40],
+    'bottom-right': [0, -40],
+    left: [16, -24],
+    right: [-16, -24],
+};
+
+/** The card a pin opens, one at a time: a click elsewhere closes it. */
+const cardPopup = (
+    { title, detail, href }: NonNullable<Pin['card']>,
+    pin: HTMLElement,
+    onOpen?: (href: string) => void,
+) => {
+    const content = document.createElement('div');
+    content.className = styles.card ?? '';
+    const name = document.createElement('strong');
+    name.textContent = title;
+    content.append(name);
+    if (detail !== undefined) {
+        const line = document.createElement('span');
+        line.textContent = detail;
+        content.append(line);
+    }
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = 'View place';
+    link.addEventListener('click', (event) => {
+        // A new tab or window is the browser's to open.
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        if (onOpen === undefined) return;
+        event.preventDefault();
+        onOpen(href);
+    });
+    content.append(link);
+
+    const popup = new Popup({
+        className: styles.popup,
+        offset: CARD_OFFSET,
+        maxWidth: '16rem',
+    }).setDOMContent(content);
+    popup.on('open', () => {
+        popup.getElement()?.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            popup.remove();
+            pin.focus();
+        });
+    });
+    return popup;
+};
+
+/** A pin whose tip is its bottom center; a button when it opens a card. */
+const pinElement = ({ label, card, color = 'var(--color-accent)' }: Pin) => {
     const element = document.createElement('div');
     element.className = styles.pin ?? '';
+    element.setAttribute('role', card === undefined ? 'img' : 'button');
+    element.setAttribute('aria-label', label);
+    element.title = label;
     const add = (parent: Element, name: string, attributes: object) => {
         const child = document.createElementNS(
             'http://www.w3.org/2000/svg',
@@ -81,6 +146,7 @@ const MapCanvas = ({
     label,
     pins,
     onPick,
+    onOpen,
     onFail,
 }: MapProps & { onFail: () => void }) => {
     const container = useRef<HTMLDivElement>(null);
@@ -145,16 +211,13 @@ const MapCanvas = ({
         const bounds = new LngLatBounds();
         const markers = pins.map((pin) => {
             bounds.extend([pin.lng, pin.lat]);
-            const marker = new Marker({
-                element: pinElement(pin.color),
-                anchor: 'bottom',
-            })
+            const element = pinElement(pin);
+            const marker = new Marker({ element, anchor: 'bottom' })
                 .setLngLat([pin.lng, pin.lat])
                 .addTo(map);
-            const element = marker.getElement();
-            element.setAttribute('role', 'img');
-            element.setAttribute('aria-label', pin.label);
-            element.title = pin.label;
+            if (pin.card !== undefined) {
+                marker.setPopup(cardPopup(pin.card, element, onOpen));
+            }
             return marker;
         });
         // Only for new points: a renamed or recolored pin leaves the map
@@ -171,7 +234,7 @@ const MapCanvas = ({
         return () => {
             for (const marker of markers) marker.remove();
         };
-    }, [map, pins]);
+    }, [map, pins, onOpen]);
 
     return (
         <div

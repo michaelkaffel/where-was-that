@@ -33,6 +33,55 @@
     }
 }
 
+.pin[role='button'] {
+    cursor: pointer;
+}
+
+/* MapLibre's own popup is white in both modes. */
+.popup {
+    --card-color: var(--color-surface);
+
+    & :global(.maplibregl-popup-content) {
+        padding: var(--space-3) var(--space-12) var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--card-color);
+        color: var(--color-text);
+        font: inherit;
+    }
+
+    & :global(.maplibregl-popup-close-button) {
+        width: 2.75rem;
+        height: 2.75rem;
+        color: inherit;
+        font-size: var(--text-lg);
+    }
+
+    /* The tip is drawn with one border, on the side facing the card. */
+    &:global([class*='anchor-top']) :global(.maplibregl-popup-tip) {
+        border-bottom-color: var(--card-color);
+    }
+
+    &:global([class*='anchor-bottom']) :global(.maplibregl-popup-tip) {
+        border-top-color: var(--card-color);
+    }
+
+    &:global(.maplibregl-popup-anchor-left) :global(.maplibregl-popup-tip) {
+        border-right-color: var(--card-color);
+    }
+
+    &:global(.maplibregl-popup-anchor-right) :global(.maplibregl-popup-tip) {
+        border-left-color: var(--card-color);
+    }
+}
+
+.card {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+    line-height: var(--line-height);
+    overflow-wrap: anywhere;
+}
+
 .pinShape {
     stroke: var(--color-marker-outline);
     stroke-width: 1.5;
