@@ -10,3 +10,7 @@ BETTER_AUTH_SECRET=
 # is off and everything else works.
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+
+# Optional: address search on the place form, with a free key from
+# geoapify.com. Without it, search says it's unavailable.
+GEOAPIFY_API_KEY=

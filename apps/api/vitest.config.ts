@@ -25,6 +25,8 @@ export default defineConfig({
                     // token endpoint (src/auth/google.test.ts).
                     GOOGLE_CLIENT_ID: 'test-client.apps.googleusercontent.com',
                     GOOGLE_CLIENT_SECRET: 'test-only-google-secret',
+                    // Never sent: tests stand in for the geocoder.
+                    GEOAPIFY_API_KEY: 'test-only-geoapify-key',
                 },
             },
         })),

@@ -214,15 +214,15 @@ jobs:
               id: deploy
               working-directory: apps/web
               run: |
-                  for name in BETTER_AUTH_SECRET RESEND_API_KEY; do
+                  for name in BETTER_AUTH_SECRET RESEND_API_KEY GEOAPIFY_API_KEY; do
                       if [ -z "${!name}" ]; then
                           echo "::error::The preview environment has no $name secret."
                           exit 1
                       fi
                   done
                   secrets="$RUNNER_TEMP/preview-secrets.json"
-                  jq -n --arg auth "$BETTER_AUTH_SECRET" --arg resend "$RESEND_API_KEY" \
-                      '{BETTER_AUTH_SECRET: $auth, RESEND_API_KEY: $resend}' > "$secrets"
+                  jq -n --arg auth "$BETTER_AUTH_SECRET" --arg resend "$RESEND_API_KEY" --arg geoapify "$GEOAPIFY_API_KEY" \
+                      '{BETTER_AUTH_SECRET: $auth, RESEND_API_KEY: $resend, GEOAPIFY_API_KEY: $geoapify}' > "$secrets"
                   pnpm exec cf previews deploy --prebuilt --secrets-file "$secrets" > preview.json
                   rm "$secrets"
                   url=$(jq -r '.preview_urls[0]' preview.json)
@@ -233,3 +233,4 @@ jobs:
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
                   BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
                   RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+                  GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}

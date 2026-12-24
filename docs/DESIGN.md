@@ -158,6 +158,15 @@ Another user's place or note answers 404, like one that doesn't exist.
 - **Required:** title, category, pin and date (today to start with). v1 also required a location name, description and photo; these are optional, so logging a place stays quick.
 - **The photo uploads after the place is saved,** since it belongs to one. If only the photo fails, the form says so and stays open, and saving again retries both safely.
 
+**Address search** (built 2026-12-24) is a search box above the pin on the place form. Matches appear while typing, and choosing one sets the pin and the address, which can still be changed. "Use my location" also fills in the address there, but never over one that was typed.
+
+- **Geoapify** is the geocoder. Its free plan allows commercial use and 3,000 requests a day, and, what decided it, its terms let us keep results for good as long as it's credited, and every place keeps its address and pin. LocationIQ wasn't clear on keeping results, Stadia Maps charges $80 a month for it, Mapbox charges more per lookup, and Google forbids showing results on another company's map. The form credits Geoapify; the map credits OpenStreetMap, whose data it searches.
+- **Two endpoints, merged.** Checked against real trailheads, campgrounds and parks: its `autocomplete` buries Crater Lake, Angels Landing and Havasu Falls under streets named for them, and its `search` misses unfinished words. The API asks both at once and ranks by how well known each place is, with streets last unless a house number was typed. Known gaps: "Yosemite" alone doesn't suggest the park ("Yosemite Nat" does), and an unknown house number gives its neighbors.
+- **Through the API** (`GET /api/addresses/search?q=` and `/api/addresses/at?lat=&lng=`, signed in only), so the key (`GEOAPIFY_API_KEY`) stays on the server. Geoapify gets the text or the point, and nothing about who asked. The key is in the address of each call, so a failure logs only the endpoint and status.
+- **Sparing the allowance:** a search is two requests, sent once typing pauses, and answers are kept while the page is open. Each user gets 40 lookups a minute. The daily limit is soft: Geoapify asks heavy users to upgrade.
+- **Out on a trail** the nearest address can be a mile away, so past 150 m only the county and state are filled in.
+- **If it's down,** the form says so, and tapping the map or typing coordinates still works.
+
 **The place page,** `/places/:id`, opens from a category's list or the home map, where clicking a pin shows a card with the place's name, its category and a link (as v1 did, so a stray tap doesn't leave the map). It reads the place from the cached list, so there's no separate request, and loads its notes. Under its map, a link opens the point in Google Maps for directions, as in v1; nothing is sent to Google until it's clicked. Editing happens in place, with the same form as adding. Starring shows at once and is undone if it fails. Deleting asks first, then goes to the place's category. Notes keep one id while retrying, as places do, and show when they were written on the device.
 
 ## Maps
@@ -274,7 +283,7 @@ Defenses that don't wait for features. SQL injection is covered under Database (
 - **Mass assignment:** routes write only the fields their zod schema parsed, never the request body itself.
 - **Uploads:** the server makes every R2 key; only WebP and JPEG are accepted (never SVG, which can carry scripts), told apart by the file's own bytes, not its label; sizes are capped; photos are served with `nosniff` and their real type, only to someone who may see the place. Avatars follow the same rules.
 - **Auth (step 4):** rate limits on login, signup and password reset; redirects after sign-in only to our own paths; identical responses whether or not an account exists.
-- **Outbound calls (step 5):** the geocoder is called only at its fixed host, with the user's text as a query parameter, so a request can't be pointed at another address.
+- **Outbound calls:** the geocoder is called only at its fixed host, with the user's text as a query parameter, so a request can't be pointed at another address.
 
 ## Supply chain
 
@@ -603,9 +612,9 @@ Each environment is a mode of `apps/web/cloudflare.config.ts`, which gives it it
   - *Until launch:* `main` deploys to **staging**, served at `beta.where-was-that.com`, the only live v2 site. The production Worker and database stay unused, so production starts empty at launch (v2 starts fresh; anyone trying beta signs up again on the real site).
   - *At launch:* a `dev` branch joins `main`. Feature PRs target `dev`, and a merge to `dev` deploys staging to `beta.where-was-that.com`. A release PR from `dev` to `main` deploys production to `where-was-that.com`. Both branches get the same ruleset (a PR, passing checks, no bypass), and Dependabot targets `dev`. Each migration therefore runs on staging before production. Fixes go to `dev` first, so the branches don't drift.
   - *Once production is live,* `beta.where-was-that.com` sits behind Cloudflare Access, so only Michael can open it and search engines don't index a second copy of the app. The staging Worker's preview URLs go behind Access at the same time, or they'd be a way around it.
-- **Secrets** (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, later Stripe's) are set per environment with test credentials on staging, and never committed. Each is declared in the config with `bindings.secret()`, and its value is set outside the repository:
+- **Secrets** (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `GEOAPIFY_API_KEY`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, later Stripe's) are set per environment with test credentials on staging, and never committed. Each is declared in the config with `bindings.secret()`, and its value is set outside the repository:
   - *Staging and production:* on each Worker, with `pnpm exec cf workers secrets update <NAME> --worker <worker> --type secret_text` from `apps/web` (or the dashboard); it adds a new version of the running Worker with the secret. Production's are set at launch.
-  - *Previews:* they don't inherit the staging Worker's secrets. The `preview` GitHub environment holds them (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`), and the `Deploy preview` job uploads them with each deploy (`cf previews deploy --secrets-file`), from a JSON file written outside the repository. All previews share one value, separate from staging's.
+  - *Previews:* they don't inherit the staging Worker's secrets. The `preview` GitHub environment holds them (`BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `GEOAPIFY_API_KEY`), and the `Deploy preview` job uploads them with each deploy (`cf previews deploy --secrets-file`), from a JSON file written outside the repository. All previews share one value, separate from staging's.
   - *Local:* `apps/web/.dev.vars` (git-ignored; copy `.dev.vars.example`) for `pnpm dev` and `vite preview`. The API tests set a fixed test value in `apps/api/vitest.config.ts`, and CI's e2e job writes a random one for each run.
 
 ## Monitoring
@@ -720,7 +729,7 @@ Decisions:
 | Account settings | At launch: display name, username (changeable any time), avatar, email, password, Google link, and deleting the account, which is immediate. See Account settings |
 | Avatars | Initials on a brand-colored circle by default; an uploaded photo, cropped square, shown in a circle |
 | Admin panel | At launch: list and search users, change roles and plans, delete users (Better Auth's admin plugin covers much of this) |
-| Address search | At launch: autocomplete on the place form through a hosted geocoder called from the API, so its key stays server-side; provider chosen at build time (for example Geoapify, LocationIQ or Stadia Maps, after checking free-tier terms). The same provider handles "Find my location" lookups |
+| Address search | At launch: autocomplete on the place form through Geoapify, called from the API so its key stays server-side. It also gives the address for "Use my location". See Places and notes |
 | Cutover | v1 stays live until v2 reaches rough parity; v2's staging deploys continuously to beta.where-was-that.com; then where-was-that.com switches to v2's production and v1 infrastructure is retired |
 | Logo | SVG master of the current logo, a simplified mark for small sizes, and a one-page usage guide |
 | Color modes | Light and dark at launch, via semantic tokens, following the device setting |
