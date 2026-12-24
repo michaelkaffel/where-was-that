@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Button from '../components/Button';
 import { compressPhoto, type Photo } from './compress';
+import { UNREADABLE } from './messages';
+import PickPhoto from './PickPhoto';
 import styles from './photos.module.css';
 
 /** A new photo, `null` to have none, or undefined to leave it as it is. */
@@ -18,7 +20,6 @@ type Props = {
 /** Chooses, replaces or removes a place's photo; phones offer the camera. */
 const PhotoField = ({ savedUrl, change, onChange, onBusy }: Props) => {
     const id = useId();
-    const input = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
     const [unreadable, setUnreadable] = useState(false);
     /** An address for the new photo, which isn't uploaded yet. */
@@ -59,29 +60,14 @@ const PhotoField = ({ savedUrl, change, onChange, onBusy }: Props) => {
                     className={styles.preview}
                 />
             )}
-            <input
-                ref={input}
-                type="file"
-                accept="image/*"
-                hidden
-                aria-label="Photo file"
-                onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    // So choosing the same file again counts as a change.
-                    event.target.value = '';
-                    if (file !== undefined) void choose(file);
-                }}
-            />
             <div className={styles.actions}>
-                <Button
-                    variant="secondary"
-                    inline
+                <PickPhoto
                     busy={busy}
                     busyText="Preparing…"
-                    onClick={() => input.current?.click()}
+                    onPick={(file) => void choose(file)}
                 >
                     {hasPhoto ? 'Replace photo' : 'Add a photo'}
-                </Button>
+                </PickPhoto>
                 {hasPhoto && (
                     <Button
                         variant="secondary"
@@ -98,7 +84,7 @@ const PhotoField = ({ savedUrl, change, onChange, onBusy }: Props) => {
             </div>
             {unreadable && (
                 <p role="alert" className={styles.error}>
-                    That file couldn’t be read as a photo. Try a JPEG or PNG.
+                    {UNREADABLE}
                 </p>
             )}
         </div>

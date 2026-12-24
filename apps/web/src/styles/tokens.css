@@ -64,6 +64,19 @@
     --category-olive: #7f8a1f;
     --color-marker-outline: var(--bark);
 
+    /*
+     * Behind the initials of people without a photo, one for each
+     * AVATAR_COLORS name in src/avatar/person.ts. The same in both modes, and
+     * all dark enough for cream text.
+     */
+    --avatar-pine: #2b5669;
+    --avatar-river: #2f6670;
+    --avatar-olive: #5a5f35;
+    --avatar-rust: #9c4a14;
+    --avatar-red: #a3322a;
+    --avatar-bark: #5b4636;
+    --color-on-avatar: var(--cream);
+
     /* Type: system fonts until the design step self-hosts the brand fonts. */
     --font-body:
         system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,

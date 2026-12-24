@@ -162,7 +162,7 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             // within FRESH_SIGN_IN (a fresh Google sign-in for Google-only
             // accounts). Everything the user owns is deleted with them
             // through the tables' cascades. Their photos and avatar in R2 are
-            // deleted here too once uploads exist (build step 5).
+            // deleted after that.
             deleteUser: {
                 enabled: true,
                 beforeDelete: (user) => refuseSystemAccount(db, user.id),
@@ -182,7 +182,7 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
                 isDemo: { ...appOnly, type: 'boolean', defaultValue: false },
                 demoExpiresAt: { ...appOnly, type: 'date' },
                 isSystem: { ...appOnly, type: 'boolean', defaultValue: false },
-                // Set by the avatar upload (build step 5), not by Better Auth.
+                // Set by the avatar upload (routes/users.ts), not by Better Auth.
                 avatarKey: { ...appOnly, type: 'string' },
             },
         },

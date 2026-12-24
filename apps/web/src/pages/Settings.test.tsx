@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -28,6 +28,13 @@ const section = async (name: string) =>
 const bodyOf = (calls: Call[], path: string) =>
     calls.find((call) => call.path === path)?.body;
 
+vi.mock('../photos/compress', () => ({
+    compressAvatar: (file: File) =>
+        file.type === 'image/jpeg'
+            ? Promise.resolve(new Blob(['square']))
+            : Promise.reject(new Error('Unreadable')),
+}));
+
 describe('Settings', () => {
     it('sends a signed-out visitor to sign in, and back here after', async () => {
         stubApi();
@@ -54,6 +61,88 @@ describe('Settings', () => {
         down = false;
         await userEvent.click(retry);
         expect(await section('Profile')).toBeTruthy();
+    });
+
+    describe('photo', () => {
+        const AVATAR = '/api/users/me/avatar';
+        const choose = async (type = 'image/jpeg') => {
+            const profile = await section('Profile');
+            await userEvent
+                .setup({ applyAccept: false })
+                .upload(
+                    profile.getByLabelText('Photo file'),
+                    new File(['x'], 'photo', { type }),
+                );
+        };
+        const photos = () =>
+            [...document.querySelectorAll('img')].map((image) =>
+                image.getAttribute('src'),
+            );
+
+        it('starts as initials, and a new one shows everywhere at once', async () => {
+            let avatarKey: string | null = null;
+            open([PASSWORD_ROW], {
+                '/api/auth/get-session': () => ({
+                    body: { session: {}, user: { ...signedInUser, avatarKey } },
+                }),
+                [AVATAR]: (_body, method) => {
+                    avatarKey = method === 'PUT' ? 'photos/me/avatar-1' : null;
+                    return { body: { avatarKey } };
+                },
+            });
+            renderAt('/settings');
+            const profile = await section('Profile');
+            expect(profile.getByText('SW')).toBeTruthy();
+            await choose();
+            const remove = await profile.findByRole('button', {
+                name: 'Remove photo',
+            });
+            const url = `/api/users/${signedInUser.id}/avatar?v=photos%2Fme%2Favatar-1`;
+            // The header's and the section's.
+            expect(photos()).toEqual([url, url]);
+            await userEvent.click(remove);
+            expect(await profile.findByText('SW')).toBeTruthy();
+            expect(photos()).toEqual([]);
+        });
+
+        it('explains a file it can’t read, and a failed save', async () => {
+            open([PASSWORD_ROW], {
+                [AVATAR]: {
+                    status: 429,
+                    body: { error: { code: 'rate_limited', message: 'Wait' } },
+                },
+            });
+            renderAt('/settings');
+            const profile = await section('Profile');
+            await choose('application/pdf');
+            expect((await profile.findByRole('alert')).textContent).toMatch(
+                /couldn’t be read as a photo/,
+            );
+            await choose();
+            await vi.waitFor(() =>
+                expect(profile.getByRole('alert').textContent).toMatch(
+                    /^Too many attempts/,
+                ),
+            );
+        });
+
+        it('falls back to initials when the photo can’t load', async () => {
+            open([PASSWORD_ROW], {
+                '/api/auth/get-session': {
+                    body: {
+                        session: {},
+                        user: { ...signedInUser, avatarKey: 'photos/me/gone' },
+                    },
+                },
+            });
+            renderAt('/settings');
+            const profile = await section('Profile');
+            expect(profile.queryByText('SW')).toBeNull();
+            for (const image of document.querySelectorAll('img')) {
+                fireEvent.error(image);
+            }
+            expect(profile.getByText('SW')).toBeTruthy();
+        });
     });
 
     describe('profile', () => {

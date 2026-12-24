@@ -17,6 +17,7 @@ import categories from './routes/categories';
 import clientErrors from './routes/client-errors';
 import map from './routes/map';
 import places from './routes/places';
+import users from './routes/users';
 
 // The API: one Hono app, served by the Worker under /api/*.
 const app = new Hono<{ Bindings: Env }>().basePath('/api');
@@ -60,6 +61,7 @@ app.on(['GET', 'POST'], '/auth/*', (c) =>
 app.route('/client-errors', clientErrors);
 app.route('/categories', categories);
 app.route('/places', places);
+app.route('/users', users);
 app.route('/map', map);
 
 // Every error is JSON in the shared ApiError shape, never Hono's default text.

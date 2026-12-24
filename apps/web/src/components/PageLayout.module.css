@@ -24,6 +24,21 @@
     text-decoration: none;
 }
 
+.headerLinks {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+/* Ringed, so a dark photo or color stands out from the header. */
+.account {
+    display: inline-flex;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    color: inherit;
+    text-decoration: none;
+}
+
 .headerLink {
     color: inherit;
     font-size: var(--text-sm);

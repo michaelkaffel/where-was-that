@@ -7,7 +7,8 @@ import {
 
 // Photos in R2 (DESIGN.md, Image optimization). A place's image_key is a
 // prefix, `photos/<owner>/<id>`, and each size is an object under it. A new
-// photo always gets a new key, so what a key holds never changes.
+// photo always gets a new key, so what a key holds never changes. A user's
+// avatar_key is the key of its one object, `photos/<owner>/avatar-<id>`.
 
 export type PhotoFile = { bytes: ArrayBuffer; type: PhotoType };
 
@@ -63,6 +64,26 @@ export const deletePhoto = async (
     await bucket.delete(
         photoSizeSchema.options.map((size) => objectKey(imageKey, size)),
     );
+};
+
+export const storeAvatar = async (
+    bucket: R2Bucket,
+    ownerId: string,
+    { bytes, type }: PhotoFile,
+): Promise<string> => {
+    const avatarKey = `${folder(ownerId)}avatar-${newId()}`;
+    await bucket.put(avatarKey, bytes, { httpMetadata: { contentType: type } });
+    return avatarKey;
+};
+
+/** Deletes an avatar its owner uploaded; any other key is left alone. */
+export const deleteAvatar = async (
+    bucket: R2Bucket,
+    ownerId: string,
+    avatarKey: string | null,
+): Promise<void> => {
+    if (avatarKey === null || !avatarKey.startsWith(folder(ownerId))) return;
+    await bucket.delete(avatarKey);
 };
 
 /** Deletes everything a user uploaded, once their account is gone. */

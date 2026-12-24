@@ -1,0 +1,29 @@
+.small,
+.large {
+    display: inline-grid;
+    flex: none;
+    overflow: hidden;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--color-on-avatar);
+    font-weight: 600;
+    line-height: 1;
+}
+
+.small {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: var(--text-sm);
+}
+
+.large {
+    width: 5rem;
+    height: 5rem;
+    font-size: var(--text-xl);
+}
+
+.photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
