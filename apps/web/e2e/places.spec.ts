@@ -69,7 +69,46 @@ test('a new user adds a place by tapping the map, edits and deletes it', async (
     await expect(page.getByText('No places here yet.')).toBeVisible();
 });
 
+test('searching for a place sets its pin and address', async ({ page }) => {
+    // Geoapify isn't asked from tests; its answers are tested in apps/api.
+    await page.route('**/api/addresses/search?*', (route) =>
+        route.fulfill({
+            json: {
+                matches: [
+                    {
+                        title: 'Suttle Lake',
+                        detail: 'Jefferson County, OR',
+                        addressText: 'Suttle Lake, Jefferson County, OR',
+                        lat: 44.4218,
+                        lng: -121.7395,
+                    },
+                ],
+            },
+        }),
+    );
+    await signInAsNewUser(page);
+    await page.getByRole('link', { name: 'Add a place' }).click();
+    await page
+        .getByRole('combobox', { name: 'Search for a place or address' })
+        .fill('suttle');
+    await page.getByRole('option', { name: 'Suttle Lake' }).click();
+    await expect(page.getByRole('textbox', { name: 'Pin' })).toHaveValue(
+        '44.4218, -121.7395',
+    );
+    await expect(page.getByLabel('Address (optional)')).toHaveValue(
+        'Suttle Lake, Jefferson County, OR',
+    );
+    await expect(
+        page
+            .getByRole('region', { name: 'Map to drop a pin on' })
+            .getByRole('img', { name: 'Pin' }),
+    ).toBeVisible();
+});
+
 test('the device’s location becomes the pin', async ({ page, context }) => {
+    await page.route('**/api/addresses/at?*', (route) =>
+        route.fulfill({ json: { addressText: 'Jefferson County, Oregon' } }),
+    );
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 44.42, longitude: -121.8 });
     await signInAsNewUser(page);
@@ -77,5 +116,8 @@ test('the device’s location becomes the pin', async ({ page, context }) => {
     await page.getByRole('button', { name: 'Use my location' }).click();
     await expect(page.getByRole('textbox', { name: 'Pin' })).toHaveValue(
         '44.42, -121.8',
+    );
+    await expect(page.getByLabel('Address (optional)')).toHaveValue(
+        'Jefferson County, Oregon',
     );
 });

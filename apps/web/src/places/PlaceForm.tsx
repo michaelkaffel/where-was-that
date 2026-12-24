@@ -227,6 +227,16 @@ const PlaceForm = ({
                 value={values.pin}
                 error={errors.pin}
                 onChange={set('pin')}
+                onPickAddress={set('addressText')}
+                onFindAddress={(addressText, pin) =>
+                    // Never over an address someone typed, nor for a pin
+                    // that has moved since.
+                    setValues((current) =>
+                        current.addressText.trim() === '' && current.pin === pin
+                            ? { ...current, addressText }
+                            : current,
+                    )
+                }
             />
             <TextField
                 label="Address (optional)"

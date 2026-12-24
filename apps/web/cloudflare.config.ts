@@ -184,6 +184,9 @@ export default defineConfig(({ mode, isPreview }) => {
                 // as PR previews, whose addresses Google can't return to.
                 GOOGLE_CLIENT_ID: bindings.secret(),
                 GOOGLE_CLIENT_SECRET: bindings.secret(),
+                // Address search (DESIGN.md, Places and notes). A Worker
+                // without it has none; the map still sets a pin.
+                GEOAPIFY_API_KEY: bindings.secret(),
                 // Rate limits (DESIGN.md, Authentication: Rate limits), per
                 // minute and per Cloudflare location, counted in
                 // apps/api/src/http/rate-limit.ts.
@@ -196,6 +199,8 @@ export default defineConfig(({ mode, isPreview }) => {
                 CLIENT_ERRORS_RATE_LIMIT: rateLimiter(environment, 3, 10),
                 // Each user's photo uploads.
                 PHOTO_RATE_LIMIT: rateLimiter(environment, 4, 20),
+                // Each user's address lookups.
+                ADDRESS_RATE_LIMIT: rateLimiter(environment, 5, 40),
             },
         },
     };

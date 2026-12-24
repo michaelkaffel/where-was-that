@@ -177,6 +177,95 @@ describe('the photo', () => {
     });
 });
 
+describe('address search', () => {
+    const match = (title: string, detail: string, lat: number) => ({
+        title,
+        detail,
+        addressText: `${title}, ${detail}`,
+        lat,
+        lng: -121.8,
+    });
+    const found = {
+        '/api/addresses/search': {
+            body: {
+                matches: [
+                    match('Suttle Lake', 'Jefferson County, OR', 44.42),
+                    match('Suttle Lake Road', 'Sisters, OR', 44.41),
+                ],
+            },
+        },
+    };
+    const box = () =>
+        screen.findByRole<HTMLInputElement>('combobox', {
+            name: 'Search for a place or address',
+        });
+    // Not the category picker's options.
+    const options = async () =>
+        within(
+            await screen.findByRole('listbox', { name: 'Matches' }),
+        ).getAllByRole('option');
+    const noList = () =>
+        expect(screen.queryByRole('listbox', { name: 'Matches' })).toBeNull();
+
+    it('sets the pin and the address from a match', async () => {
+        const { calls, posts } = open(found);
+        await userEvent.type(await box(), 'suttle');
+        const [first] = await options();
+        expect(screen.getByRole('status').textContent).toBe('2 matches');
+        await userEvent.click(first as HTMLElement);
+        expect((await field('Pin')).value).toBe('44.42, -121.8');
+        expect(screen.getByText('Pin at 44.42, -121.8')).toBeTruthy();
+        expect((await field('Address (optional)')).value).toBe(
+            'Suttle Lake, Jefferson County, OR',
+        );
+        noList();
+        // Once, after the typing paused, and the form wasn't saved.
+        expect(
+            calls.filter(({ path }) => path === '/api/addresses/search'),
+        ).toHaveLength(1);
+        expect(posts()).toHaveLength(0);
+    });
+
+    it('works by keyboard', async () => {
+        const { posts } = open(found);
+        const input = await box();
+        // Enter with nothing to choose does nothing.
+        await userEvent.type(input, 'su{Enter}');
+        expect(posts()).toHaveLength(0);
+        expect(screen.queryByText('Use 1 to 100 characters.')).toBeNull();
+
+        await userEvent.type(input, 'ttle');
+        const [first, second] = await options();
+        await userEvent.keyboard('{ArrowUp}');
+        expect(input.getAttribute('aria-activedescendant')).toBe(second?.id);
+        await userEvent.keyboard('{ArrowDown}');
+        expect(first?.getAttribute('aria-selected')).toBe('true');
+        await userEvent.keyboard('{Escape}');
+        noList();
+        await userEvent.keyboard('{ArrowDown}');
+        await options();
+        await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+        expect((await field('Pin')).value).toBe('44.41, -121.8');
+    });
+
+    it('says when nothing matches, and when it isn’t working', async () => {
+        let down = false;
+        open({
+            '/api/addresses/search': () =>
+                down
+                    ? refusal(503, 'address_search_unavailable')
+                    : { body: { matches: [] } },
+        });
+        await userEvent.type(await box(), 'zzz');
+        expect(await screen.findByText(/^No matches/)).toBeTruthy();
+        down = true;
+        await userEvent.type(await box(), 'z');
+        expect(
+            await screen.findByText(/^Address search isn’t working/),
+        ).toBeTruthy();
+    });
+});
+
 describe('the place form', () => {
     it('saves a place and shows it on its category page', async () => {
         const { posts, router } = open({}, `/categories/${hikes.id}`);
@@ -259,6 +348,26 @@ describe('the place form', () => {
         );
         await click('Use my location');
         expect((await field('Pin')).value).toBe('44.123457, -121.5');
+    });
+
+    it('fills in the address there, but never over one typed', async () => {
+        let addressText: string | null = 'Deschutes County, Oregon';
+        open({ '/api/addresses/at': () => ({ body: { addressText } }) });
+        await field('Title');
+        stubLocation((found) =>
+            found({ coords: { latitude: 44.1, longitude: -121.6 } }),
+        );
+        const address = await field('Address (optional)');
+        await click('Use my location');
+        await waitFor(() =>
+            expect(address.value).toBe('Deschutes County, Oregon'),
+        );
+        await userEvent.clear(address);
+        await userEvent.type(address, 'By the creek');
+        addressText = 'Somewhere else';
+        await click('Use my location');
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(address.value).toBe('By the creek');
     });
 
     it('says so when location is turned off', async () => {
