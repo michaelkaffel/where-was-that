@@ -10,6 +10,8 @@
         "db:check": "drizzle-kit check && drizzle-kit generate && git diff --exit-code -- migrations && test -z \"$(git ls-files --others --exclude-standard -- migrations)\""
     },
     "dependencies": {
+        "@jsquash/jpeg": "1.6.0",
+        "@jsquash/webp": "1.5.0",
         "@noble/hashes": "2.5.1",
         "@wwt/shared": "workspace:*",
         "better-auth": "1.7.31",

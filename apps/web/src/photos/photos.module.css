@@ -1,0 +1,37 @@
+.field {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+/* The whole photo, whatever its shape, without filling the screen. */
+.preview,
+.photo {
+    display: block;
+    max-width: 100%;
+    border-radius: var(--radius-md);
+}
+
+.preview {
+    max-height: 16rem;
+}
+
+.photo {
+    max-height: 70vh;
+    margin-inline: auto;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.error {
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+}

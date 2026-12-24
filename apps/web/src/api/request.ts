@@ -20,19 +20,30 @@ export class RequestError extends Error {
     }
 }
 
-type Options = { method?: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body?: unknown };
+type Options = {
+    method?: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+    /** Sent as JSON, or as it is when it's a form with files. */
+    body?: unknown;
+    timeoutMs?: number;
+};
 
-const send = async (path: string, { method, body }: Options) => {
+const send = async (
+    path: string,
+    { method, body, timeoutMs = TIMEOUT_MS }: Options,
+) => {
     let res: Response;
     let answer: unknown;
     try {
         res = await fetch(`/api${path}`, {
             method,
-            signal: AbortSignal.timeout(TIMEOUT_MS),
-            ...(body !== undefined && {
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify(body),
-            }),
+            signal: AbortSignal.timeout(timeoutMs),
+            // The browser sets a form's content type itself.
+            ...(body instanceof FormData
+                ? { body }
+                : body !== undefined && {
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify(body),
+                  }),
         });
         const text = await res.text();
         answer = text === '' ? null : JSON.parse(text);

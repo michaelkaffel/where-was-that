@@ -87,20 +87,30 @@ export const updatePlace = async (
     await db.update(places).set(changes).where(owned(ownerId, id));
 };
 
+export const setImageKey = async (
+    db: Db,
+    ownerId: string,
+    id: string,
+    imageKey: string | null,
+): Promise<void> => {
+    await db.update(places).set({ imageKey }).where(owned(ownerId, id));
+};
+
 /**
  * Deletes a place, and through the tables' cascades its notes, favorites,
- * shares and events. Returns whether there was one to delete.
+ * shares and events. Returns its photo's key, for deleting that too, or
+ * undefined when there was no such place.
  */
 export const deletePlace = async (
     db: Db,
     ownerId: string,
     id: string,
-): Promise<boolean> => {
-    const deleted = await db
+): Promise<{ imageKey: string | null } | undefined> => {
+    const [deleted] = await db
         .delete(places)
         .where(owned(ownerId, id))
-        .returning({ id: places.id });
-    return deleted.length > 0;
+        .returning({ imageKey: places.imageKey });
+    return deleted;
 };
 
 /** Stars or unstars a place; either twice is the same as once. */

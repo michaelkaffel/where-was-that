@@ -138,11 +138,13 @@ describe('adding a place', () => {
             ...input(user),
             ownerId: other.userId,
             isSample: true,
+            imageKey: 'photos/someone/else',
             createdAt: '2020-01-01T00:00:00.000Z',
         });
         const place = placeSchema.parse(await res.json());
         expect(place.ownerId).toBe(user.userId);
         expect(place.isSample).toBe(false);
+        expect(place.imageKey).toBeNull();
         expect(place.createdAt).not.toMatch(/^2020/);
     });
 
@@ -151,7 +153,6 @@ describe('adding a place', () => {
         ['a pin off the globe', { lat: 91 }],
         ['a day that does not exist', { visitedOn: '2026-02-30' }],
         ['an id that is not a UUIDv7', { id: 'one' }],
-        ['a photo, until uploads exist', { imageKey: 'places/someone.webp' }],
     ])('refuses %s', async (_name, fields) => {
         const user = await member('owner');
         await expectError(

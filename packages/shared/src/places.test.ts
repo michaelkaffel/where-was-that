@@ -30,7 +30,6 @@ describe('createPlaceSchema', () => {
         const place = createPlaceSchema.parse(minimal());
         expect(place.description).toBe('');
         expect(place.addressText).toBeNull();
-        expect(place.imageKey).toBeNull();
     });
 
     it('keeps a full place as sent, trimmed', () => {
@@ -39,7 +38,6 @@ describe('createPlaceSchema', () => {
             title: ' Blue Lake campsite ',
             description: 'Site 12, by the water.',
             addressText: 'Blue Lake Rd, Wyoming',
-            imageKey: 'places/abc.webp',
         };
         expect(createPlaceSchema.parse(input)).toEqual({
             ...input,
@@ -89,11 +87,10 @@ describe('updatePlaceSchema', () => {
         });
     });
 
-    it('accepts null to remove the photo or clear the address', () => {
-        expect(
-            updatePlaceSchema.safeParse({ imageKey: null, addressText: null })
-                .success,
-        ).toBe(true);
+    it('accepts null to clear the address', () => {
+        expect(updatePlaceSchema.safeParse({ addressText: null }).success).toBe(
+            true,
+        );
     });
 
     it('rejects an empty update', () => {

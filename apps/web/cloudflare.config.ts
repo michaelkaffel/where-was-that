@@ -40,8 +40,12 @@ type Environment = {
      * and tests, so nothing leaves the machine).
      */
     emailDelivery: 'resend' | 'log';
+    /** The private R2 bucket for the environment's uploaded photos. */
+    photosBucket: string;
     domains?: string[];
     previewDatabaseId?: string;
+    /** Previews' own bucket, as with their database. */
+    previewPhotosBucket?: string;
 };
 
 const ENVIRONMENTS = {
@@ -50,26 +54,31 @@ const ENVIRONMENTS = {
         databaseId: '00000000-0000-4000-8000-000000000000',
         rateLimitNamespaceBase: 1900,
         emailDelivery: 'log',
+        photosBucket: 'where-was-that-photos-local',
     },
     test: {
         workerName: 'where-was-that',
         databaseId: '00000000-0000-4000-8000-000000000000',
         rateLimitNamespaceBase: 1900,
         emailDelivery: 'log',
+        photosBucket: 'where-was-that-photos-local',
     },
     staging: {
         workerName: 'where-was-that-staging',
         databaseId: 'b970b864-ec85-4bec-a7af-813920d70be6',
         rateLimitNamespaceBase: 1100,
         emailDelivery: 'resend',
+        photosBucket: 'where-was-that-photos-staging',
         domains: ['beta.where-was-that.com'],
         previewDatabaseId: '08338151-a995-416b-90d4-424a5b14c921',
+        previewPhotosBucket: 'where-was-that-photos-preview',
     },
     production: {
         workerName: 'where-was-that',
         databaseId: '8c3e6747-7eca-447d-aeca-6c9933e5f34f',
         rateLimitNamespaceBase: 1000,
         emailDelivery: 'resend',
+        photosBucket: 'where-was-that-photos',
     },
 } satisfies Record<string, Environment>;
 
@@ -101,16 +110,20 @@ export default defineConfig(({ mode, isPreview }) => {
             `Unknown mode "${mode}". Use one of: ${Object.keys(ENVIRONMENTS).join(', ')}.`,
         );
     }
-    // A preview uses its own database and must never fall back to the
-    // environment's.
-    let databaseId = environment.databaseId;
+    // A preview uses its own database and bucket, and must never fall back
+    // to the environment's.
+    let { databaseId, photosBucket } = environment;
     if (isPreview) {
-        if (environment.previewDatabaseId === undefined) {
+        if (
+            environment.previewDatabaseId === undefined ||
+            environment.previewPhotosBucket === undefined
+        ) {
             throw new Error(
-                `Mode "${mode}" has no preview database. Previews are built with --mode staging.`,
+                `Mode "${mode}" has no preview database and bucket. Previews are built with --mode staging.`,
             );
         }
         databaseId = environment.previewDatabaseId;
+        photosBucket = environment.previewPhotosBucket;
     }
 
     return {
@@ -149,6 +162,9 @@ export default defineConfig(({ mode, isPreview }) => {
                 // data, so every environment reads the same bucket. Locally
                 // it holds a small sample; see the map:local script.
                 MAP_TILES: bindings.r2({ name: 'where-was-that-map' }),
+                // Photos people upload (DESIGN.md, Image optimization), read
+                // and written only through the API.
+                PHOTOS: bindings.r2({ name: photosBucket }),
                 // Signs session cookies and encrypts auth tokens. Set per
                 // Worker with `cf secrets put BETTER_AUTH_SECRET`; previews
                 // use the staging Worker's. Locally it comes from the
@@ -178,6 +194,8 @@ export default defineConfig(({ mode, isPreview }) => {
                 ACCOUNT_RATE_LIMIT: rateLimiter(environment, 2, 5),
                 // Each caller on /api/client-errors.
                 CLIENT_ERRORS_RATE_LIMIT: rateLimiter(environment, 3, 10),
+                // Each user's photo uploads.
+                PHOTO_RATE_LIMIT: rateLimiter(environment, 4, 20),
             },
         },
     };

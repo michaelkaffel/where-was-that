@@ -13,6 +13,8 @@ import ConfirmDelete from '../components/ConfirmDelete';
 import PageLayout from '../components/PageLayout';
 import Map from '../map/Map';
 import NotesSection from '../notes/NotesSection';
+import photoStyles from '../photos/photos.module.css';
+import { photoUrl } from '../photos/url';
 import { formatCoordinates, googleMapsUrl } from '../places/coordinates';
 import PlaceForm from '../places/PlaceForm';
 import styles from '../places/places.module.css';
@@ -20,6 +22,7 @@ import PlacesError from '../places/PlacesError';
 import {
     placeMessage,
     useDeletePlace,
+    useSavePhoto,
     usePlaces,
     useSetFavorite,
     useUpdatePlace,
@@ -58,12 +61,20 @@ const PlaceDetails = ({
 }) => {
     const { title, lat, lng } = place;
     const color = category && categoryColor(category.color);
+    const photo = photoUrl(place, 'display');
     const pins = useMemo(
         () => [{ id: 'place', label: title, lat, lng, color }],
         [title, lat, lng, color],
     );
     return (
         <>
+            {photo !== null && (
+                <img
+                    src={photo}
+                    alt={`Photo of ${title}`}
+                    className={photoStyles.photo}
+                />
+            )}
             <div className={styles.section}>
                 {category !== undefined && (
                     <p>
@@ -106,6 +117,7 @@ const PlaceView = ({ id }: { id: string }) => {
     const { data: places, isPending, refetch } = usePlaces();
     const categories = useCategories();
     const update = useUpdatePlace(id);
+    const savePhoto = useSavePhoto();
     const remove = useDeletePlace();
     const [open, setOpen] = useState<'edit' | 'delete' | null>(null);
 
@@ -144,8 +156,11 @@ const PlaceView = ({ id }: { id: string }) => {
                         categories={categories.data}
                         place={place}
                         submitText="Save changes"
-                        onSave={async (fields) => {
+                        onSave={async (fields, photo) => {
                             await update.mutateAsync(fields);
+                            if (photo !== undefined) {
+                                await savePhoto.mutateAsync({ id, photo });
+                            }
                             setOpen(null);
                         }}
                         onCancel={() => setOpen(null)}
@@ -170,7 +185,7 @@ const PlaceView = ({ id }: { id: string }) => {
             />
             {open === 'delete' ? (
                 <ConfirmDelete
-                    question={`Delete “${place.title}” and its notes? This can’t be undone.`}
+                    question={`Delete “${place.title}” and its ${place.imageKey === null ? 'notes' : 'photo and notes'}? This can’t be undone.`}
                     confirmText="Delete place"
                     error={
                         remove.error === null

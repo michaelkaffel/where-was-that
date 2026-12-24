@@ -23,6 +23,8 @@ import {
     newDisplayName,
     refuseSystemAccount,
 } from './account';
+import { inBackground } from '../photos/background';
+import { deleteUserPhotos } from '../photos/storage';
 import { checkGoogleIdentity, googleProvider } from './google';
 import { hashPassword, verifyPassword } from './password';
 import { generateUsername } from './username';
@@ -164,6 +166,11 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
             deleteUser: {
                 enabled: true,
                 beforeDelete: (user) => refuseSystemAccount(db, user.id),
+                // Their rows go with the user's; their files don't.
+                afterDelete: (user) => {
+                    inBackground(deleteUserPhotos(env.PHOTOS, user.id));
+                    return Promise.resolve();
+                },
             },
             additionalFields: {
                 plan: {

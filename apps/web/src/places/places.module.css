@@ -29,13 +29,29 @@
 }
 
 .item {
-    display: grid;
-    gap: var(--space-1);
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
     padding: var(--space-4);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
     overflow-wrap: anywhere;
+}
+
+.itemText {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+/* Cropped to a square here only; the photo itself is kept whole. */
+.thumbnail {
+    flex: none;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: var(--radius-md);
+    object-fit: cover;
 }
 
 .itemTitle {
