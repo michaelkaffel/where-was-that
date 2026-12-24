@@ -99,4 +99,5 @@ export const signedInUser = {
     name: 'Sam Walker',
     email: 'sam@example.com',
     username: 'sam_walker',
+    avatarKey: null,
 };

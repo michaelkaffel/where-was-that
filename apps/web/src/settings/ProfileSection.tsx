@@ -5,13 +5,14 @@ import { messageFor } from '../auth/messages';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
+import AvatarField from './AvatarField';
 import Section from './Section';
 import styles from './Settings.module.css';
 
 type Props = { user: SessionUser; onSaved: () => Promise<void> };
 
 /**
- * Display name and username. The username can change at any time; the old
+ * Photo, display name and username. The username can change at any time; the old
  * one is free for anyone at once (DESIGN.md, Account settings).
  */
 const ProfileSection = ({ user, onSaved }: Props) => {
@@ -66,6 +67,7 @@ const ProfileSection = ({ user, onSaved }: Props) => {
 
     return (
         <Section title="Profile">
+            <AvatarField user={user} onSaved={onSaved} />
             <form
                 className={styles.form}
                 noValidate

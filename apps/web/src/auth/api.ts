@@ -108,6 +108,8 @@ export type SessionUser = {
     name: string;
     email: string;
     username: string;
+    /** Null without a photo of their own. */
+    avatarKey: string | null;
 };
 
 /** How long to wait for get-session, so a stalled answer can be retried. */

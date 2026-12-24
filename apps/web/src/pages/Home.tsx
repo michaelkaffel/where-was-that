@@ -2,6 +2,7 @@ import { APP_NAME } from '@wwt/shared';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { signOut } from '../auth/api';
+import Avatar from '../avatar/Avatar';
 import SessionCheck from '../auth/SessionCheck';
 import { useSession } from '../auth/session-context';
 import CategoryLinks from '../categories/CategoryLinks';
@@ -69,6 +70,11 @@ const Home = () => {
                     </p>
                 ) : (
                     <p className={styles.links}>
+                        <Avatar
+                            id={user.id}
+                            name={user.name}
+                            avatarKey={user.avatarKey}
+                        />
                         <span>
                             Signed in as {user.name} (@{user.username})
                         </span>

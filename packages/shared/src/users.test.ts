@@ -79,21 +79,16 @@ describe('updateProfileSchema', () => {
         });
     });
 
-    it('accepts null to remove the avatar photo', () => {
-        expect(updateProfileSchema.parse({ avatarKey: null })).toEqual({
-            avatarKey: null,
-        });
-    });
-
     it('rejects an empty update', () => {
         expect(updateProfileSchema.safeParse({}).success).toBe(false);
     });
 
-    it('drops the email and plan, which a profile edit cannot change', () => {
+    it('drops the email, plan and avatar key, which a profile edit cannot change', () => {
         const update = {
             displayName: 'Sam',
             email: 'new@example.com',
             plan: 'paid',
+            avatarKey: 'photos/someone/avatar-1',
         };
         expect(updateProfileSchema.parse(update)).toEqual({
             displayName: 'Sam',

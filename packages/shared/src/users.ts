@@ -35,10 +35,23 @@ export const passwordSchema = z
     .max(PASSWORD_MAX_LENGTH, `Use at most ${PASSWORD_MAX_LENGTH} characters`);
 
 /**
- * The R2 key of a user's avatar photo. The key format, and the check that a
- * key belongs to its uploader, come with the presigned upload in build step 5.
+ * Where a user's avatar photo is kept on R2. Made by the API when one is
+ * uploaded, never sent by a browser; it changes with each new photo.
  */
 export const avatarKeySchema = z.string().min(1).max(200);
+
+/** The longest side of an avatar photo, which the browser crops square. */
+export const AVATAR_PIXELS = 256;
+
+/** The largest avatar file the API takes; most are a quarter of this. */
+export const AVATAR_MAX_BYTES = 80 * 1024;
+
+/** What adding, replacing or removing an avatar photo answers. */
+export const avatarChangeSchema = z.object({
+    avatarKey: avatarKeySchema.nullable(),
+});
+
+export type AvatarChange = z.infer<typeof avatarChangeSchema>;
 
 /**
  * How a user appears to others: in friend lists, requests, shared places,
@@ -67,13 +80,12 @@ export type Account = z.infer<typeof accountSchema>;
 
 /**
  * Body of a profile edit from the settings page: any of the fields, at least
- * one. The username can change at any time. `null` removes the avatar photo.
+ * one. The username can change at any time. The avatar has routes of its own.
  */
 export const updateProfileSchema = z
     .object({
         username: usernameSchema,
         displayName: displayNameSchema,
-        avatarKey: avatarKeySchema.nullable(),
     })
     .partial()
     .refine((update) => Object.keys(update).length > 0, {

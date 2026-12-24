@@ -33,6 +33,13 @@
     gap: var(--space-3);
 }
 
+.avatar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+}
+
 .value {
     font-weight: 600;
     overflow-wrap: anywhere;
