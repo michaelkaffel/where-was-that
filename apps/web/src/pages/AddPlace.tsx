@@ -1,3 +1,5 @@
+import { newId } from '@wwt/shared';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
@@ -5,12 +7,16 @@ import CategoriesError from '../categories/CategoriesError';
 import { useCategories } from '../categories/queries';
 import PageLayout from '../components/PageLayout';
 import PlaceForm from '../places/PlaceForm';
+import { useCreatePlace } from '../places/queries';
 
 const TITLE = 'Add a place';
 
 const AddPlaceView = () => {
     const navigate = useNavigate();
     const [params] = useSearchParams();
+    const create = useCreatePlace();
+    // One id for every try, so a retry can't save the place twice.
+    const [id] = useState(newId);
     const { data: categories, isPending, refetch } = useCategories();
     if (categories === undefined) {
         return isPending ? (
@@ -20,15 +26,26 @@ const AddPlaceView = () => {
         );
     }
     // Only one of the user's own: the address may be old, or typed.
-    const from = categories.find(({ id }) => id === params.get('category'));
+    const from = categories.find(
+        (category) => category.id === params.get('category'),
+    );
     return (
         <PlaceForm
             categories={categories}
-            initialCategoryId={from?.id ?? ''}
-            // Replaced, so going back doesn't reopen an empty form.
-            onSaved={({ categoryId }) =>
-                void navigate(`/categories/${categoryId}`, { replace: true })
-            }
+            initialCategoryId={from?.id}
+            submitText="Save place"
+            onSave={async (fields) => {
+                await create.mutateAsync({
+                    ...fields,
+                    id,
+                    imageKey: null,
+                    capturedAt: new Date().toISOString(),
+                });
+                // Replaced, so going back doesn't reopen an empty form.
+                await navigate(`/categories/${fields.categoryId}`, {
+                    replace: true,
+                });
+            }}
             onCancel={() =>
                 void navigate(
                     from === undefined ? '/' : `/categories/${from.id}`,

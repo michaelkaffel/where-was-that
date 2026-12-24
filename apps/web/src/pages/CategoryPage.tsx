@@ -12,9 +12,9 @@ import {
     useDeleteCategory,
     useUpdateCategory,
 } from '../categories/queries';
-import Alert from '../components/Alert';
 import Button from '../components/Button';
 import ButtonLink from '../components/ButtonLink';
+import ConfirmDelete from '../components/ConfirmDelete';
 import PageLayout from '../components/PageLayout';
 import CategoryPlaces from '../places/CategoryPlaces';
 import { addPlacePath } from '../places/paths';
@@ -48,33 +48,19 @@ const CategoryActions = ({
     }
     if (open === 'delete') {
         return (
-            <div className={styles.section}>
-                {remove.error !== null && (
-                    <Alert tone="error">{categoryMessage(remove.error)}</Alert>
-                )}
-                <p>Delete “{category.name}”? This can’t be undone.</p>
-                <div className={styles.actions}>
-                    <Button
-                        variant="danger"
-                        inline
-                        busy={remove.isPending}
-                        busyText="Deleting…"
-                        onClick={() => remove.mutate()}
-                    >
-                        Delete category
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        inline
-                        onClick={() => {
-                            remove.reset();
-                            setOpen(null);
-                        }}
-                    >
-                        Cancel
-                    </Button>
-                </div>
-            </div>
+            <ConfirmDelete
+                question={`Delete “${category.name}”? This can’t be undone.`}
+                confirmText="Delete category"
+                error={
+                    remove.error === null ? null : categoryMessage(remove.error)
+                }
+                busy={remove.isPending}
+                onConfirm={() => remove.mutate()}
+                onCancel={() => {
+                    remove.reset();
+                    setOpen(null);
+                }}
+            />
         );
     }
     return (

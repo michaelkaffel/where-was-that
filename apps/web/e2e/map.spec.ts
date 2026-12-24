@@ -45,13 +45,23 @@ test('the home page maps the user’s places', async ({ page }) => {
     await page.reload();
     await tile;
     const map = page.getByRole('region', { name: 'Map of your places' });
-    await expect(map.getByRole('img', { name: 'Suttle Lake' })).toBeVisible();
+    await expect(
+        map.getByRole('button', { name: 'Suttle Lake' }),
+    ).toBeVisible();
     // In its category's color, which the policy lets the page set.
     await expect(
         map
-            .getByRole('img', { name: 'Suttle Lake (Campsites)' })
+            .getByRole('button', { name: 'Suttle Lake (Campsites)' })
             .locator('path'),
     ).toHaveCSS('fill', 'rgb(231, 111, 81)');
+    // The pin opens a card; Escape closes it and returns to the pin.
+    const pin = map.getByRole('button', { name: 'Suttle Lake (Campsites)' });
+    const link = map.getByRole('link', { name: 'View place' });
+    await pin.press('Enter');
+    await expect(link).toBeFocused();
+    await link.press('Escape');
+    await expect(link).toBeHidden();
+    await expect(pin).toBeFocused();
     // The license's credit.
     await expect(map.getByText('OpenStreetMap')).toBeAttached();
     const violations = await page.evaluate(

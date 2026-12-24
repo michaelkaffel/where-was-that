@@ -1,10 +1,8 @@
 import {
     type Category,
     categoryNameSchema,
-    type CreatePlace,
-    createPlaceSchema,
-    newId,
     nextCategoryColor,
+    type Place,
 } from '@wwt/shared';
 import { type SubmitEvent, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -15,10 +13,10 @@ import Button from '../components/Button';
 import SelectField from '../components/SelectField';
 import TextAreaField from '../components/TextAreaField';
 import TextField from '../components/TextField';
-import { parseCoordinates } from './coordinates';
+import { formatCoordinates, parseCoordinates } from './coordinates';
 import PinField from './PinField';
 import styles from './places.module.css';
-import { placeMessage, useCreatePlace } from './queries';
+import { type PlaceFields, placeFieldsSchema, placeMessage } from './queries';
 
 /** The category picker's option for making one; never a real id. */
 const NEW_CATEGORY = 'new';
@@ -42,7 +40,7 @@ const today = () => {
     return `${now.getFullYear()}-${month}-${day}`;
 };
 
-const fields = createPlaceSchema.shape;
+const fields = placeFieldsSchema.shape;
 
 const check = (values: Values): Errors => {
     const errors: Errors = {};
@@ -78,29 +76,33 @@ const check = (values: Values): Errors => {
 
 type Props = {
     categories: Category[];
-    /** Chosen to start with: the category page this was opened from. */
-    initialCategoryId: string;
-    onSaved: (place: CreatePlace) => void;
+    /** The place being edited; a new place without one. */
+    place?: Place;
+    /** For a new place: the category page the form was opened from. */
+    initialCategoryId?: string;
+    submitText: string;
+    /** Saves what was filled in; a rejection is explained in the form. */
+    onSave: (fields: PlaceFields) => Promise<unknown>;
     onCancel: () => void;
 };
 
-/** Adds a place (DESIGN.md, Places and notes). */
+/** Adds or edits a place (DESIGN.md, Places and notes). */
 const PlaceForm = ({
     categories,
-    initialCategoryId,
-    onSaved,
+    place,
+    initialCategoryId = '',
+    submitText,
+    onSave,
     onCancel,
 }: Props) => {
-    // One id for every try, so a retry can't save the place twice.
-    const [id] = useState(newId);
     const [values, setValues] = useState<Values>(() => ({
-        title: '',
-        categoryId: initialCategoryId,
+        title: place?.title ?? '',
+        categoryId: place?.categoryId ?? initialCategoryId,
         newCategory: '',
-        pin: '',
-        addressText: '',
-        visitedOn: today(),
-        description: '',
+        pin: place === undefined ? '' : formatCoordinates(place),
+        addressText: place?.addressText ?? '',
+        visitedOn: place?.visitedOn ?? today(),
+        description: place?.description ?? '',
     }));
     const [newColor, setNewColor] = useState(() =>
         nextCategoryColor(categories.map(({ color }) => color)),
@@ -109,7 +111,6 @@ const PlaceForm = ({
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const createCategory = useCreateCategory();
-    const createPlace = useCreatePlace();
 
     const set = (field: keyof Values) => (value: string) =>
         setValues((current) => ({ ...current, [field]: value }));
@@ -135,18 +136,16 @@ const PlaceForm = ({
         const categoryId = await saveCategory();
         if (categoryId === null) return;
         try {
-            const place = createPlaceSchema.parse({
-                ...parseCoordinates(values.pin),
-                id,
-                categoryId,
-                title: values.title,
-                description: values.description,
-                addressText: values.addressText.trim() || null,
-                visitedOn: values.visitedOn,
-                capturedAt: new Date().toISOString(),
-            });
-            await createPlace.mutateAsync(place);
-            onSaved(place);
+            await onSave(
+                placeFieldsSchema.parse({
+                    ...parseCoordinates(values.pin),
+                    categoryId,
+                    title: values.title,
+                    description: values.description,
+                    addressText: values.addressText.trim() || null,
+                    visitedOn: values.visitedOn,
+                }),
+            );
         } catch (failure) {
             setError(placeMessage(failure as Error));
         }
@@ -251,7 +250,7 @@ const PlaceForm = ({
             {error !== null && <Alert tone="error">{error}</Alert>}
             <div className={styles.actions}>
                 <Button type="submit" inline busy={busy} busyText="Saving…">
-                    Save place
+                    {submitText}
                 </Button>
                 <Button
                     variant="secondary"

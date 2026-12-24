@@ -41,3 +41,9 @@
 .itemTitle {
     font-weight: 600;
 }
+
+/* Line breaks as they were typed. */
+.text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

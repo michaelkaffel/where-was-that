@@ -157,6 +157,8 @@ Another user's place or note answers 404, like one that doesn't exist.
 - **Retrying keeps the same id,** so a place is never saved twice. If an earlier try was saved but its answer was lost, the API answers with that first version, and the web app sends anything corrected since as an edit.
 - **Required:** title, category, pin and date (today to start with). v1 also required a location name, description and photo; these are optional, so logging a place stays quick.
 
+**The place page,** `/places/:id`, opens from a category's list or the home map, where clicking a pin shows a card with the place's name, its category and a link (as v1 did, so a stray tap doesn't leave the map). It reads the place from the cached list, so there's no separate request, and loads its notes. Under its map, a link opens the point in Google Maps for directions, as in v1; nothing is sent to Google until it's clicked. Editing happens in place, with the same form as adding. Starring shows at once and is undone if it fails. Deleting asks first, then goes to the place's category. Notes keep one id while retrying, as places do, and show when they were written on the device.
+
 ## Maps
 
 Decided 2026-12-22: our own copy of the map, covering North and Central America at full detail (zoom 0 to 15). A hosted map API, like the public tile server v1 uses, would do for showing pins, but not for the downloadable areas planned for launch. The basic map came forward from build step 10 to step 5, since adding a place means dropping a pin; downloadable areas stay in step 10.
@@ -558,7 +560,7 @@ Not reasons on their own: highlighting a map pin from its list row (a small cont
 - **A new cache for each signed-in user** (`QueryProvider`), so nothing one person loaded can be shown to the next on the same device.
 - **A 401 from any request** checks the session again, and a page that needs a user then sends them to sign in and back (`SignInGate`).
 - **Retries:** once for a network fault or a 5xx answer, never for a refusal. Requests time out after 10 seconds.
-- **Changes** update the cached list from the API's answer rather than loading it again.
+- **Changes** update the cached list from the API's answer rather than loading it again (`useUpdateCached`). A change made before the list has loaded starts that load again instead.
 
 ## Environments
 

@@ -1,5 +1,6 @@
 import {
     type CreatePlace,
+    createPlaceSchema,
     type Place,
     type PlaceList,
     placeListSchema,
@@ -7,7 +8,9 @@ import {
     PLAN_LIMITS,
 } from '@wwt/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { request, RequestError } from '../api/request';
+import type * as z from 'zod';
+import { request, requestNothing, RequestError } from '../api/request';
+import { useUpdateCached } from '../api/useUpdateCached';
 import { messageFor } from '../auth/messages';
 
 // The signed-in user's places (DESIGN.md, Places and notes): one cached list,
@@ -22,16 +25,18 @@ export const usePlaces = () =>
         select: (list) => list.places,
     });
 
-/** The fields a person fills in, which they may correct between tries. */
-const editable = (place: Place | CreatePlace) => ({
-    categoryId: place.categoryId,
-    title: place.title,
-    description: place.description,
-    lat: place.lat,
-    lng: place.lng,
-    addressText: place.addressText,
-    visitedOn: place.visitedOn,
+/** What a person fills in, and can change later. */
+export const placeFieldsSchema = createPlaceSchema.pick({
+    categoryId: true,
+    title: true,
+    description: true,
+    lat: true,
+    lng: true,
+    addressText: true,
+    visitedOn: true,
 });
+
+export type PlaceFields = z.output<typeof placeFieldsSchema>;
 
 /**
  * Saves a new place. When an earlier try was saved but its answer was lost,
@@ -43,43 +48,88 @@ const createPlace = async (place: CreatePlace): Promise<Place> => {
         method: 'POST',
         body: place,
     });
-    const wanted = editable(place);
-    if (JSON.stringify(editable(saved)) === JSON.stringify(wanted)) {
-        return saved;
-    }
+    const wanted = placeFieldsSchema.parse(place);
+    const kept = placeFieldsSchema.parse(saved);
+    // Both in the schema's key order.
+    if (JSON.stringify(kept) === JSON.stringify(wanted)) return saved;
     return request(`/places/${place.id}`, placeSchema, {
         method: 'PATCH',
         body: wanted,
     });
 };
 
+/** Changes the cached list. */
+const useUpdateList = () => {
+    const update = useUpdateCached<PlaceList>(LIST_KEY);
+    return (change: (places: Place[]) => Place[]) =>
+        update((list) => ({ places: change(list.places) }));
+};
+
 export const useCreatePlace = () => {
-    const client = useQueryClient();
+    const updateList = useUpdateList();
     return useMutation({
         mutationFn: createPlace,
-        onSuccess: async (created) => {
-            // First stop any older answer on its way.
-            await client.cancelQueries({ queryKey: LIST_KEY });
-            client.setQueryData<PlaceList>(
-                LIST_KEY,
-                (list) =>
-                    list && {
-                        places: [
-                            created,
-                            // Already listed, if an earlier try was saved.
-                            ...list.places.filter(
-                                (place) => place.id !== created.id,
-                            ),
-                        ],
-                    },
-            );
-        },
+        onSuccess: (created) =>
+            updateList((places) => [
+                created,
+                // Already listed, if an earlier try was saved.
+                ...places.filter((place) => place.id !== created.id),
+            ]),
+    });
+};
+
+export const useUpdatePlace = (id: string) => {
+    const updateList = useUpdateList();
+    return useMutation({
+        mutationFn: (fields: PlaceFields) =>
+            request(`/places/${id}`, placeSchema, {
+                method: 'PATCH',
+                body: fields,
+            }),
+        onSuccess: (updated) =>
+            updateList((places) =>
+                places.map((place) => (place.id === id ? updated : place)),
+            ),
+    });
+};
+
+/** Takes the place, so the page knows where to go once it's gone. */
+export const useDeletePlace = () => {
+    const updateList = useUpdateList();
+    return useMutation({
+        mutationFn: ({ id }: Place) =>
+            requestNothing(`/places/${id}`, { method: 'DELETE' }),
+        onSuccess: (_answer, { id }) =>
+            updateList((places) => places.filter((place) => place.id !== id)),
+    });
+};
+
+/** Stars or unstars at once, and puts it back if that fails. */
+export const useSetFavorite = (id: string) => {
+    const client = useQueryClient();
+    const updateList = useUpdateList();
+    const mark = (isFavorite: boolean) =>
+        updateList((places) =>
+            places.map((place) =>
+                place.id === id ? { ...place, isFavorite } : place,
+            ),
+        );
+    return useMutation({
+        mutationFn: (isFavorite: boolean) =>
+            requestNothing(`/places/${id}/favorite`, {
+                method: 'PUT',
+                body: { isFavorite },
+            }),
+        onMutate: mark,
+        onError: (_error, isFavorite) => mark(!isFavorite),
+        onSettled: () => client.invalidateQueries({ queryKey: LIST_KEY }),
     });
 };
 
 const MESSAGES: Record<string, string> = {
     plan_limit: `The free plan includes ${PLAN_LIMITS.free.places} places, and you’ve used them all.`,
     category_not_found: 'That category no longer exists. Choose another.',
+    not_found: 'That place no longer exists.',
 };
 
 /** What a failed place request means to the person who made it. */

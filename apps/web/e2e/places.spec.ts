@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { signInAsNewUser } from './test-user';
 
-test('a new user adds a place by tapping the map', async ({ page }) => {
+test('a new user adds a place by tapping the map, edits and deletes it', async ({
+    page,
+}) => {
     await signInAsNewUser(page);
     await page.getByRole('link', { name: 'Hikes' }).click();
     await expect(page.getByText('No places here yet.')).toBeVisible();
@@ -31,6 +33,40 @@ test('a new user adds a place by tapping the map', async ({ page }) => {
     // Saved, not only shown.
     await page.reload();
     await expect(places).toContainText('Suttle Lake loop');
+
+    // From the home page's map to the place, without reloading the app.
+    await page.getByRole('link', { name: 'Back home' }).click();
+    const home = page.getByRole('region', { name: 'Map of your places' });
+    await home
+        .getByRole('button', { name: 'Suttle Lake loop (Hikes)' })
+        .click();
+    await expect(home.getByText('Suttle Lake loop')).toBeVisible();
+    await home.getByRole('link', { name: 'View place' }).click();
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toHaveText('Suttle Lake loop');
+
+    await page.getByRole('button', { name: 'Favorite' }).click();
+    await page.getByLabel('Add a note').fill('Osprey by the dock.');
+    await page.getByRole('button', { name: 'Add note' }).click();
+    const notes = page.getByRole('list', { name: 'Notes' });
+    await expect(notes).toContainText('Osprey by the dock.');
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('Title').fill('Suttle Lake trail');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(title).toHaveText('Suttle Lake trail');
+
+    // All of it saved.
+    await page.reload();
+    await expect(title).toHaveText('Suttle Lake trail');
+    await expect(notes).toContainText('Osprey by the dock.');
+    await expect(
+        page.getByRole('button', { name: 'Favorite', pressed: true }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Delete…', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete place' }).click();
+    await expect(page.getByText('No places here yet.')).toBeVisible();
 });
 
 test('the device’s location becomes the pin', async ({ page, context }) => {

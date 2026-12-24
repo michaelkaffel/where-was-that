@@ -1,8 +1,10 @@
-import { useId, useMemo } from 'react';
+import { useCallback, useId, useMemo } from 'react';
+import { useNavigate } from 'react-router';
 import { categoryColor } from '../categories/color';
 import { useCategories } from '../categories/queries';
 import Map from '../map/Map';
 import MapCoverage from './MapCoverage';
+import { placePath } from './paths';
 import styles from './places.module.css';
 import PlacesError from './PlacesError';
 import { usePlaces } from './queries';
@@ -10,6 +12,8 @@ import { usePlaces } from './queries';
 /** Every place of the user's, on one map. */
 const PlacesMap = () => {
     const headingId = useId();
+    const navigate = useNavigate();
+    const open = useCallback((href: string) => void navigate(href), [navigate]);
     const { data: places, isPending, refetch } = usePlaces();
     const categories = useCategories();
     const pins = useMemo(() => {
@@ -29,6 +33,11 @@ const PlacesMap = () => {
                         : `${title} (${category.name})`,
                 lat,
                 lng,
+                card: {
+                    title,
+                    detail: category?.name,
+                    href: placePath(id),
+                },
                 color: category && categoryColor(category.color),
             };
         });
@@ -39,7 +48,7 @@ const PlacesMap = () => {
             <h2 id={headingId}>Your map</h2>
             {pins !== undefined ? (
                 <>
-                    <Map label="Map of your places" pins={pins} />
+                    <Map label="Map of your places" pins={pins} onOpen={open} />
                     <MapCoverage />
                 </>
             ) : isPending || places !== undefined ? (
