@@ -453,9 +453,10 @@ A friend can save a copy of a shared place into one of their own categories. The
 
 **Where friends' places appear**
 
-- **Shared with me:** a list and map of every place shared with you, filterable by friend.
+- **Shared with me** (map built 2026-12-26): a map and list of every place shared with you. With more than one friend sharing, each has a switch, and the map and list follow them together. Whoever is switched on is in the address (`?friend=<id>`, once for each).
 - **Friend's page:** only the places that friend has shared with you. This is Shared with me filtered by friend (`/shared?friend=<id>`), linked from the friends list.
-- **Main map:** a "Friends" layer toggle, on to start (decided 2026-12-26), with friends' pins in a different marker style.
+- **Main map** (built 2026-12-26): shows your places and friends' together to start, with All, Mine and Shared with me to choose between (`?show=mine`, `?show=shared`). It replaces the planned on-off "Friends" toggle, so friends' places can be seen alone too. It combines with Favorites only, which counts your stars on friends' places, and appears once someone has shared a place with you.
+- **Friends' pins** are square with a person on them, where yours are teardrops, in a color for each friend, repeating after six. A square of it beside each name on Shared with me is the legend. Avatar colors weren't used, since two friends can have the same one, nor the category's: it belongs to the owner, and could match a different category of yours.
 - **Dashboard activity:** for example, "Sam shared Blue Lake campsite with you".
 - **Offline:** places shared with you are cached for viewing without signal.
 
