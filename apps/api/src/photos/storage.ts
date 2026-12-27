@@ -76,6 +76,21 @@ export const storeAvatar = async (
     return avatarKey;
 };
 
+/** An avatar as a data URL, for someone who can't load it by its address. */
+export const avatarDataUrl = async (
+    bucket: R2Bucket,
+    avatarKey: string | null,
+): Promise<string | null> => {
+    const object = avatarKey === null ? null : await bucket.get(avatarKey);
+    if (object === null) return null;
+    const bytes = new Uint8Array(await object.arrayBuffer());
+    const type = sniffType(bytes.buffer);
+    if (type === null) return null;
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return `data:${type};base64,${btoa(binary)}`;
+};
+
 /** Deletes an avatar its owner uploaded; any other key is left alone. */
 export const deleteAvatar = async (
     bucket: R2Bucket,

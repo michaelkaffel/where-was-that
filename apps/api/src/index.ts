@@ -18,6 +18,7 @@ import blocks from './routes/blocks';
 import categories from './routes/categories';
 import clientErrors from './routes/client-errors';
 import friends from './routes/friends';
+import invites from './routes/invites';
 import map from './routes/map';
 import places from './routes/places';
 import users from './routes/users';
@@ -45,6 +46,12 @@ app.post(
     rateLimit((env) => env.CLIENT_ERRORS_RATE_LIMIT, clientIp),
 );
 
+// Open to anyone holding a link, so counted per caller.
+app.post(
+    '/invites/look',
+    rateLimit((env) => env.INVITE_RATE_LIMIT, clientIp),
+);
+
 // A successful sign-up answers the same for every email. Better Auth's own
 // answer for an email that already has an account is a stand-in user, which
 // differs from a real one in small ways (the username, for one); and with no
@@ -68,6 +75,7 @@ app.route('/users', users);
 app.route('/addresses', addresses);
 app.route('/friends', friends);
 app.route('/blocks', blocks);
+app.route('/invites', invites);
 app.route('/map', map);
 
 // Every error is JSON in the shared ApiError shape, never Hono's default text.

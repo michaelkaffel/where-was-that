@@ -46,9 +46,9 @@ const verificationLink = async (email: string): Promise<string> => {
 
 /**
  * Signs up a new user and opens their verification link, which signs them
- * in; ends on the home page. Returns what they'd log in with.
+ * in. Returns what they'd log in with.
  */
-export const signInAsNewUser = async (page: Page) => {
+export const signUpAndVerify = async (page: Page) => {
     const unique = `${Date.now() % 1e9}_${Math.floor(Math.random() * 1e6)}`;
     const email = `signed-in-${unique}@example.com`;
     const username = `t_${unique}`;
@@ -69,6 +69,12 @@ export const signInAsNewUser = async (page: Page) => {
     ).toBeVisible({ timeout: HASHING_TIMEOUT });
 
     await page.goto(await verificationLink(email));
-    await expect(page.getByText('Signed in as Trail Tester')).toBeVisible();
     return { email, username, password: PASSWORD };
+};
+
+/** A new user, signed in and on the home page. */
+export const signInAsNewUser = async (page: Page) => {
+    const user = await signUpAndVerify(page);
+    await expect(page.getByText('Signed in as Trail Tester')).toBeVisible();
+    return user;
 };
