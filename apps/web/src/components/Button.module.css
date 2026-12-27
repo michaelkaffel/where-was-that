@@ -38,6 +38,12 @@
     &:hover:not(:disabled) {
         background: var(--color-bg);
     }
+
+    /* Switched on; its icon changes too, so it isn't shown by color alone. */
+    &[aria-pressed='true'] {
+        border-color: var(--color-text);
+        background: var(--color-info-bg);
+    }
 }
 
 .danger {

@@ -1,3 +1,4 @@
+import { newId } from '@wwt/shared';
 import { expect, test } from '@playwright/test';
 import { signInAsNewUser } from './test-user';
 
@@ -120,4 +121,65 @@ test('the device’s location becomes the pin', async ({ page, context }) => {
     await expect(page.getByLabel('Address (optional)')).toHaveValue(
         'Jefferson County, Oregon',
     );
+});
+
+test('the favorites filter works on the map and in lists', async ({ page }) => {
+    await signInAsNewUser(page);
+    const statuses = await page.evaluate(
+        async ([lake, rock]) => {
+            const list = await fetch('/api/categories');
+            const { categories } = (await list.json()) as {
+                categories: { id: string }[];
+            };
+            const put = (path: string, method: string, body: unknown) =>
+                fetch(path, {
+                    method,
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify(body),
+                }).then((res) => res.status);
+            const add = (id: string | undefined, title: string, lat: number) =>
+                put('/api/places', 'POST', {
+                    id,
+                    categoryId: categories[0]?.id,
+                    title,
+                    lat,
+                    lng: -121.8,
+                    visitedOn: '2026-07-04',
+                    capturedAt: '2026-07-04T18:30:00.000Z',
+                });
+            return [
+                await add(lake, 'Suttle Lake', 44.42),
+                await add(rock, 'Smith Rock', 44.36),
+                await put(`/api/places/${rock}/favorite`, 'PUT', {
+                    isFavorite: true,
+                }),
+            ];
+        },
+        [newId(), newId()],
+    );
+    expect(statuses.every((status) => status < 300)).toBe(true);
+
+    await page.reload();
+    const map = page.getByRole('region', { name: 'Map of your places' });
+    const lake = map.getByRole('button', { name: 'Suttle Lake' });
+    const rock = map.getByRole('button', { name: 'Smith Rock' });
+    const filter = page.getByRole('button', { name: 'Favorites only' });
+    await expect(lake).toBeVisible();
+    await filter.click();
+    await expect(lake).toBeHidden();
+    await expect(rock).toBeVisible();
+
+    // Kept through a reload, and undone by Back.
+    await page.reload();
+    await expect(rock).toBeVisible();
+    await expect(lake).toBeHidden();
+    await page.goBack();
+    await expect(lake).toBeVisible();
+
+    await page.getByRole('link', { name: 'Campsites' }).click();
+    const list = page.getByRole('list', { name: 'Places' });
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await filter.click();
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await expect(list).toContainText('Smith Rock');
 });

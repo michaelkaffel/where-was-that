@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features: custom categories are done; places and notes are done; so are images, avatars and address search; the favorites filter is next.
+**Now:** step 5, porting the existing features: custom categories are done; places and notes are done; so are images, avatars, address search and the favorites filter; v1's end-to-end journey is next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Images: one photo per place, compressed in the browser (display and thumbnail) and stored on R2 through the API, seen only by those who may see the place ([#48](https://github.com/michaelkaffel/where-was-that/pull/48))
 - [x] Avatars: initials by default; an uploaded photo, cropped square, on R2; shown in settings and the header ([#49](https://github.com/michaelkaffel/where-was-that/pull/49))
 - [x] Address search on the place form, through Geoapify, and the address for "Use my location" (DESIGN.md, Places and notes) ([#50](https://github.com/michaelkaffel/where-was-that/pull/50))
-- [ ] Favorites: a filter for the lists and the map, kept in the URL (DESIGN.md, Frontend state), in place of v1's favorites list
+- [x] Favorites: a filter for the lists and the map, kept in the URL (DESIGN.md, Frontend state), in place of v1's favorites list
 
 ## 6. Friends, sharing and notifications
 

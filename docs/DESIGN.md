@@ -167,6 +167,8 @@ Another user's place or note answers 404, like one that doesn't exist.
 - **Out on a trail** the nearest address can be a mile away, so past 150 m only the county and state are filled in.
 - **If it's down,** the form says so, and tapping the map or typing coordinates still works.
 
+**The favorites filter** (built 2026-12-24) is a "Favorites only" button on the home map and on each category's list, in place of v1's Favorites tabs. It's kept in the address (`?favorites=1`), so it survives a reload and Back undoes it, and it applies to the page it's on: opening a category starts with everything. It filters the cached list, with no request. The map zooms to the pins that are left, and with no favorites the page says how to add one.
+
 **The place page,** `/places/:id`, opens from a category's list or the home map, where clicking a pin shows a card with the place's name, its category and a link (as v1 did, so a stray tap doesn't leave the map). It reads the place from the cached list, so there's no separate request, and loads its notes. Under its map, a link opens the point in Google Maps for directions, as in v1; nothing is sent to Google until it's clicked. Editing happens in place, with the same form as adding. Starring shows at once and is undone if it fails. Deleting asks first, then goes to the place's category. Notes keep one id while retrying, as places do, and show when they were written on the device.
 
 ## Maps
