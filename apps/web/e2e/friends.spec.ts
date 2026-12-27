@@ -14,7 +14,7 @@ test('two people become friends, then one blocks and unblocks the other', async 
     const { username: samName } = await signInAsNewUser(sam);
     const { username: alexName } = await signInAsNewUser(alex);
 
-    await sam.getByRole('link', { name: 'Friends' }).click();
+    await sam.getByRole('link', { name: 'Friends', exact: true }).click();
     await sam.getByLabel('Add a friend').fill(alexName);
     await sam.getByRole('button', { name: 'Send request' }).click();
     await expect(sam.getByText(`Sent to ${alexName}.`)).toBeVisible();
@@ -62,7 +62,7 @@ test('an invite link makes friends of someone who signs up through it', async ({
 }) => {
     test.slow();
     const { username: samName } = await signInAsNewUser(sam);
-    await sam.getByRole('link', { name: 'Friends' }).click();
+    await sam.getByRole('link', { name: 'Friends', exact: true }).click();
     await sam.getByRole('button', { name: 'Make an invite link' }).click();
     const link = await sam.getByLabel('Your invite link').inputValue();
 

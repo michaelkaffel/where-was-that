@@ -1,9 +1,9 @@
 import type { ActivityEvent, ActivityFilter } from '@wwt/shared';
-import { useId } from 'react';
 import { Link } from 'react-router';
 import Avatar from '../avatar/Avatar';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
+import Pane from '../components/Pane';
 import ShowOlder from '../components/ShowOlder';
 import ToggleButton from '../components/ToggleButton';
 import listStyles from '../notifications/notifications.module.css';
@@ -124,28 +124,30 @@ const Feed = ({
 
 /** What the user and their friends have done lately (DESIGN.md, Dashboard). */
 const ActivityPane = ({ userId }: { userId: string }) => {
-    const headingId = useId();
     const { filter, setFilter } = useActivityFilter();
     return (
-        <section aria-labelledby={headingId} className={styles.section}>
-            <h2 id={headingId}>Activity</h2>
-            <div
-                role="group"
-                aria-label="Whose activity"
-                className={styles.filters}
-            >
-                {FILTERS.map(([each, name]) => (
-                    <ToggleButton
-                        key={each}
-                        on={each === filter}
-                        onClick={() => setFilter(each)}
-                    >
-                        {name}
-                    </ToggleButton>
-                ))}
-            </div>
+        <Pane
+            title="Activity"
+            controls={
+                <div
+                    role="group"
+                    aria-label="Whose activity"
+                    className={styles.filters}
+                >
+                    {FILTERS.map(([each, name]) => (
+                        <ToggleButton
+                            key={each}
+                            on={each === filter}
+                            onClick={() => setFilter(each)}
+                        >
+                            {name}
+                        </ToggleButton>
+                    ))}
+                </div>
+            }
+        >
             <Feed filter={filter} userId={userId} />
-        </section>
+        </Pane>
     );
 };
 

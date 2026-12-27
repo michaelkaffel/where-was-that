@@ -11,7 +11,8 @@ import styles from './friends.module.css';
 import Person from './Person';
 import { friendMessage, useFriendChange } from './queries';
 
-const IncomingRequest = ({ user }: FriendRequest) => {
+/** One request to answer, in a list. */
+export const IncomingRequest = ({ user }: FriendRequest) => {
     const accept = useFriendChange('accept', user.id);
     const decline = useFriendChange('decline', user.id);
     const [blocking, setBlocking] = useState(false);

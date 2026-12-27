@@ -10,8 +10,10 @@ import {
     sendFriendRequestResultSchema,
 } from '@wwt/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ACTIVITY_KEY } from '../activity/queries';
 import { request, requestNothing, RequestError } from '../api/request';
 import { messageFor } from '../auth/messages';
+import { NOTIFICATIONS_KEY } from '../notifications/queries';
 import { SHARED_KEY, SHARES_KEY } from '../sharing/keys';
 
 // Friends, requests and blocks (DESIGN.md, Friends and sharing). One change
@@ -42,16 +44,23 @@ export const useBlocked = () =>
     });
 
 /**
- * Loads every list again, and what's shared, which ends with a friendship.
+ * Loads every list again, and what follows from a friendship: what's shared,
+ * the activity feed and the notifications.
  * The change stays "under way" until they're in.
  */
 const useReload = () => {
     const client = useQueryClient();
     return () =>
         Promise.all(
-            [FRIENDS_KEY, REQUESTS_KEY, BLOCKS_KEY, SHARES_KEY, SHARED_KEY].map(
-                (queryKey) => client.invalidateQueries({ queryKey }),
-            ),
+            [
+                FRIENDS_KEY,
+                REQUESTS_KEY,
+                BLOCKS_KEY,
+                SHARES_KEY,
+                SHARED_KEY,
+                ACTIVITY_KEY,
+                NOTIFICATIONS_KEY,
+            ].map((queryKey) => client.invalidateQueries({ queryKey })),
         );
 };
 

@@ -1,0 +1,19 @@
+.pane {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: var(--space-3);
+}
+
+/* Each scrolls by itself, so a long one doesn't stretch the page. */
+.body {
+    display: grid;
+    /* Ends partway into a card, so it shows there’s more. */
+    max-height: 27rem;
+    align-content: start;
+    gap: var(--space-3);
+    /* Room for focus rings, which scrolling would cut off. */
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    overflow-y: auto;
+}
