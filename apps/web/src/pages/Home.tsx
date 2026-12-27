@@ -10,9 +10,11 @@ import CategoryLinks from '../categories/CategoryLinks';
 import Alert from '../components/Alert';
 import ButtonLink from '../components/ButtonLink';
 import FriendsLink from '../friends/FriendsLink';
+import FriendsPane from '../friends/FriendsPane';
 import NotificationsLink from '../notifications/NotificationsLink';
 import { addPlacePath } from '../places/paths';
 import PlacesMap from '../places/PlacesMap';
+import RecentPlaces from '../places/RecentPlaces';
 import { sharedWithMePath } from '../sharing/paths';
 import type { AccountDeletedState } from './Settings';
 import styles from './Home.module.css';
@@ -25,7 +27,8 @@ const STATUS_TEXT: Record<ApiStatus, string> = {
     unavailable: 'API unavailable',
 };
 
-// Placeholder home until the dashboard (build step 9): who is signed in, and
+// The dashboard (DESIGN.md, Dashboard): the map, then the panes. Its header is
+// a placeholder until the redesign (build step 9), and so is the API's status,
 // proof that the app and the API are served together by the one Worker.
 const Home = () => {
     const [status, setStatus] = useState<ApiStatus>('checking');
@@ -98,7 +101,11 @@ const Home = () => {
                     </div>
                     <CategoryLinks />
                     <PlacesMap />
-                    <ActivityPane userId={user.id} />
+                    <div className={styles.panes}>
+                        <RecentPlaces />
+                        <FriendsPane />
+                        <ActivityPane userId={user.id} />
+                    </div>
                 </>
             )}
         </main>

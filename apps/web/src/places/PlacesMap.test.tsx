@@ -203,7 +203,7 @@ describe('the map of places', () => {
             signedInUser,
         );
         renderAt('/');
-        await screen.findByText(/^My Dog Mountain/);
+        await screen.findByText(/^My Dog Mountain at/);
         expect(screen.queryByText(FRIENDS)).toBeNull();
         // The original is the starred one, and still there to find.
         await userEvent.click(

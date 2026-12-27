@@ -189,12 +189,12 @@ Decided 2026-12-22: our own copy of the map, covering North and Central America 
 
 ## Dashboard
 
-The dashboard is the home page: the map first, with the panes below it, side by side on a computer and stacked on a phone. It needs a fuller design pass later. At launch it holds four panes:
+The dashboard is the home page: links to the categories, then the map, with the other panes below it, side by side on a computer and stacked on a phone. Each of those scrolls by itself, so a long one doesn't stretch the page. It needs a fuller design pass later (build step 9). At launch it holds four panes, all built 2026-12-26:
 
-- **Recently added places:** a scrollable column, newest first.
+- **Recently added places:** a scrollable column, newest first: the latest 20, from the same cached list as the map. The rest are on their category's page.
 - **Quick links:** one per category page, custom categories included.
-- **Friends:** the friend list and pending requests.
-- **Activity** (built 2026-12-26, `apps/api/src/db/activity.ts`): a feed filtered by All, Mine or Friends, read from `activity_events`, a page at a time. The filter is kept in the address (`?activity=mine`).
+- **Friends:** requests to answer (in place), the friend list with how many places each shares, and how many sent requests are waiting. Unfriending and blocking stay on `/friends`.
+- **Activity** (`apps/api/src/db/activity.ts`): a feed filtered by All, Mine or Friends, read from `activity_events`, a page at a time. The filter is kept in the address (`?activity=mine`).
   - **Mine** is what the user did: places added, places shared (without saying with whom), and friend requests and invites they accepted.
   - **Friends** is places friends shared with them, and people who accepted them. A friend *adding* a place never shows, only sharing it: one line per place, and nothing about places that aren't shared.
   - **What's gone leaves no trace:** a share that ended, a deleted place, and a friendship that ended or was blocked all drop out of the feed.

@@ -10,3 +10,10 @@
     align-items: center;
     gap: var(--space-4);
 }
+
+/* Side by side where they fit, else stacked. */
+.panes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-8) var(--space-6);
+}

@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is under way: the activity feed is done, and the dashboard's other panes are next, then the admin panel.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is under way: the dashboard is done, with recent places, category links, friends and the activity feed around the map, and the admin panel is next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 7. Dashboard, activity and admin
 
-- [ ] Dashboard panes: recent places, quick links, friends, activity
+- [x] Dashboard panes: recent places, quick links, friends, activity ([#61](https://github.com/michaelkaffel/where-was-that/pull/61))
 - [x] Activity feed (All, Mine, Friends), on the home page under the map ([#60](https://github.com/michaelkaffel/where-was-that/pull/60))
 - [ ] Admin panel, including the plan field
 
