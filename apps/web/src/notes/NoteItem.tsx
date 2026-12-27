@@ -4,12 +4,8 @@ import Button from '../components/Button';
 import ConfirmDelete from '../components/ConfirmDelete';
 import styles from '../places/places.module.css';
 import NoteForm from './NoteForm';
+import NoteText from './NoteText';
 import { noteMessage, useDeleteNote, useUpdateNote } from './queries';
-
-const timeFormat = new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-});
 
 const NoteItem = ({ note }: { note: Note }) => {
     const update = useUpdateNote(note.placeId, note.id);
@@ -32,12 +28,7 @@ const NoteItem = ({ note }: { note: Note }) => {
     }
     return (
         <>
-            <p className={styles.text}>{note.body}</p>
-            <p className={styles.note}>
-                <time dateTime={note.capturedAt}>
-                    {timeFormat.format(new Date(note.capturedAt))}
-                </time>
-            </p>
+            <NoteText note={note} />
             {open === 'delete' ? (
                 <ConfirmDelete
                     question="Delete this note? This can’t be undone."

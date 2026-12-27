@@ -11,6 +11,8 @@ import Notifications from './pages/Notifications';
 import PlacePage from './pages/PlacePage';
 import ResetPassword from './pages/ResetPassword';
 import Settings from './pages/Settings';
+import SharedPlacePage from './pages/SharedPlacePage';
+import SharedWithMe from './pages/SharedWithMe';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Verified from './pages/Verified';
@@ -35,5 +37,7 @@ export const routes: RouteObject[] = [
     { path: '/categories/:id', element: <CategoryPage /> },
     { path: '/places/new', element: <AddPlace /> },
     { path: '/places/:id', element: <PlacePage /> },
+    { path: '/shared', element: <SharedWithMe /> },
+    { path: '/shared/:id', element: <SharedPlacePage /> },
     { path: '*', element: <NotFound /> },
 ];

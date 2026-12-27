@@ -51,7 +51,10 @@ export const summary = {
     avatarKey: users.avatarKey,
 };
 
-const byName = [sql`lower(${users.displayName})`, users.username] as const;
+export const byName = [
+    sql`lower(${users.displayName})`,
+    users.username,
+] as const;
 
 /** The two as their friendships row orders them. */
 export const pairOf = (a: string, b: string) =>

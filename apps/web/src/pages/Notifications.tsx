@@ -8,6 +8,7 @@ import Alert from '../components/Alert';
 import Button from '../components/Button';
 import PageLayout from '../components/PageLayout';
 import styles from '../notifications/notifications.module.css';
+import { sharedPlacePath } from '../sharing/paths';
 import { useMarkRead, useNotifications } from '../notifications/queries';
 
 const when = new Intl.DateTimeFormat('en-US', {
@@ -35,7 +36,11 @@ const Message = ({ notification }: { notification: Notification }) => {
         case 'place_shared':
             return (
                 <span>
-                    {displayName} shared {notification.place.title} with you.
+                    {displayName} shared{' '}
+                    <Link to={sharedPlacePath(notification.place.id)}>
+                        {notification.place.title}
+                    </Link>{' '}
+                    with you.
                 </span>
             );
     }
@@ -99,8 +104,8 @@ const NotificationsList = () => {
     if (items.length === 0) {
         return (
             <p>
-                Nothing yet. You’ll hear about friend requests and new friends
-                here.
+                Nothing yet. You’ll hear about friend requests, new friends and
+                places shared with you here.
             </p>
         );
     }

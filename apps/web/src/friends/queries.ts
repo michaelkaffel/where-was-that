@@ -12,11 +12,12 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { request, requestNothing, RequestError } from '../api/request';
 import { messageFor } from '../auth/messages';
+import { SHARED_KEY, SHARES_KEY } from '../sharing/keys';
 
 // Friends, requests and blocks (DESIGN.md, Friends and sharing). One change
 // can move someone between lists, so each change loads them all again.
 
-const FRIENDS_KEY = ['friends'];
+export const FRIENDS_KEY = ['friends'];
 const REQUESTS_KEY = ['friend-requests'];
 const BLOCKS_KEY = ['blocks'];
 
@@ -40,13 +41,16 @@ export const useBlocked = () =>
         select: (list) => list.blocked,
     });
 
-/** Loads every list again; the change stays "under way" until they're in. */
+/**
+ * Loads every list again, and what's shared, which ends with a friendship.
+ * The change stays "under way" until they're in.
+ */
 const useReload = () => {
     const client = useQueryClient();
     return () =>
         Promise.all(
-            [FRIENDS_KEY, REQUESTS_KEY, BLOCKS_KEY].map((queryKey) =>
-                client.invalidateQueries({ queryKey }),
+            [FRIENDS_KEY, REQUESTS_KEY, BLOCKS_KEY, SHARES_KEY, SHARED_KEY].map(
+                (queryKey) => client.invalidateQueries({ queryKey }),
             ),
         );
 };

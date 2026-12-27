@@ -435,9 +435,10 @@ In-app only, built 2026-12-26. A bell in the header counts the unread ones and o
 
 **Sharing a place**
 
-- From a place's page, Share opens a list of friends to tick. Only accepted friends appear.
+- From a place's page, Share opens a list of friends to tick. Only accepted friends appear. Each has their own "Include my notes", off to start (decided 2026-12-26), so one friend can see the notes while another sees only the place.
+- Saving sends the whole list. If someone on it is no longer a friend, nothing changes and the list reloads.
 - The owner sees who a place is shared with, and can remove anyone from it.
-- The friend gets an in-app notification (no email), and an activity event is recorded. Sharing a whole category in one step comes after launch.
+- The friend gets an in-app notification (no email), once: changing whether notes are included doesn't send another, and it goes if the sharing stops. An activity event is recorded with the same moment as the shares it's about (`created_at` = `shared_at`), so the feed can show it only to those friends and never hint that someone else was added. Sharing a whole category in one step comes after launch.
 
 **What a friend sees**
 
@@ -446,13 +447,15 @@ In-app only, built 2026-12-26. A bell in the header counts the unread ones and o
 | Title, description, photo, pin, date visited, the owner's category name | The owner's other places, favorites and friend list |
 | The owner's notes, if the owner ticks "include notes" when sharing | Anything once the share or the friendship ends |
 
-A friend can save a copy of a shared place into one of their own categories. The copy is theirs: its photo is copied to a new R2 object, and it stays when the share or the friendship ends. A share always shows the exact pin; there is no approximate-location option.
+The address isn't sent either, though the exact pin is. A friend can star a shared place; the star is theirs, and the owner never sees it.
+
+A friend can save a copy of a shared place into one of their own categories. The notes stay behind, even when they were included (decided 2026-12-26). The copy is theirs: its photo is copied to a new R2 object, and it stays when the share or the friendship ends. A share always shows the exact pin; there is no approximate-location option.
 
 **Where friends' places appear**
 
 - **Shared with me:** a list and map of every place shared with you, filterable by friend.
-- **Friend's page:** only the places that friend has shared with you.
-- **Main map:** a "Friends" layer toggle, with friends' pins in a different marker style.
+- **Friend's page:** only the places that friend has shared with you. This is Shared with me filtered by friend (`/shared?friend=<id>`), linked from the friends list.
+- **Main map:** a "Friends" layer toggle, on to start (decided 2026-12-26), with friends' pins in a different marker style.
 - **Dashboard activity:** for example, "Sam shared Blue Lake campsite with you".
 - **Offline:** places shared with you are cached for viewing without signal.
 
@@ -466,10 +469,11 @@ A friend can save a copy of a shared place into one of their own categories. The
 | `DELETE /friends/requests/:id` | Cancel a request, by its own id, since the sender isn't told whose it is |
 | `GET /friends`, `DELETE /friends/:userId` | List friends, unfriend |
 | `GET /blocks`, `POST /blocks/:userId`, `DELETE /blocks/:userId` | The people you've blocked; block, unblock |
-| `PUT /places/:id/shares` | Set the friends a place is shared with |
-| `GET /shared` | Places shared with me |
+| `GET /places/:id/shares`, `PUT /places/:id/shares` | Who the owner shares a place with; set exactly those friends |
+| `GET /shared` | Places shared with me, with their notes where included. The app filters this one list by friend |
+| `GET /shared/:placeId/photo/:size` | A shared place's photo, only while it's shared |
+| `PUT /shared/:placeId/favorite` | Star or unstar it, for the viewer only |
 | `POST /shared/:placeId/copy` | Save a copy of a shared place into one of my categories |
-| `GET /friends/:userId/places` | One friend's places shared with me |
 | `GET /notifications`, `POST /notifications/read` | In-app notifications, a page at a time with the unread count; mark the ids the user has seen as read |
 | `GET /activity` | The dashboard activity feed, filtered by All, Mine or Friends, a page at a time |
 | `POST /invites` | Make a new invite link; the token is returned only this once |

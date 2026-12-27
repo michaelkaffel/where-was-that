@@ -58,12 +58,19 @@ export const stubApi = (
             '/api/notifications': {
                 body: { items: [], nextCursor: null, unreadCount: 0 },
             },
+            '/api/shared': { body: { places: [] } },
             '/api/blocks': { body: { blocked: [] } },
             '/api/auth/get-session': {
                 body: user === null ? null : { session: {}, user },
             },
         };
-        const entry = replies[path] ?? defaults[path];
+        const entry =
+            replies[path] ??
+            defaults[path] ??
+            // Any place of the user's is private unless a test says otherwise.
+            (/^\/api\/places\/[^/]+\/shares$/.test(path)
+                ? { body: { shares: [] } }
+                : undefined);
         if (entry === undefined) {
             return Promise.reject(new Error(`No reply for ${path}`));
         }
