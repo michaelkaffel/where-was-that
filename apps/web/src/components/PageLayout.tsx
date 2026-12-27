@@ -3,6 +3,7 @@ import { type ReactNode, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../auth/session-context';
 import Avatar from '../avatar/Avatar';
+import NotificationsLink from '../notifications/NotificationsLink';
 import styles from './PageLayout.module.css';
 
 type Props = {
@@ -27,6 +28,7 @@ const PageLayout = ({ title, children }: Props) => {
                     <Link to="/" className={styles.headerLink}>
                         Back home
                     </Link>
+                    <NotificationsLink />
                     {user !== null && (
                         <Link
                             to="/settings"

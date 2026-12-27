@@ -20,7 +20,15 @@ test('two people become friends, then one blocks and unblocks the other', async 
     await expect(sam.getByText(`Sent to ${alexName}.`)).toBeVisible();
 
     await alex.reload();
-    await alex.getByRole('link', { name: 'Friends (1 request)' }).click();
+    await alex.getByRole('link', { name: 'Notifications (1 unread)' }).click();
+    await expect(
+        alex.getByText('Trail Tester wants to be friends.'),
+    ).toBeVisible();
+    // Seen, so the bell clears.
+    await expect(
+        alex.getByRole('link', { name: 'Notifications', exact: true }),
+    ).toBeVisible();
+    await alex.getByRole('link', { name: 'Answer the request' }).click();
     await expect(alex.getByText(`@${samName}`)).toBeVisible();
     await alex.getByRole('button', { name: /^Accept/ }).click();
     const friends = alex.getByRole('region', { name: 'Your friends' });
@@ -30,6 +38,9 @@ test('two people become friends, then one blocks and unblocks the other', async 
     await expect(
         sam.getByRole('region', { name: 'Your friends' }),
     ).toContainText(`@${alexName}`);
+    await expect(
+        sam.getByRole('link', { name: 'Notifications (1 unread)' }),
+    ).toBeVisible();
 
     await alex.getByRole('button', { name: /^Block/ }).click();
     await alex.getByRole('button', { name: 'Block', exact: true }).click();

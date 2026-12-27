@@ -22,6 +22,11 @@ import {
 } from 'drizzle-orm';
 import type { Db } from '.';
 import {
+    clearRequestNotification,
+    deleteNotificationsBetween,
+    notify,
+} from './notifications';
+import {
     friendRequests,
     friendships,
     places,
@@ -89,8 +94,12 @@ const isFromTo = (senderId: string, recipientId: string) =>
 const isBetween = (a: string, b: string) => or(isFromTo(a, b), isFromTo(b, a));
 
 /** Deletes every request between the two, once they're friends. */
-export const deleteRequestsBetween = (db: Db, a: string, b: string) =>
-    db.delete(friendRequests).where(isBetween(a, b));
+export const settleRequests = (db: Db, a: string, b: string) =>
+    [
+        db.delete(friendRequests).where(isBetween(a, b)),
+        clearRequestNotification(db, a, b),
+        clearRequestNotification(db, b, a),
+    ] as const;
 
 /** Deletes every share between the two, in both directions. */
 const deleteSharesBetween = (db: Db, a: string, b: string) => {
@@ -276,8 +285,9 @@ export const isOwnName = async (
 };
 
 /**
- * Saves a request, clearing the sender's outdated ones. A live one to the
- * same name violates a unique index.
+ * Saves a request, clearing the sender's outdated ones, and tells whoever it
+ * reaches, once however often they're asked. A live one to the same name
+ * violates a unique index.
  */
 export const insertRequest = async (
     db: Db,
@@ -297,6 +307,12 @@ export const insertRequest = async (
         db
             .insert(friendRequests)
             .values({ id: newId(), senderId, sentTo, recipientId }),
+        ...(recipientId === null
+            ? []
+            : [
+                  clearRequestNotification(db, recipientId, senderId),
+                  notify(db, recipientId, 'friend_request', senderId),
+              ]),
     ]);
 };
 
@@ -347,9 +363,11 @@ export const acceptRequest = async (
             })
             .onConflictDoNothing()
             .returning({ status: friendships.status }),
-        deleteRequestsBetween(db, userId, senderId),
+        ...settleRequests(db, userId, senderId),
     ]);
-    return added.length > 0;
+    if (added.length === 0) return false;
+    await notify(db, senderId, 'friend_accepted', userId);
+    return true;
 };
 
 /** Hides a request from `userId`; the sender still sees it as pending. */
@@ -369,7 +387,9 @@ export const declineRequest = async (
             ),
         )
         .returning({ id: friendRequests.id });
-    return declined.length > 0;
+    if (declined.length === 0) return false;
+    await clearRequestNotification(db, userId, senderId);
+    return true;
 };
 
 export const cancelRequest = async (
@@ -387,8 +407,18 @@ export const cancelRequest = async (
                 isNull(friendRequests.cancelledAt),
             ),
         )
-        .returning({ id: friendRequests.id });
-    return cancelled.length > 0;
+        .returning({ recipientId: friendRequests.recipientId });
+    const [request] = cancelled;
+    if (request === undefined) return false;
+    const { recipientId } = request;
+    // Unless they were asked another way too, as by username and by email.
+    if (
+        recipientId !== null &&
+        !(await hasRequested(db, userId, recipientId))
+    ) {
+        await clearRequestNotification(db, recipientId, userId);
+    }
+    return true;
 };
 
 /** Ends a friendship and every share between the two. */
@@ -411,6 +441,7 @@ export const unfriend = async (
             )
             .returning({ status: friendships.status }),
         deleteSharesBetween(db, userId, friendId),
+        deleteNotificationsBetween(db, userId, friendId),
     ]);
     return removed.length > 0;
 };
@@ -444,6 +475,7 @@ export const block = async (
             .set({ recipientId: null })
             .where(isBetween(userId, otherId)),
         deleteSharesBetween(db, userId, otherId),
+        deleteNotificationsBetween(db, userId, otherId),
     ]);
 };
 
