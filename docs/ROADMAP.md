@@ -87,7 +87,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] In-app notifications for friend requests and new friends: a bell with the unread count, and a page (DESIGN.md, Friends and sharing) ([#55](https://github.com/michaelkaffel/where-was-that/pull/55))
 - [x] View-only sharing with chosen friends, notes included or not, and "Shared with me" (DESIGN.md, Friends and sharing) ([#56](https://github.com/michaelkaffel/where-was-that/pull/56))
 - [x] Friends' places on the map: All, Mine or Shared with me on the main map, and a map on "Shared with me" with a switch for each friend ([#57](https://github.com/michaelkaffel/where-was-that/pull/57))
-- [x] Saved copies of friends' places, with their own photo and without the notes (DESIGN.md, Friends and sharing)
+- [x] Saved copies of friends' places, with their own photo and without the notes (DESIGN.md, Friends and sharing) ([#58](https://github.com/michaelkaffel/where-was-that/pull/58))
 - [ ] The welcome friend: a system account for Michael, friended and sharing its places at signup
 
 ## 7. Dashboard, activity and admin
