@@ -15,7 +15,9 @@ export default defineConfig({
     reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
     use: {
         baseURL: `http://localhost:${PORT}`,
-        trace: 'on-first-retry',
+        // Of the attempt that failed, not its retry: a rare failure may not
+        // happen twice. Open one with `playwright show-trace`.
+        trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
     },
     // A desktop browser, and the phone most people will log places from:
