@@ -55,7 +55,8 @@ export type NotificationPage = z.infer<typeof notificationPageSchema>;
  * rather than "all", leaves unread any that arrived after the list was shown.
  */
 export const markNotificationsReadSchema = z.object({
-    ids: z.array(idSchema).min(1).max(100),
+    /** A page at most: D1 takes 100 values in one query. */
+    ids: z.array(idSchema).min(1).max(50),
 });
 
 export type MarkNotificationsRead = z.infer<typeof markNotificationsReadSchema>;

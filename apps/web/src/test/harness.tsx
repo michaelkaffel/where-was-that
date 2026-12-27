@@ -55,6 +55,9 @@ export const stubApi = (
             '/api/categories': { body: { categories: defaultCategories } },
             '/api/friends': { body: { friends: [] } },
             '/api/friends/requests': { body: { incoming: [], outgoing: [] } },
+            '/api/notifications': {
+                body: { items: [], nextCursor: null, unreadCount: 0 },
+            },
             '/api/blocks': { body: { blocked: [] } },
             '/api/auth/get-session': {
                 body: user === null ? null : { session: {}, user },

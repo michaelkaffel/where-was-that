@@ -20,6 +20,7 @@ import clientErrors from './routes/client-errors';
 import friends from './routes/friends';
 import invites from './routes/invites';
 import map from './routes/map';
+import notifications from './routes/notifications';
 import places from './routes/places';
 import users from './routes/users';
 
@@ -76,6 +77,7 @@ app.route('/addresses', addresses);
 app.route('/friends', friends);
 app.route('/blocks', blocks);
 app.route('/invites', invites);
+app.route('/notifications', notifications);
 app.route('/map', map);
 
 // Every error is JSON in the shared ApiError shape, never Hono's default text.

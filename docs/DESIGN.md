@@ -85,6 +85,8 @@ Draft schema:
 
 On D1 (option 3), the schema keeps its tables with three changes. Location becomes `lat` and `lng` columns with an index, in place of a PostGIS point. Enum columns become text with CHECK constraints, whose values come from the shared zod enums. Multi-step writes such as unfriending use D1's atomic `batch()`.
 
+**Two D1 limits to know:** a query takes at most 100 bound values, so a list of ids from a request is capped at 50; and `batch()` answers rows keyed by column name, so a select that joins tables with columns of the same name can't go in one. `Promise.all` does for reads.
+
 The schema is `apps/api/src/db/schema.ts`; drizzle-kit generates plain SQL migrations into `apps/api/migrations`, and `cf d1 migrations apply` runs them. D1 enforces foreign keys. Ones that don't cascade use NO ACTION, which is checked at the end of each statement: deleting a user removes their categories and the places in them in one cascade, while a category that still has places can't be deleted on its own. Tests in the Workers runtime check every CHECK, unique index and cascade against a local D1.
 
 **SQL safety.** No SQL is ever built from text a user sent. Every request body and query string is parsed with the shared zod schemas first, and every query goes through Drizzle, which sends values as bound parameters.
@@ -421,6 +423,15 @@ Every new account starts with one friend: Michael, the founder, a nod to the fri
 - Each user can send 20 friend requests in 24 hours, cancelled ones included, counted in the database.
 - **Photos:** an avatar is seen by its owner, their friends, and anyone they've sent a request to.
 - **The web app** (built 2026-12-26) has it all on `/friends`, linked from home with the number of requests waiting.
+
+**Notifications**
+
+In-app only, built 2026-12-26. A bell in the header counts the unread ones and opens `/notifications`.
+
+- **What makes one:** being asked to be friends, and someone accepting your request or invite link. Sharing a place adds its own. Declining, cancelling, unfriending and blocking never do.
+- **Seen is read.** Opening the page marks what it shows as read, by id, so anything that arrives meanwhile stays unread. Those keep a "New" label until the list next loads.
+- **None outlives what it's about.** A request's notification goes when it's answered, cancelled or 30 days old, and sending again replaces it rather than adding another. Everything between two people goes when they unfriend or one blocks the other.
+- **New ones appear within a minute** while the app is open and in view, by asking for the count once a minute. Pushing them live (a WebSocket and a Durable Object) isn't worth it at this size.
 
 **Sharing a place**
 

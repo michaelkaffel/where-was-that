@@ -36,7 +36,7 @@ test('a new user adds a place by tapping the map, edits and deletes it', async (
     await expect(places).toContainText('Suttle Lake loop');
 
     // From the home page's map to the place, without reloading the app.
-    await page.getByRole('link', { name: 'Back home' }).click();
+    await page.getByRole('link', { name: 'Where Was That' }).click();
     const home = page.getByRole('region', { name: 'Map of your places' });
     await home
         .getByRole('button', { name: 'Suttle Lake loop (Hikes)' })

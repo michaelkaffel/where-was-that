@@ -1,7 +1,8 @@
 import { INVITE_DAYS, type Invite, type UserSummary } from '@wwt/shared';
 import { and, count, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '.';
-import { deleteRequestsBetween, pairOf, summary } from './friends';
+import { pairOf, settleRequests, summary } from './friends';
+import { notify } from './notifications';
 import { friendships, invites, users } from './schema';
 
 // Personal invite links (DESIGN.md, Friends and sharing). The token is the
@@ -134,7 +135,9 @@ export const acceptInvite = async (
             )
             .onConflictDoNothing()
             .returning({ status: friendships.status }),
-        deleteRequestsBetween(db, userId, inviterId),
+        ...settleRequests(db, userId, inviterId),
     ]);
-    return added.length > 0;
+    if (added.length === 0) return false;
+    await notify(db, inviterId, 'friend_accepted', userId);
+    return true;
 };
