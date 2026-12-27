@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features: custom categories are done; places and notes are done; so are images, avatars, address search and the favorites filter; v1's end-to-end journey is next.
+**Now:** step 5, porting the existing features, is done; step 6 (friends, sharing and notifications) is next, starting with friend requests.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 | 2 | Shared contract (zod schemas) | ✅ Done |
 | 3 | Backend and web app scaffold | ✅ Done |
 | 4 | Auth | ✅ Done |
-| 5 | Port existing features | 🚧 In progress |
+| 5 | Port existing features | ✅ Done |
 | 6 | Friends, sharing and notifications | ⬜ |
 | 7 | Dashboard, activity and admin | ⬜ |
 | 8 | Demo mode | ⬜ |
@@ -64,12 +64,12 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Account settings API: display name and username edits, email change approved by the current address, change password, link and unlink Google, delete account with a recent sign-in (5 minutes) or the password ([#35](https://github.com/michaelkaffel/where-was-that/pull/35))
 - [x] Account settings page, ported from v1 (change password, delete account) and extended: display name, username, email, Google link; deleting is immediate, after signing in again ([#37](https://github.com/michaelkaffel/where-was-that/pull/37))
 
-## 5. Port existing features
+## 5. Port existing features ✅
 
 - [x] TanStack Query in the web app for API data, with the first feature that reads it (DESIGN.md, Frontend state) ([#42](https://github.com/michaelkaffel/where-was-that/pull/42))
 - [x] Custom categories API, with the three defaults created at signup, and `requireCanAdd`, the one plan-limit check ([#40](https://github.com/michaelkaffel/where-was-that/pull/40))
 - [x] Custom categories in the web app: the category page at `/categories/:id`, adding, renaming and deleting, with the first signed-in end-to-end test ([#42](https://github.com/michaelkaffel/where-was-that/pull/42))
-- [ ] End-to-end: port v1's journey (sign up, log in, add a place with a photo, delete it, delete the account) as these features land
+- [x] End-to-end: v1's journey (sign up, log in, add a place with a photo, delete it, delete the account), in one test
 - [x] Places and notes API: safe retries of device-made ids, favorites, and the place limit through `requireCanAdd` (DESIGN.md, Places and notes) ([#43](https://github.com/michaelkaffel/where-was-that/pull/43))
 - [x] The basic map, brought forward from step 10: North and Central America's tiles from R2 through the Worker, and the user's places pinned on the home page (DESIGN.md, Maps) ([#44](https://github.com/michaelkaffel/where-was-that/pull/44))
 - [x] Adding places in the web app: the place form at `/places/new`, with a map pin, and places on the category pages ([#45](https://github.com/michaelkaffel/where-was-that/pull/45))

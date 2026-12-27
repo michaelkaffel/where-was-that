@@ -14,7 +14,7 @@ const PASSWORD = 'correct horse battery staple';
  * Hashing a password takes about a second of CPU, and the local Worker does
  * one at a time, so parallel sign-ups wait for each other.
  */
-const HASHING_TIMEOUT = 15_000;
+export const HASHING_TIMEOUT = 15_000;
 
 const base64url = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -46,7 +46,7 @@ const verificationLink = async (email: string): Promise<string> => {
 
 /**
  * Signs up a new user and opens their verification link, which signs them
- * in; ends on the home page.
+ * in; ends on the home page. Returns what they'd log in with.
  */
 export const signInAsNewUser = async (page: Page) => {
     const unique = `${Date.now() % 1e9}_${Math.floor(Math.random() * 1e6)}`;
@@ -69,4 +69,5 @@ export const signInAsNewUser = async (page: Page) => {
 
     await page.goto(await verificationLink(email));
     await expect(page.getByText('Signed in as Trail Tester')).toBeVisible();
+    return { email, password: PASSWORD };
 };
