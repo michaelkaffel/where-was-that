@@ -449,7 +449,7 @@ In-app only, built 2026-12-26. A bell in the header counts the unread ones and o
 
 The address isn't sent either, though the exact pin is. A friend can star a shared place; the star is theirs, and the owner never sees it.
 
-A friend can save a copy of a shared place into one of their own categories. The notes stay behind, even when they were included (decided 2026-12-26). The copy is theirs: its photo is copied to a new R2 object, and it stays when the share or the friendship ends. A share always shows the exact pin; there is no approximate-location option.
+A friend can save a copy of a shared place into one of their own categories. The notes stay behind, even when they were included (decided 2026-12-26). The copy is theirs: its photo is copied to a new R2 object, and it stays when the share or the friendship ends. It takes the title, description, date, pin and photo, not the address, which friends don't see. Saving one leaves the original shared, since it still has the notes and any later changes; a checkbox, off to start, removes it from Shared with me in the same step (decided 2026-12-26). A friend can also remove a shared place without copying it. Either way the owner sees it's no longer shared with them, and can share it again. Copying a photo counts toward the same per-minute allowance as uploading one. A shared place's page shows the copy once there is one, instead of offering another, and the main map shows only the copy where both pins would sit on the same spot (built 2026-12-26). A share always shows the exact pin; there is no approximate-location option.
 
 **Where friends' places appear**
 
@@ -474,7 +474,8 @@ A friend can save a copy of a shared place into one of their own categories. The
 | `GET /shared` | Places shared with me, with their notes where included. The app filters this one list by friend |
 | `GET /shared/:placeId/photo/:size` | A shared place's photo, only while it's shared |
 | `PUT /shared/:placeId/favorite` | Star or unstar it, for the viewer only |
-| `POST /shared/:placeId/copy` | Save a copy of a shared place into one of my categories |
+| `POST /shared/:placeId/copy` | Save a copy of a shared place into one of my categories, and optionally remove the original from what's shared with me |
+| `DELETE /shared/:placeId` | Remove a place from what's shared with me |
 | `GET /notifications`, `POST /notifications/read` | In-app notifications, a page at a time with the unread count; mark the ids the user has seen as read |
 | `GET /activity` | The dashboard activity feed, filtered by All, Mine or Friends, a page at a time |
 | `POST /invites` | Make a new invite link; the token is returned only this once |

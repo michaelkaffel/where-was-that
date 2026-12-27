@@ -10,8 +10,10 @@ import { request, requestNothing } from '../api/request';
 // In-app notifications (DESIGN.md, Friends and sharing). While the app is open and
 // in view it asks for new ones once a minute.
 
-const COUNT_KEY = ['notifications', 'unread'];
-const LIST_KEY = ['notifications', 'list'];
+/** All of them: the list and the count. */
+export const NOTIFICATIONS_KEY = ['notifications'];
+const COUNT_KEY = [...NOTIFICATIONS_KEY, 'unread'];
+const LIST_KEY = [...NOTIFICATIONS_KEY, 'list'];
 const EVERY_MINUTE = 60_000;
 
 /** How many are unread, for the badge. Shared by every page's header. */

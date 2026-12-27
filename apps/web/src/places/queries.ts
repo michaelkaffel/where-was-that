@@ -1,4 +1,5 @@
 import {
+    type CopySharedPlace,
     type CreatePlace,
     createPlaceSchema,
     type Place,
@@ -74,6 +75,23 @@ export const useCreatePlace = () => {
             updateList((places) => [
                 created,
                 // Already listed, if an earlier try was saved.
+                ...places.filter((place) => place.id !== created.id),
+            ]),
+    });
+};
+
+/** Saves a friend's place as one of the user's own. */
+export const useCopyPlace = (sharedId: string) => {
+    const updateList = useUpdateList();
+    return useMutation({
+        mutationFn: (copy: CopySharedPlace) =>
+            request(`/shared/${sharedId}/copy`, placeSchema, {
+                method: 'POST',
+                body: copy,
+            }),
+        onSuccess: (created) =>
+            updateList((places) => [
+                created,
                 ...places.filter((place) => place.id !== created.id),
             ]),
     });

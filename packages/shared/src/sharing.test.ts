@@ -75,6 +75,10 @@ describe('sharedPlaceSchema', () => {
 describe('copySharedPlaceSchema', () => {
     it('takes the new place id and a category of mine', () => {
         const body = { id: newId(), categoryId: newId() };
-        expect(copySharedPlaceSchema.parse(body)).toEqual(body);
+        // The original stays shared unless asked.
+        expect(copySharedPlaceSchema.parse(body)).toEqual({
+            ...body,
+            removeShared: false,
+        });
     });
 });

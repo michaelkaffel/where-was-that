@@ -97,6 +97,8 @@ export type SharedPlaceList = z.infer<typeof sharedPlaceListSchema>;
 export const copySharedPlaceSchema = z.object({
     id: idSchema,
     categoryId: idSchema,
+    /** Whether to also take the original out of "Shared with me". */
+    removeShared: z.boolean().default(false),
 });
 
 export type CopySharedPlace = z.infer<typeof copySharedPlaceSchema>;

@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { request, requestNothing, RequestError } from '../api/request';
 import { useUpdateCached } from '../api/useUpdateCached';
 import { messageFor } from '../auth/messages';
+import { NOTIFICATIONS_KEY } from '../notifications/queries';
 import { FRIENDS_KEY } from '../friends/queries';
 import { SHARED_KEY, SHARES_KEY } from './keys';
 
@@ -81,6 +82,27 @@ export const useSetSharedFavorite = (id: string) => {
         onSettled: () => client.invalidateQueries({ queryKey: SHARED_KEY }),
     });
 };
+
+/**
+ * Drops a removed place from the cached list, and its notification. Call it
+ * after leaving the place's page, which would say it's not available.
+ */
+export const useForgetShared = () => {
+    const client = useQueryClient();
+    const update = useUpdateCached<SharedPlaceList>(SHARED_KEY);
+    return async (id: string) => {
+        void client.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+        await update((list) => ({
+            places: list.places.filter((place) => place.id !== id),
+        }));
+    };
+};
+
+/** Takes a friend's place out of what's shared with the user. */
+export const useRemoveShared = (id: string) =>
+    useMutation({
+        mutationFn: () => requestNothing(`/shared/${id}`, { method: 'DELETE' }),
+    });
 
 const MESSAGES: Record<string, string> = {
     not_friends:

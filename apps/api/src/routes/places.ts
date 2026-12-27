@@ -7,7 +7,6 @@ import {
 } from '@wwt/shared';
 import { Hono } from 'hono';
 import type { Db } from '../db';
-import { findCategory } from '../db/categories';
 import { isForeignKeyViolation, isUniqueViolation } from '../db/errors';
 import {
     deletePlace,
@@ -17,7 +16,8 @@ import {
     setFavorite,
     updatePlace,
 } from '../db/places';
-import { ApiFailure, idTaken, notFound } from '../http/failure';
+import { idTaken, notFound } from '../http/failure';
+import { categoryNotFound, requireOwnCategory } from '../http/own-category';
 import { requireUser, type SignedIn } from '../http/require-user';
 import { parseBody, pathId } from '../http/validate';
 import { inBackground } from '../photos/background';
@@ -26,19 +26,6 @@ import { requireCanAdd } from '../plans/require-can-add';
 import notes from './notes';
 import photo from './photo';
 import shares from './shares';
-
-const categoryNotFound = () =>
-    new ApiFailure(404, 'category_not_found', 'That category no longer exists');
-
-/**
- * A place goes only in one of the user's own categories. The foreign key
- * alone would accept anyone's.
- */
-const requireOwnCategory = async (db: Db, userId: string, id: string) => {
-    if ((await findCategory(db, userId, id)) === undefined) {
-        throw categoryNotFound();
-    }
-};
 
 const requirePlace = async (
     db: Db,
