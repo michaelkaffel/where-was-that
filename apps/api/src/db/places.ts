@@ -65,7 +65,7 @@ export const findPlace = async (
 export const insertPlace = async (
     db: Db,
     ownerId: string,
-    place: CreatePlace,
+    place: CreatePlace & Partial<Pick<Place, 'imageKey' | 'copiedFromPlaceId'>>,
 ): Promise<void> => {
     await db.batch([
         db.insert(places).values({ ...place, ownerId }),

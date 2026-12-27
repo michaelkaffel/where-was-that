@@ -49,31 +49,32 @@ const PlacesMap = () => {
         const pick = favoritesOnly
             ? onlyFavorites
             : <Each,>(all: Each[]) => all;
-        const own = pick(showMine ? places : []).map(
-            ({ id, title, lat, lng, categoryId }): Pin => {
-                const category = byId.get(categoryId);
-                return {
-                    id,
-                    // Named too, so color is never the only clue.
-                    label:
-                        category === undefined
-                            ? title
-                            : `${title} (${category.name})`,
-                    lat,
-                    lng,
-                    card: {
-                        title,
-                        detail: category?.name,
-                        href: placePath(id),
-                    },
-                    color: category && categoryColor(category.color),
-                };
-            },
+        const mine = pick(showMine ? places : []);
+        const own = mine.map(({ id, title, lat, lng, categoryId }): Pin => {
+            const category = byId.get(categoryId);
+            return {
+                id,
+                // Named too, so color is never the only clue.
+                label:
+                    category === undefined
+                        ? title
+                        : `${title} (${category.name})`,
+                lat,
+                lng,
+                card: {
+                    title,
+                    detail: category?.name,
+                    href: placePath(id),
+                },
+                color: category && categoryColor(category.color),
+            };
+        });
+        // A copy sits right on the friend's pin: show only the user's own.
+        const copied = new Set(mine.map((place) => place.copiedFromPlaceId));
+        const theirs = pick(showFriends ? friends : []).filter(
+            ({ id }) => !copied.has(id),
         );
-        return [
-            ...own,
-            ...sharedPins(pick(showFriends ? friends : []), friends),
-        ];
+        return [...own, ...sharedPins(theirs, friends)];
     }, [
         places,
         friends,

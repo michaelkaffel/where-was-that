@@ -17,6 +17,8 @@ import {
     useSetSharedFavorite,
     useSharedPlaces,
 } from '../sharing/queries';
+import RemoveShared from '../sharing/RemoveShared';
+import SaveCopy from '../sharing/SaveCopy';
 import SharedError from '../sharing/SharedError';
 
 const Favorite = ({ place }: { place: SharedPlace }) => {
@@ -104,9 +106,11 @@ const SharedPlaceView = ({ id }: { id: string }) => {
             <div className={styles.actions}>
                 <Favorite place={place} />
             </div>
+            <SaveCopy place={place} />
             {place.notes !== null && (
                 <FriendsNotes name={owner.displayName} notes={place.notes} />
             )}
+            <RemoveShared place={place} />
         </PageLayout>
     );
 };

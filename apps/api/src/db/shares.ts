@@ -1,6 +1,7 @@
 import {
     newId,
     type Note,
+    type Place,
     type PlaceShare,
     type SetPlaceShares,
     type SharedPlace,
@@ -171,6 +172,32 @@ export const setShares = async (
     return true;
 };
 
+/**
+ * Takes a place out of what's shared with the user, at their own wish.
+ * Returns whether it was there.
+ */
+export const removeShared = async (
+    db: Db,
+    userId: string,
+    placeId: string,
+): Promise<boolean> => {
+    const [removed] = await db.batch([
+        db
+            .delete(placeShares)
+            .where(and(isSharedWith(userId), eq(placeShares.placeId, placeId)))
+            .returning({ placeId: placeShares.placeId }),
+        db
+            .delete(notifications)
+            .where(
+                and(
+                    eq(notifications.userId, userId),
+                    eq(notifications.placeId, placeId),
+                ),
+            ),
+    ]);
+    return removed.length > 0;
+};
+
 const isSharedWith = (userId: string) =>
     eq(placeShares.sharedWithUserId, userId);
 
@@ -231,14 +258,30 @@ export const listShared = async (
     }));
 };
 
-/** The photo of a place shared with the user, or undefined if it isn't. */
+/**
+ * A place shared with the user, or undefined if it isn't: only what a friend
+ * may see, without the notes.
+ */
 export const findShared = async (
     db: Db,
     userId: string,
     placeId: string,
-): Promise<{ imageKey: string | null } | undefined> => {
+): Promise<
+    | Pick<
+          Place,
+          'title' | 'description' | 'lat' | 'lng' | 'visitedOn' | 'imageKey'
+      >
+    | undefined
+> => {
     const [place] = await db
-        .select({ imageKey: places.imageKey })
+        .select({
+            title: places.title,
+            description: places.description,
+            lat: places.lat,
+            lng: places.lng,
+            visitedOn: places.visitedOn,
+            imageKey: places.imageKey,
+        })
         .from(placeShares)
         .innerJoin(places, eq(places.id, placeShares.placeId))
         .where(and(isSharedWith(userId), eq(placeShares.placeId, placeId)));

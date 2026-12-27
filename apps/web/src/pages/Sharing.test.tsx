@@ -328,9 +328,10 @@ describe('shared with me', () => {
         ).toBe(`/api/shared/${place.id}/photo/display?v=photos%2Falex%2F1`);
         const notes = screen.getByRole('region', { name: 'Notes from Alex' });
         expect(within(notes).getByText('Start early.')).toBeTruthy();
+        await screen.findByRole('button', { name: 'Save a copy…' });
         expect(
             screen.getAllByRole('button').map((each) => each.textContent),
-        ).toEqual(['☆Favorite']);
+        ).toEqual(['☆Favorite', 'Save a copy…', 'Remove from Shared with me…']);
         expect(screen.queryByRole('textbox')).toBeNull();
         await click('Favorite');
         await waitFor(() =>
@@ -341,6 +342,97 @@ describe('shared with me', () => {
             ).toBe('true'),
         );
         expect(calls.filter(({ method }) => method === 'PUT')).toHaveLength(1);
+    });
+
+    it('saves a copy in the matching category, then leads to it', async () => {
+        const overlooks = defaultCategories.find(
+            ({ name }) => name === 'Overlooks',
+        );
+        const refused = {
+            status: 403,
+            body: { error: { code: 'plan_limit', message: '' } },
+        };
+        let full = true;
+        const { calls } = open(`/shared/${point.id}`, {
+            ...both,
+            [`/api/shared/${point.id}/copy`]: (body) =>
+                full
+                    ? refused
+                    : {
+                          status: 201,
+                          body: {
+                              ...lake,
+                              ...(body as object),
+                              copiedFromPlaceId: point.id,
+                          },
+                      },
+        });
+        await click('Save a copy…');
+        expect(
+            screen.getByLabelText<HTMLSelectElement>('Save it in').value,
+        ).toBe(overlooks?.id);
+        await click('Save copy');
+        expect((await screen.findByRole('alert')).textContent).toMatch(
+            /^The free plan includes 50 places/,
+        );
+        full = false;
+        await click('Save copy');
+        const link = await screen.findByRole('link', {
+            name: 'View your copy',
+        });
+        const sent = calls.filter(({ method }) => method === 'POST');
+        // The retry is the same copy.
+        expect(sent[1]?.body).toEqual(sent[0]?.body);
+        const { id } = sent[0]?.body as { id: string };
+        expect(link.getAttribute('href')).toBe(`/places/${id}`);
+        expect(
+            screen.queryByRole('button', { name: 'Save a copy…' }),
+        ).toBeNull();
+    });
+
+    it('can remove the original while saving, and opens the copy', async () => {
+        let listed = [point, cove];
+        const { calls, router } = open(`/shared/${point.id}`, {
+            '/api/shared': () => ({ body: { places: listed } }),
+            [`/api/shared/${point.id}/copy`]: (body) => {
+                listed = [cove];
+                const { id } = body as { id: string };
+                return { status: 201, body: { ...lake, id, title: 'Mine' } };
+            },
+        });
+        await click('Save a copy…');
+        // Not included with this one, so there are none to lose.
+        expect(
+            screen.getByText('You’ll no longer see Alex’s updates.'),
+        ).toBeTruthy();
+        await userEvent.click(
+            screen.getByRole('checkbox', { name: /^Also remove it/ }),
+        );
+        await click('Save copy');
+        expect(
+            await screen.findByRole('heading', { level: 1, name: 'Mine' }),
+        ).toBeTruthy();
+        const body = calls.find(({ method }) => method === 'POST')?.body;
+        expect(body).toMatchObject({ removeShared: true });
+        await router.navigate('/shared');
+        expect(await titles()).toEqual(['Short Sand']);
+    });
+
+    it('can be removed, after confirming', async () => {
+        let listed = [point, cove];
+        const { calls } = open(`/shared/${point.id}`, {
+            '/api/shared': () => ({ body: { places: listed } }),
+            [`/api/shared/${point.id}`]: () => {
+                listed = [cove];
+                return { status: 204 };
+            },
+        });
+        await click('Remove from Shared with me…');
+        expect(calls.some(({ method }) => method === 'DELETE')).toBe(false);
+        await click('Remove');
+        await waitFor(async () =>
+            expect(await titles()).toEqual(['Short Sand']),
+        );
     });
 
     it('hides the notes section unless they’re included', async () => {

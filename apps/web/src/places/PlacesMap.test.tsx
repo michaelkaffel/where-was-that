@@ -181,6 +181,29 @@ describe('the map of places', () => {
         expect(router.state.location.search).toBe('');
     });
 
+    it('shows a saved copy in place of the original', async () => {
+        const copy = {
+            ...place,
+            title: 'My Dog Mountain',
+            copiedFromPlaceId: friends.id,
+        };
+        stubApi(
+            {
+                '/api/places': { body: { places: [copy] } },
+                '/api/shared': { body: { places: [friends] } },
+            },
+            signedInUser,
+        );
+        renderAt('/');
+        await screen.findByText(/^My Dog Mountain/);
+        expect(screen.queryByText(FRIENDS)).toBeNull();
+        // The original is the starred one, and still there to find.
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Favorites only' }),
+        );
+        expect(screen.getByText(FRIENDS)).toBeTruthy();
+    });
+
     it('offers no choice when nothing is shared', async () => {
         stubApi({ '/api/places': { body: { places: [place] } } }, signedInUser);
         renderAt('/?show=shared');

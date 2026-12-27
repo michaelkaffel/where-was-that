@@ -52,6 +52,30 @@ export const readPhoto = (
 ) => bucket.get(objectKey(imageKey, size));
 
 /**
+ * Copies a photo to a new one of `ownerId`'s, so it outlives the original.
+ * Null if its files are gone.
+ */
+export const copyPhoto = async (
+    bucket: R2Bucket,
+    ownerId: string,
+    imageKey: string,
+): Promise<string | null> => {
+    const read = async (size: PhotoSize): Promise<PhotoFile | null> => {
+        const object = await readPhoto(bucket, imageKey, size);
+        if (object === null) return null;
+        const bytes = await object.arrayBuffer();
+        const type = sniffType(bytes);
+        return type === null ? null : { bytes, type };
+    };
+    const [display, thumbnail] = await Promise.all([
+        read('display'),
+        read('thumbnail'),
+    ]);
+    if (display === null || thumbnail === null) return null;
+    return storePhoto(bucket, ownerId, { display, thumbnail });
+};
+
+/**
  * Deletes a photo its owner uploaded. Any other key is left alone: sample
  * photos are shared by many places (DESIGN.md, Demo mode).
  */

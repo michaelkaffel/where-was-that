@@ -1,7 +1,9 @@
 import {
     newId,
+    placeSchema,
     type PlaceShare,
     placeShareListSchema,
+    PLAN_LIMITS,
     type SharedPlace,
     sharedPlaceListSchema,
 } from '@wwt/shared';
@@ -366,7 +368,175 @@ describe('a place shared with me', () => {
         await expectError(await photo(alex), 404, 'not_found');
     });
 
+    it('can be removed by the person it’s shared with, only for them', async () => {
+        await share([alex, false], [kit, false]);
+        const remove = (by: { cookie?: string }) =>
+            send('DELETE', `/shared/${placeId}`, by);
+        expect((await remove(alex)).status).toBe(204);
+        expect(await sharedWith(alex)).toEqual([]);
+        expect(await noticesFor(alex)).toEqual([]);
+        expect(await sharedWith(kit)).toHaveLength(1);
+        expect(await noticesFor(kit)).toHaveLength(1);
+        // The owner sees it, and can share it again.
+        const list = await send('GET', `/places/${placeId}/shares`, sam);
+        const { shares } = placeShareListSchema.parse(await list.json());
+        expect(shares.map(({ user }) => user.id)).toEqual([kit.userId]);
+        await expectError(await remove(alex), 404, 'not_found');
+        await expectError(await remove(sam), 404, 'not_found');
+        await expectError(await remove({}), 401, 'unauthorized');
+        await share([alex, false], [kit, false]);
+        expect(await sharedWith(alex)).toHaveLength(1);
+    });
+
     it('needs signing in', async () => {
         await expectError(await send('GET', '/shared'), 401, 'unauthorized');
+    });
+});
+
+describe('saving a copy', () => {
+    const copy = async (
+        by: { cookie?: string; userId?: string },
+        {
+            id = newId(),
+            categoryOf = alex,
+            of = placeId,
+            removeShared = false,
+        } = {},
+    ) => {
+        const [category] = await db
+            .select({ id: categories.id })
+            .from(categories)
+            .where(eq(categories.ownerId, categoryOf.userId));
+        return send('POST', `/shared/${of}/copy`, {
+            ...by,
+            body: { id, categoryId: category?.id, removeShared },
+        });
+    };
+    const placesOf = async ({ userId }: SignedInUser) =>
+        db.select().from(places).where(eq(places.ownerId, userId));
+
+    it('makes it theirs, without the notes or the address', async () => {
+        await addNote('Osprey by the dock.', '05');
+        await share([alex, true]);
+        const id = newId();
+        const res = await copy(alex, { id });
+        expect(res.status).toBe(201);
+        expect(placeSchema.parse(await res.json())).toMatchObject({
+            id,
+            ownerId: alex.userId,
+            title: 'Suttle Lake',
+            description: 'Site 12.',
+            lat: 44.42,
+            lng: -121.8,
+            visitedOn: '2026-07-04',
+            addressText: null,
+            imageKey: null,
+            isFavorite: false,
+            copiedFromPlaceId: placeId,
+        });
+        const list = await send('GET', `/places/${id}/notes`, alex);
+        expect(await list.json()).toEqual({ notes: [] });
+        // Theirs to change, and the original isn't touched.
+        await send('PATCH', `/places/${id}`, {
+            ...alex,
+            body: { title: 'Our lake' },
+        });
+        expect((await placesOf(sam))[0]?.title).toBe('Suttle Lake');
+    });
+
+    it('keeps its own photo when the sharing and the original end', async () => {
+        const file = { bytes: TEST_JPEG, type: 'image/jpeg' } as const;
+        const imageKey = await storePhoto(env.PHOTOS, sam.userId, {
+            display: file,
+            thumbnail: file,
+        });
+        placeId = await addPlace(sam, imageKey);
+        await share([alex, false]);
+        const id = newId();
+        await copy(alex, { id });
+        const [kept] = await placesOf(alex);
+        expect(kept?.imageKey).toMatch(new RegExp(`^photos/${alex.userId}/`));
+
+        await send('DELETE', `/friends/${sam.userId}`, alex);
+        await send('DELETE', `/places/${placeId}`, sam);
+        for (const size of ['display', 'thumbnail']) {
+            const res = await send('GET', `/places/${id}/photo/${size}`, alex);
+            expect(res.status).toBe(200);
+            expect((await res.arrayBuffer()).byteLength).toBe(
+                TEST_JPEG.byteLength,
+            );
+        }
+        expect((await placesOf(alex))[0]?.copiedFromPlaceId).toBeNull();
+    });
+
+    it('is saved once however often it’s sent', async () => {
+        await share([alex, false]);
+        const id = newId();
+        const [first, second] = await Promise.all([
+            copy(alex, { id }),
+            copy(alex, { id }),
+        ]);
+        expect([first.status, second.status].sort()).toEqual([200, 201]);
+        // Even once it's no longer shared.
+        await share();
+        expect((await copy(alex, { id })).status).toBe(200);
+        expect(await placesOf(alex)).toHaveLength(1);
+    });
+
+    it('can take the original out of Shared with me', async () => {
+        await share([alex, true], [kit, true]);
+        const id = newId();
+        const res = await copy(alex, { id, removeShared: true });
+        expect(res.status).toBe(201);
+        expect(await placesOf(alex)).toHaveLength(1);
+        expect(await sharedWith(alex)).toEqual([]);
+        expect(await sharedWith(kit)).toHaveLength(1);
+        // A retry whose first try copied but didn't get to removing.
+        await share([alex, true]);
+        await copy(alex, { id, removeShared: true });
+        expect(await sharedWith(alex)).toEqual([]);
+        expect(await placesOf(alex)).toHaveLength(1);
+    });
+
+    it('leaves the original shared when the copy is refused', async () => {
+        await share([alex, true]);
+        await expectError(
+            await copy(alex, { categoryOf: sam, removeShared: true }),
+            404,
+            'category_not_found',
+        );
+        expect(await sharedWith(alex)).toHaveLength(1);
+    });
+
+    it('is refused to anyone it isn’t shared with', async () => {
+        await share([alex, false]);
+        await expectError(
+            await copy(kit, { categoryOf: kit }),
+            404,
+            'not_found',
+        );
+        await expectError(await copy({}), 401, 'unauthorized');
+        await share();
+        await expectError(await copy(alex), 404, 'not_found');
+        expect(await placesOf(alex)).toEqual([]);
+    });
+
+    it('goes only in the user’s own category, under a free id', async () => {
+        await share([alex, false]);
+        await expectError(
+            await copy(alex, { categoryOf: sam }),
+            404,
+            'category_not_found',
+        );
+        await expectError(await copy(alex, { id: placeId }), 409, 'id_taken');
+        expect(await placesOf(alex)).toEqual([]);
+    });
+
+    it('counts toward the plan’s places', async () => {
+        await share([alex, false]);
+        for (let each = 0; each < PLAN_LIMITS.free.places; each++) {
+            await addPlace(alex);
+        }
+        await expectError(await copy(alex), 403, 'plan_limit');
     });
 });
