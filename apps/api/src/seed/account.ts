@@ -20,15 +20,11 @@ import {
     placeShares,
     users,
 } from '../db/schema';
-import { WELCOME_FRIEND_ID } from '../db/welcome';
-import { type WelcomeContent, welcomeContentSchema } from './content';
+import { type SeedAccount, seedAccountSchema } from './content';
 
-// Makes the welcome friend's account and places match ./content.ts. Run by
-// apps/web/scripts/seed-welcome.ts, never by the Worker, once per deploy: it
-// can run any number of times.
-
-/** Undeliverable by design (RFC 2606), so nobody can take the account over by email. */
-const EMAIL = 'welcome@where-was-that.invalid';
+// Makes a system account and its places match what's written in the
+// repository. Run by apps/web/scripts/seed.ts, never by the Worker, once per
+// deploy: it can run any number of times.
 
 /** A statement as D1's HTTP API takes it: every value is text there. */
 export type SeedStatement = { sql: string; params: string[] };
@@ -54,16 +50,18 @@ const freshId = (): SQL<string> => {
 /** The statements, in order, to run as one batch. */
 export const seedStatements = (
     db: Db,
-    content: WelcomeContent,
+    account: SeedAccount,
 ): SeedStatement[] => {
     const {
+        id: accountId,
+        email,
         displayName,
         username,
         avatarKey,
         places: wanted,
-    } = welcomeContentSchema.parse(content);
+    } = seedAccountSchema.parse(account);
     const now = new Date().toISOString();
-    const isWelcome = eq(places.ownerId, WELCOME_FRIEND_ID);
+    const isTheirs = eq(places.ownerId, accountId);
     const profile = {
         displayName,
         username,
@@ -85,12 +83,12 @@ export const seedStatements = (
                 ),
             ),
     );
-    const friendId = sql<string>`case when ${friendships.userLowId} = ${WELCOME_FRIEND_ID} then ${friendships.userHighId} else ${friendships.userLowId} end`;
+    const friendId = sql<string>`case when ${friendships.userLowId} = ${accountId} then ${friendships.userHighId} else ${friendships.userLowId} end`;
     const isFriendship = and(
         eq(friendships.status, 'accepted'),
         or(
-            eq(friendships.userLowId, WELCOME_FRIEND_ID),
-            eq(friendships.userHighId, WELCOME_FRIEND_ID),
+            eq(friendships.userLowId, accountId),
+            eq(friendships.userHighId, accountId),
         ),
     );
 
@@ -98,8 +96,8 @@ export const seedStatements = (
         db
             .insert(users)
             .values({
-                id: WELCOME_FRIEND_ID,
-                email: EMAIL,
+                id: accountId,
+                email,
                 isSystem: true,
                 ...profile,
             })
@@ -109,7 +107,7 @@ export const seedStatements = (
                 .insert(categories)
                 .values({
                     id: newId(),
-                    ownerId: WELCOME_FRIEND_ID,
+                    ownerId: accountId,
                     name,
                     sortOrder,
                 })
@@ -120,14 +118,14 @@ export const seedStatements = (
             .delete(places)
             .where(
                 and(
-                    isWelcome,
+                    isTheirs,
                     notInArray(places.id, idList(wanted.map(({ id }) => id))),
                 ),
             ),
         ...wanted.map(
             ({ id, category, title, description, lat, lng, ...place }) => {
                 const fields = {
-                    categoryId: sql`(select ${categories.id} from ${categories} where ${categories.ownerId} = ${WELCOME_FRIEND_ID} and lower(${categories.name}) = lower(${category}))`,
+                    categoryId: sql`(select ${categories.id} from ${categories} where ${categories.ownerId} = ${accountId} and lower(${categories.name}) = lower(${category}))`,
                     title,
                     description,
                     lat,
@@ -138,11 +136,11 @@ export const seedStatements = (
                 };
                 return db
                     .insert(places)
-                    .values({ id, ownerId: WELCOME_FRIEND_ID, ...fields })
+                    .values({ id, ownerId: accountId, ...fields })
                     .onConflictDoUpdate({
                         target: places.id,
                         set: fields,
-                        setWhere: isWelcome,
+                        setWhere: isTheirs,
                     });
             },
         ),
@@ -150,7 +148,7 @@ export const seedStatements = (
             .delete(notes)
             .where(
                 and(
-                    eq(notes.authorId, WELCOME_FRIEND_ID),
+                    eq(notes.authorId, accountId),
                     notInArray(
                         notes.id,
                         idList(
@@ -170,11 +168,11 @@ export const seedStatements = (
                 };
                 return db
                     .insert(notes)
-                    .values({ id, authorId: WELCOME_FRIEND_ID, ...fields })
+                    .values({ id, authorId: accountId, ...fields })
                     .onConflictDoUpdate({
                         target: notes.id,
                         set: fields,
-                        setWhere: eq(notes.authorId, WELCOME_FRIEND_ID),
+                        setWhere: eq(notes.authorId, accountId),
                     });
             }),
         ),
@@ -188,7 +186,7 @@ export const seedStatements = (
                 })
                 .from(places)
                 .innerJoin(friendships, isFriendship)
-                .where(and(isWelcome, isNew)),
+                .where(and(isTheirs, isNew)),
         ),
         db.insert(notifications).select(
             db
@@ -203,7 +201,7 @@ export const seedStatements = (
                 })
                 .from(places)
                 .innerJoin(placeShares, eq(placeShares.placeId, places.id))
-                .where(and(isWelcome, isNew)),
+                .where(and(isTheirs, isNew)),
         ),
         // One each, in order, so their ids keep the order of the content.
         ...wanted.map(({ id }) =>
@@ -218,7 +216,7 @@ export const seedStatements = (
                         createdAt: sql<string>`${now}`.as('created_at'),
                     })
                     .from(places)
-                    .where(and(eq(places.id, id), isWelcome, isNew)),
+                    .where(and(eq(places.id, id), isTheirs, isNew)),
             ),
         ),
     ];

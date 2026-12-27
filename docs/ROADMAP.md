@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is next.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is under way: its sample places, photos and demo friends are in.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 | 5 | Port existing features | ✅ Done |
 | 6 | Friends, sharing and notifications | ✅ Done |
 | 7 | Dashboard, activity and admin | ✅ Done |
-| 8 | Demo mode | ⬜ |
+| 8 | Demo mode | 🚧 In progress |
 | 9 | Frontend redesign | ⬜ |
 | 10 | Offline mode | ⬜ |
 | 11 | Launch | ⬜ |
@@ -99,7 +99,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 8. Demo mode
 
-- [ ] Seed data, sample photos under `seed/`, and demo friends
+- [x] Seed data, sample photos under `seed/`, and demo friends (DESIGN.md, Demo mode)
 - [ ] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit
 - [ ] Hourly cleanup job (rows and uploaded photos)
 - [ ] Convert a demo into a real account

@@ -9,13 +9,11 @@ import {
     placeShares,
     users,
 } from './schema';
+import { WELCOME_FRIEND_ID } from './system-ids';
 
 // The welcome friend (DESIGN.md, Friends and sharing): a system account for
 // Michael, the founder, that every new account starts out friends with.
-// ../welcome/seed.ts makes the account and its places.
-
-/** The same in every environment, and never changed. */
-export const WELCOME_FRIEND_ID = '01a2b60e-cee6-70d5-ad26-5a68a55b4729';
+// ../seed makes the account and its places.
 
 /**
  * Makes a new user friends with the welcome friend and shares each of
