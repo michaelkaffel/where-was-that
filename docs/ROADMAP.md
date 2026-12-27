@@ -82,7 +82,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 6. Friends, sharing and notifications
 
-- [x] Friend requests by username or email, accept, decline, cancel, unfriend, block and unblock, on the friends page (DESIGN.md, Friends and sharing)
+- [x] Friend requests by username or email, accept, decline, cancel, unfriend, block and unblock, on the friends page (DESIGN.md, Friends and sharing) ([#53](https://github.com/michaelkaffel/where-was-that/pull/53))
 - [ ] Invite links
 - [ ] In-app notifications
 - [ ] View-only sharing, "Shared with me", and saved copies
