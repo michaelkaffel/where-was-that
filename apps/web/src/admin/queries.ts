@@ -47,6 +47,15 @@ export const useSetPlan = (id: string) => {
     });
 };
 
+/** Emails them a link to set a new password. */
+export const useSendPasswordReset = (id: string) =>
+    useMutation({
+        mutationFn: () =>
+            requestNothing(`/admin/users/${id}/password-reset`, {
+                method: 'POST',
+            }),
+    });
+
 export const useDeleteUser = (id: string) => {
     const client = useQueryClient();
     return useMutation({

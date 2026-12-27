@@ -2,19 +2,32 @@ import { type AdminUser, adminUserPageSchema, newId } from '@wwt/shared';
 import { env } from 'cloudflare:test';
 import { eq, like } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { expectError, send, type SignedInUser } from '../../test/api-client';
 import {
-    expectError,
-    send,
-    type SignedInUser,
-    userFactory,
-} from '../../test/api-client';
-import { db } from '../../test/auth-client';
+    authClient,
+    db,
+    sessionCookie,
+    userByEmail,
+} from '../../test/auth-client';
 import { setAdminQuery } from '../db/admin';
 import { categories, places, sessions, users } from '../db/schema';
 
 // The admin panel: who gets in, and what they can do (DESIGN.md, Admin panel).
 
-const signedIn = userFactory({ ipPrefix: '198.18.15', emailPrefix: 'admin' });
+// One client for sign-ups and resets: each has a mailbox, and the last made
+// gets all the mail.
+const { freshEmail, signUpVerified, emailsTo, linkTo } = authClient({
+    ipPrefix: '198.18.15',
+    emailPrefix: 'admin',
+});
+
+const signedIn = async (): Promise<SignedInUser> => {
+    const email = freshEmail();
+    const cookie = sessionCookie(await signUpVerified({ email }));
+    const user = await userByEmail(email);
+    if (user === undefined) throw new Error('No user after sign-up');
+    return { cookie, userId: user.id };
+};
 
 let made: Promise<[SignedInUser, SignedInUser]> | undefined;
 let admin: SignedInUser;
@@ -68,6 +81,9 @@ const setPlan = (id: string, plan: string, by: { cookie?: string } = admin) =>
 const remove = (id: string, by: { cookie?: string } = admin) =>
     send('DELETE', `/admin/users/${id}`, by);
 
+const sendReset = (id: string, by: { cookie?: string } = admin) =>
+    send('POST', `/admin/users/${id}/password-reset`, by);
+
 describe('the admin routes', () => {
     it('don’t exist for anyone else', async () => {
         const target = await addUser('target');
@@ -76,6 +92,7 @@ describe('the admin routes', () => {
                 send('GET', '/admin/users', by),
                 setPlan(target, 'paid', by),
                 remove(target, by),
+                sendReset(target, by),
             ]);
         for (const res of await all(sam)) {
             await expectError(res, 404, 'not_found');
@@ -84,6 +101,7 @@ describe('the admin routes', () => {
             await expectError(res, 401, 'unauthorized');
         }
         expect((await find(target))?.plan).toBe('free');
+        expect(emailsTo('target@extra.example')).toEqual([]);
     });
 
     it('close as soon as the role is removed', async () => {
@@ -174,6 +192,38 @@ describe('changing a plan', () => {
         await expectError(await setPlan(newId(), 'paid'), 404, 'not_found');
         const system = await addUser('system_1', { isSystem: true });
         await expectError(await setPlan(system, 'paid'), 404, 'not_found');
+    });
+});
+
+describe('a password reset', () => {
+    it('emails the person a link, and tells the admin nothing', async () => {
+        const id = await addUser('forgetful');
+        const res = await sendReset(id);
+        expect(res.status).toBe(204);
+        expect(await res.text()).toBe('');
+        const email = 'forgetful@extra.example';
+        expect(emailsTo(email).map(({ subject }) => subject)).toEqual([
+            'Reset your Where Was That password',
+        ]);
+        const link = linkTo(email);
+        expect(link.pathname).toMatch(/^\/api\/auth\/reset-password\/.+/);
+        expect(link.searchParams.get('callbackURL')).toBe('/reset-password');
+    });
+
+    it('stops at the limit for one account', async () => {
+        const id = await addUser('popular');
+        let res = await sendReset(id);
+        for (let sent = 1; res.status === 204 && sent < 30; sent++) {
+            res = await sendReset(id);
+        }
+        expect(res.headers.get('Retry-After')).toBe('60');
+        await expectError(res, 429, 'rate_limited');
+    });
+
+    it('refuses unknown users and system accounts', async () => {
+        await expectError(await sendReset(newId()), 404, 'not_found');
+        const system = await addUser('system_1', { isSystem: true });
+        await expectError(await sendReset(system), 404, 'not_found');
     });
 });
 

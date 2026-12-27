@@ -63,6 +63,18 @@ export const listUsers = async (
     };
 };
 
+/** Where to write to them; undefined without such a user. */
+export const findEmail = async (
+    db: Db,
+    userId: string,
+): Promise<string | undefined> => {
+    const [user] = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(and(eq(users.id, userId), eq(users.isSystem, false)));
+    return user?.email;
+};
+
 /** Returns whether there was such a user. */
 export const setPlan = async (
     db: Db,

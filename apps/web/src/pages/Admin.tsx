@@ -2,7 +2,7 @@ import { type SubmitEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import styles from '../admin/admin.module.css';
 import { adminMessage, useUsers } from '../admin/queries';
-import UserItem from '../admin/UserItem';
+import UsersTable from '../admin/UsersTable';
 import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
 import Alert from '../components/Alert';
@@ -32,11 +32,7 @@ const Users = ({ search }: { search: string }) => {
     if (users.length === 0) return <p>No accounts match.</p>;
     return (
         <>
-            <ul className={styles.list} aria-label="Accounts">
-                {users.map((user) => (
-                    <UserItem key={user.id} user={user} />
-                ))}
-            </ul>
+            <UsersTable users={users} />
             <ShowOlder list={list} />
         </>
     );
@@ -48,7 +44,7 @@ const AdminView = () => {
     const search = params.get('q') ?? '';
     const [typed, setTyped] = useState(search);
     return (
-        <PageLayout title="Admin">
+        <PageLayout title="Admin" wide>
             <form
                 role="search"
                 className={styles.search}
