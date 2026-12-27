@@ -88,7 +88,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] View-only sharing with chosen friends, notes included or not, and "Shared with me" (DESIGN.md, Friends and sharing) ([#56](https://github.com/michaelkaffel/where-was-that/pull/56))
 - [x] Friends' places on the map: All, Mine or Shared with me on the main map, and a map on "Shared with me" with a switch for each friend ([#57](https://github.com/michaelkaffel/where-was-that/pull/57))
 - [x] Saved copies of friends' places, with their own photo and without the notes (DESIGN.md, Friends and sharing) ([#58](https://github.com/michaelkaffel/where-was-that/pull/58))
-- [x] The welcome friend: a system account for Michael, friended and sharing its places at signup, seeded from the repository on each deploy (DESIGN.md, Friends and sharing)
+- [x] The welcome friend: a system account for Michael, friended and sharing its places at signup, seeded from the repository on each deploy (DESIGN.md, Friends and sharing) ([#59](https://github.com/michaelkaffel/where-was-that/pull/59))
 
 ## 7. Dashboard, activity and admin
 
