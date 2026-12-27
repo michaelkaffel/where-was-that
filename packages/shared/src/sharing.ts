@@ -51,6 +51,13 @@ export const placeShareSchema = z.object({
 
 export type PlaceShare = z.infer<typeof placeShareSchema>;
 
+/** Response of `GET` and `PUT /places/:id/shares`, by name. */
+export const placeShareListSchema = z.object({
+    shares: z.array(placeShareSchema),
+});
+
+export type PlaceShareList = z.infer<typeof placeShareListSchema>;
+
 /**
  * A place as a friend sees it, in "Shared with me" and on the friend's page:
  * exactly the fields DESIGN.md's "What a friend sees" lists, and no more.
@@ -74,6 +81,13 @@ export const sharedPlaceSchema = z.object({
 });
 
 export type SharedPlace = z.infer<typeof sharedPlaceSchema>;
+
+/** Response of `GET /shared`, the latest shared first. */
+export const sharedPlaceListSchema = z.object({
+    places: z.array(sharedPlaceSchema),
+});
+
+export type SharedPlaceList = z.infer<typeof sharedPlaceListSchema>;
 
 /**
  * Body of `POST /shared/:placeId/copy`: save a copy into one of my categories.

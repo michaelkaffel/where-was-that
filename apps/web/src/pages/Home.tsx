@@ -12,6 +12,7 @@ import FriendsLink from '../friends/FriendsLink';
 import NotificationsLink from '../notifications/NotificationsLink';
 import { addPlacePath } from '../places/paths';
 import PlacesMap from '../places/PlacesMap';
+import { sharedWithMePath } from '../sharing/paths';
 import type { AccountDeletedState } from './Settings';
 import styles from './Home.module.css';
 
@@ -82,6 +83,7 @@ const Home = () => {
                         </span>
                         <NotificationsLink />
                         <FriendsLink />
+                        <Link to={sharedWithMePath()}>Shared with me</Link>
                         <Link to="/settings">Settings</Link>
                         <button type="button" onClick={() => void leave()}>
                             Sign out

@@ -22,6 +22,7 @@ import invites from './routes/invites';
 import map from './routes/map';
 import notifications from './routes/notifications';
 import places from './routes/places';
+import shared from './routes/shared';
 import users from './routes/users';
 
 // The API: one Hono app, served by the Worker under /api/*.
@@ -78,6 +79,7 @@ app.route('/friends', friends);
 app.route('/blocks', blocks);
 app.route('/invites', invites);
 app.route('/notifications', notifications);
+app.route('/shared', shared);
 app.route('/map', map);
 
 // Every error is JSON in the shared ApiError shape, never Hono's default text.

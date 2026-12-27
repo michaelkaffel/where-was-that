@@ -39,6 +39,14 @@
     overflow-wrap: anywhere;
 }
 
+/* A note: its text across the full width, with the rest below. */
+.noteItem {
+    composes: item;
+    display: grid;
+    align-items: normal;
+    gap: var(--space-3);
+}
+
 .itemText {
     display: grid;
     gap: var(--space-1);

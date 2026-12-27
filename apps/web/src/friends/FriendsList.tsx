@@ -1,14 +1,25 @@
 import type { Friend } from '@wwt/shared';
 import { useId, useState } from 'react';
+import { Link } from 'react-router';
 import Button from '../components/Button';
+import { sharedWithMePath } from '../sharing/paths';
+import { useSharedPlaces } from '../sharing/queries';
 import ConfirmChange from './ConfirmChange';
 import styles from './friends.module.css';
 import Person from './Person';
 
 const FriendItem = ({ user }: Friend) => {
+    const { data: places } = useSharedPlaces();
+    const count =
+        places?.filter(({ owner }) => owner.id === user.id).length ?? 0;
     const [asking, setAsking] = useState<'unfriend' | 'block' | null>(null);
     return (
         <Person user={user}>
+            {count > 0 && (
+                <Link to={sharedWithMePath(user.id)}>
+                    {count} {count === 1 ? 'place' : 'places'} shared with you
+                </Link>
+            )}
             {asking !== null ? (
                 <ConfirmChange
                     change={asking}

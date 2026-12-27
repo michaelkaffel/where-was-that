@@ -49,7 +49,7 @@ const NotesSection = ({ placeId }: { placeId: string }) => {
                 notes.length > 0 && (
                     <ul className={styles.list} aria-label="Notes">
                         {notes.map((note) => (
-                            <li key={note.id} className={styles.item}>
+                            <li key={note.id} className={styles.noteItem}>
                                 <NoteItem note={note} />
                             </li>
                         ))}

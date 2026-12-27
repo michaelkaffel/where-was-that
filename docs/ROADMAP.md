@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is under way: friend requests, invite links and in-app notifications are done; sharing places is next.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is under way: friend requests, invite links, in-app notifications and view-only sharing are done; friends' places on the map are next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -85,7 +85,9 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Friend requests by username or email, accept, decline, cancel, unfriend, block and unblock, on the friends page (DESIGN.md, Friends and sharing) ([#53](https://github.com/michaelkaffel/where-was-that/pull/53))
 - [x] Invite links, each for one person, which make friends at once (DESIGN.md, Friends and sharing) ([#54](https://github.com/michaelkaffel/where-was-that/pull/54))
 - [x] In-app notifications for friend requests and new friends: a bell with the unread count, and a page (DESIGN.md, Friends and sharing) ([#55](https://github.com/michaelkaffel/where-was-that/pull/55))
-- [ ] View-only sharing, "Shared with me", and saved copies
+- [x] View-only sharing with chosen friends, notes included or not, and "Shared with me" (DESIGN.md, Friends and sharing)
+- [ ] Friends' places on the map: a "Friends" layer on the main map, and a map on "Shared with me"
+- [ ] Saved copies of friends' places
 - [ ] The welcome friend: a system account for Michael, friended and sharing its places at signup
 
 ## 7. Dashboard, activity and admin

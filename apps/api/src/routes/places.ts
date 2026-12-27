@@ -25,6 +25,7 @@ import { deletePhoto } from '../photos/storage';
 import { requireCanAdd } from '../plans/require-can-add';
 import notes from './notes';
 import photo from './photo';
+import shares from './shares';
 
 const categoryNotFound = () =>
     new ApiFailure(404, 'category_not_found', 'That category no longer exists');
@@ -54,6 +55,7 @@ const places = new Hono<SignedIn>()
     .use(requireUser())
     .route('/:placeId/notes', notes)
     .route('/:placeId/photo', photo)
+    .route('/:placeId/shares', shares)
     .get('/', async (c) =>
         c.json<PlaceList>({
             places: await listPlaces(c.var.db, c.var.userId),
