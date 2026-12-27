@@ -92,7 +92,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 7. Dashboard, activity and admin
 
-- [x] Dashboard panes: recent places, quick links, friends, activity
+- [x] Dashboard panes: recent places, quick links, friends, activity ([#61](https://github.com/michaelkaffel/where-was-that/pull/61))
 - [x] Activity feed (All, Mine, Friends), on the home page under the map ([#60](https://github.com/michaelkaffel/where-was-that/pull/60))
 - [ ] Admin panel, including the plan field
 
