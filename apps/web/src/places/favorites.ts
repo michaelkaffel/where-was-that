@@ -1,4 +1,3 @@
-import type { Place } from '@wwt/shared';
 import { useSearchParams } from 'react-router';
 
 /**
@@ -18,5 +17,6 @@ export const useFavoritesOnly = () => {
     return { favoritesOnly, toggle };
 };
 
-export const onlyFavorites = (places: Place[]): Place[] =>
-    places.filter((place) => place.isFavorite);
+export const onlyFavorites = <Each extends { isFavorite: boolean }>(
+    places: Each[],
+): Each[] => places.filter((place) => place.isFavorite);

@@ -1,22 +1,90 @@
-import type { UserSummary } from '@wwt/shared';
-import { Link, useSearchParams } from 'react-router';
+import type { SharedPlace } from '@wwt/shared';
+import { Link } from 'react-router';
 import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
+import Button from '../components/Button';
 import PageLayout from '../components/PageLayout';
-import SelectField from '../components/SelectField';
+import ToggleButton from '../components/ToggleButton';
 import { sharedPhotoUrl } from '../photos/url';
 import PlaceItem from '../places/PlaceItem';
 import styles from '../places/places.module.css';
 import { sharedPlacePath } from '../sharing/paths';
+import { friendColors } from '../sharing/pins';
 import { useSharedPlaces } from '../sharing/queries';
 import SharedError from '../sharing/SharedError';
+import SharedMap from '../sharing/SharedMap';
+import shareStyles from '../sharing/sharing.module.css';
+import { useShownFriends } from '../sharing/shown-friends';
 
-const EVERYONE = '';
+/** A switch for each friend, with the color of their pins. */
+const FriendToggles = ({
+    places,
+    owners,
+    shown,
+    toggle,
+    showAll,
+}: ReturnType<typeof useShownFriends> & { places: SharedPlace[] }) => {
+    const colors = friendColors(places);
+    return (
+        <div role="group" aria-label="Whose places" className={styles.actions}>
+            {owners.map(({ id, displayName }) => (
+                <ToggleButton
+                    key={id}
+                    on={shown.has(id)}
+                    onClick={() => toggle(id)}
+                >
+                    <span
+                        aria-hidden="true"
+                        className={shareStyles.color}
+                        style={{ background: colors.get(id) }}
+                    />
+                    {displayName}
+                </ToggleButton>
+            ))}
+            {shown.size < owners.length && (
+                <Button variant="secondary" inline onClick={showAll}>
+                    Show everyone
+                </Button>
+            )}
+        </div>
+    );
+};
+
+const SharedPlaces = ({ places }: { places: SharedPlace[] }) => {
+    const friends = useShownFriends(places);
+    const inView = places.filter(({ owner }) => friends.shown.has(owner.id));
+    return (
+        <>
+            {friends.owners.length > 1 && (
+                <FriendToggles places={places} {...friends} />
+            )}
+            {inView.length === 0 && (
+                <p>Choose a friend to see what they’ve shared.</p>
+            )}
+            <SharedMap places={places} friendIds={[...friends.shown].join()} />
+            {inView.length > 0 && (
+                <ul className={styles.list} aria-label="Places shared with you">
+                    {inView.map((place) => (
+                        <PlaceItem
+                            key={place.id}
+                            place={place}
+                            to={sharedPlacePath(place.id)}
+                            photo={sharedPhotoUrl(place, 'thumbnail')}
+                        >
+                            <span>
+                                {place.categoryName}, from{' '}
+                                {place.owner.displayName}
+                            </span>
+                        </PlaceItem>
+                    ))}
+                </ul>
+            )}
+        </>
+    );
+};
 
 const SharedList = () => {
     const { data: places, isPending, refetch } = useSharedPlaces();
-    // In the address, so a friend's places have a link of their own.
-    const [params, setParams] = useSearchParams();
     if (places === undefined) {
         return isPending ? (
             <p>Loading…</p>
@@ -32,51 +100,7 @@ const SharedList = () => {
             </p>
         );
     }
-    const owners = [
-        ...new Map<string, UserSummary>(
-            places.map(({ owner }) => [owner.id, owner]),
-        ).values(),
-    ].sort((a, b) => a.displayName.localeCompare(b.displayName));
-    // One who has stopped sharing is no choice, so everyone's show.
-    const friend = owners.find(({ id }) => id === params.get('friend'));
-    const shown = places.filter(
-        ({ owner }) => friend === undefined || owner.id === friend.id,
-    );
-    return (
-        <>
-            {owners.length > 1 && (
-                <SelectField
-                    label="Shared by"
-                    value={friend?.id ?? EVERYONE}
-                    onChange={(event) => {
-                        const { value } = event.target;
-                        setParams(value === EVERYONE ? {} : { friend: value });
-                    }}
-                >
-                    <option value={EVERYONE}>All friends</option>
-                    {owners.map(({ id, displayName, username }) => (
-                        <option key={id} value={id}>
-                            {displayName} (@{username})
-                        </option>
-                    ))}
-                </SelectField>
-            )}
-            <ul className={styles.list} aria-label="Places shared with you">
-                {shown.map((place) => (
-                    <PlaceItem
-                        key={place.id}
-                        place={place}
-                        to={sharedPlacePath(place.id)}
-                        photo={sharedPhotoUrl(place, 'thumbnail')}
-                    >
-                        <span>
-                            {place.categoryName}, from {place.owner.displayName}
-                        </span>
-                    </PlaceItem>
-                ))}
-            </ul>
-        </>
-    );
+    return <SharedPlaces places={places} />;
 };
 
 /** Places friends have shared (DESIGN.md, Friends and sharing). */

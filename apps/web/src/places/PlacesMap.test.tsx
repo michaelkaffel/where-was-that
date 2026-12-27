@@ -1,4 +1,4 @@
-import { newId, type Place } from '@wwt/shared';
+import { newId, type Place, type SharedPlace } from '@wwt/shared';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,6 +55,27 @@ const place: Place = {
     capturedAt: '2026-07-04T18:30:00.000Z',
     createdAt: '2026-07-04T18:30:00.000Z',
 };
+
+const friends: SharedPlace = {
+    id: newId(),
+    owner: {
+        id: newId(),
+        username: 'alex',
+        displayName: 'Alex',
+        avatarKey: null,
+    },
+    categoryName: 'Overlooks',
+    title: 'Dog Mountain',
+    description: '',
+    lat: 45.7,
+    lng: -121.7,
+    visitedOn: '2026-07-04',
+    imageKey: null,
+    isFavorite: true,
+    notes: null,
+    sharedAt: '2026-12-26T12:00:00.000Z',
+};
+const FRIENDS = /^Dog Mountain \(Overlooks, shared by Alex\) at/;
 
 beforeEach(() => {
     canvas.fails = false;
@@ -126,6 +147,63 @@ describe('the map of places', () => {
         await userEvent.click(filter);
         expect(screen.getByText(/^Suttle Lake at/)).toBeTruthy();
         expect(router.state.location.search).toBe('');
+    });
+
+    it('shows friends’ places too, and either alone', async () => {
+        stubApi(
+            {
+                '/api/places': { body: { places: [place] } },
+                '/api/shared': { body: { places: [friends] } },
+            },
+            signedInUser,
+        );
+        const router = renderAt('/');
+        const click = (name: string) =>
+            userEvent.click(screen.getByRole('button', { name }));
+        const shown = () => [
+            screen.queryByText(/^Suttle Lake at/) !== null,
+            screen.queryByText(FRIENDS) !== null,
+        ];
+        await screen.findByText(FRIENDS);
+        expect(shown()).toEqual([true, true]);
+        await click('Mine');
+        expect(shown()).toEqual([true, false]);
+        // The filters combine: none of the user's own is a favorite.
+        await click('Favorites only');
+        expect(shown()).toEqual([false, false]);
+        expect(screen.getByText(/^No favorites here yet/)).toBeTruthy();
+        await click('Shared with me');
+        expect(shown()).toEqual([false, true]);
+        expect(router.state.location.search).toBe('?show=shared&favorites=1');
+        await click('Favorites only');
+        await click('All');
+        expect(shown()).toEqual([true, true]);
+        expect(router.state.location.search).toBe('');
+    });
+
+    it('offers no choice when nothing is shared', async () => {
+        stubApi({ '/api/places': { body: { places: [place] } } }, signedInUser);
+        renderAt('/?show=shared');
+        expect(await screen.findByText(/^Suttle Lake at/)).toBeTruthy();
+        expect(screen.queryByRole('group')).toBeNull();
+    });
+
+    it('still shows the user’s own when friends’ can’t be loaded', async () => {
+        stubApi(
+            {
+                '/api/places': { body: { places: [place] } },
+                '/api/shared': {
+                    status: 400,
+                    body: { error: { code: 'invalid_request', message: '' } },
+                },
+            },
+            signedInUser,
+        );
+        renderAt('/');
+        expect(await screen.findByText(/^Suttle Lake at/)).toBeTruthy();
+        expect(screen.getByRole('alert').textContent).toBe(
+            'Couldn’t load the places shared with you.',
+        );
     });
 
     it('has no filter before the first place', async () => {

@@ -11,6 +11,7 @@ import {
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { MapProps } from '../map/MapCanvas';
 import {
     defaultCategories,
     renderAt,
@@ -21,7 +22,16 @@ import {
 
 // Sharing a place, and the places friends share, against a stubbed API.
 
-vi.mock('../map/MapCanvas', () => ({ default: () => null }));
+// A stand-in for the map's canvas: jsdom has no WebGL.
+vi.mock('../map/MapCanvas', () => ({
+    default: ({ label, pins }: MapProps) => (
+        <div role="region" aria-label={label}>
+            {pins.map((pin) => (
+                <span key={pin.id}>{pin.label}</span>
+            ))}
+        </div>
+    ),
+}));
 
 const person = (displayName: string): UserSummary => ({
     id: newId(),
@@ -226,16 +236,51 @@ describe('shared with me', () => {
             .getAllByRole('link')
             .map((link) => link.textContent);
 
-    it('lists them, and filters by friend in the address', async () => {
+    const pins = async () =>
+        [
+            ...(
+                await screen.findByRole('region', {
+                    name: 'Map of places shared with you',
+                })
+            ).children,
+        ].map((pin) => pin.textContent);
+    const DOG = 'Dog Mountain (Overlooks, shared by Alex)';
+    const SAND = 'Short Sand (Overlooks, shared by Kit)';
+
+    it('switches each friend on and off, on the map and in the list', async () => {
         const { router } = open('/shared', both);
         expect(await titles()).toEqual(['Dog Mountain', 'Short Sand']);
+        expect(await pins()).toEqual([DOG, SAND]);
         expect(screen.getByText('Overlooks, from Alex')).toBeTruthy();
-        await userEvent.selectOptions(
-            screen.getByLabelText('Shared by'),
-            'Kit (@kit)',
-        );
+
+        await click('Alex');
         expect(await titles()).toEqual(['Short Sand']);
+        expect(await pins()).toEqual([SAND]);
         expect(router.state.location.search).toBe(`?friend=${kit.id}`);
+
+        await click('Kit');
+        expect(await pins()).toEqual([]);
+        expect(screen.getByText(/^Choose a friend/)).toBeTruthy();
+
+        await click('Alex');
+        expect(await titles()).toEqual(['Dog Mountain']);
+        await click('Show everyone');
+        expect(await pins()).toEqual([DOG, SAND]);
+        expect(router.state.location.search).toBe('');
+        expect(
+            screen.queryByRole('button', { name: 'Show everyone' }),
+        ).toBeNull();
+    });
+
+    it('shows everyone’s for a friend who has stopped sharing', async () => {
+        open(`/shared?friend=${newId()}`, both);
+        expect(await titles()).toHaveLength(2);
+    });
+
+    it('has no switches for a single friend', async () => {
+        open('/shared', { '/api/shared': { body: { places: [cove] } } });
+        expect(await pins()).toEqual([SAND]);
+        expect(screen.queryByRole('group')).toBeNull();
     });
 
     it('opens from the friends page on one friend’s places', async () => {

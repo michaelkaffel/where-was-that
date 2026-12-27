@@ -27,6 +27,8 @@ export type Pin = Coordinates & {
     label: string;
     /** Any CSS color; the accent color without one. */
     color?: string;
+    /** A friend's place looks different from the user's own. */
+    shape?: 'friend';
     /** What clicking the pin shows: a name, and a link to more. */
     card?: { title: string; detail?: string; href: string };
 };
@@ -113,8 +115,19 @@ const cardPopup = (
     return popup;
 };
 
+/** A teardrop, and for friends' places a square with a point. */
+const OWN_SHAPE =
+    'M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z';
+const FRIEND_SHAPE =
+    'M4 0h16a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4h-3l-5 12-5-12H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z';
+
 /** A pin whose tip is its bottom center; a button when it opens a card. */
-const pinElement = ({ label, card, color = 'var(--color-accent)' }: Pin) => {
+const pinElement = ({
+    label,
+    card,
+    color = 'var(--color-accent)',
+    shape: kind,
+}: Pin) => {
     const element = document.createElement('div');
     element.className = styles.pin ?? '';
     element.setAttribute('role', card === undefined ? 'img' : 'button');
@@ -134,11 +147,20 @@ const pinElement = ({ label, card, color = 'var(--color-accent)' }: Pin) => {
     const svg = add(element, 'svg', { viewBox: '-1 -1 26 38' });
     const shape = add(svg, 'path', {
         class: styles.pinShape,
-        d: 'M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z',
+        d: kind === 'friend' ? FRIEND_SHAPE : OWN_SHAPE,
     }) as SVGPathElement;
     // Set from code, which the Content-Security-Policy allows.
     shape.style.fill = color;
-    add(svg, 'circle', { class: styles.pinCenter, cx: 12, cy: 12, r: 4 });
+    if (kind === 'friend') {
+        // A person: head and shoulders.
+        add(svg, 'circle', { class: styles.pinCenter, cx: 12, cy: 8, r: 3.5 });
+        add(svg, 'path', {
+            class: styles.pinCenter,
+            d: 'M5.5 19c0-4 2.9-6 6.5-6s6.5 2 6.5 6z',
+        });
+    } else {
+        add(svg, 'circle', { class: styles.pinCenter, cx: 12, cy: 12, r: 4 });
+    }
     return element;
 };
 

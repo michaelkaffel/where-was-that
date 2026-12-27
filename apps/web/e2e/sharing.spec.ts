@@ -80,6 +80,26 @@ test('a place shared with a friend shows for them until it isn’t', async ({
     await expect(list).toContainText('Suttle Lake');
     await expect(list.getByRole('img', { name: 'Favorite' })).toBeVisible();
 
+    // On both maps, and the pin's card leads to the friend's place.
+    const pin = 'Suttle Lake (Campsites, shared by Trail Tester)';
+    await expect(
+        alex
+            .getByRole('region', { name: 'Map of places shared with you' })
+            .getByRole('button', { name: pin }),
+    ).toBeVisible();
+    await alex.getByRole('link', { name: 'Where Was That' }).click();
+    const map = alex.getByRole('region', { name: 'Map of your places' });
+    await expect(map.getByRole('button', { name: pin })).toBeVisible();
+    await alex.getByRole('button', { name: 'Mine' }).click();
+    await expect(map.getByRole('button', { name: pin })).toHaveCount(0);
+    await alex
+        .getByRole('button', { name: 'Shared with me', exact: true })
+        .click();
+    await map.getByRole('button', { name: pin }).click();
+    await map.getByRole('link', { name: 'View place' }).click();
+    await expect(alex).toHaveURL(`/shared/${id}`);
+    await alex.getByRole('link', { name: 'Trail Tester' }).click();
+
     await sharing.getByRole('button', { name: 'Change sharing…' }).click();
     await sharing.getByRole('checkbox', { name: /^Trail Tester/ }).uncheck();
     await sharing.getByRole('button', { name: 'Save sharing' }).click();
