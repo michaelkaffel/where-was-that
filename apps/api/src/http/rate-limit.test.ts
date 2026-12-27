@@ -1,6 +1,6 @@
 import { apiErrorSchema } from '@wwt/shared';
 import { env } from 'cloudflare:test';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../index';
 import { LIMITED_AUTH_PATHS } from './rate-limit';
 
@@ -9,6 +9,20 @@ import { LIMITED_AUTH_PATHS } from './rate-limit';
 // account aimed at. Counts last for the whole file, so each test uses its own
 // addresses and accounts. These use endpoints that hash no password, so they
 // stay fast.
+
+const MINUTE_MS = 60_000;
+/** Longer than any one of these tests takes, even in CI. */
+const ROOM_MS = 3_000;
+
+// The local limiter starts every count again on the minute, by the clock. A
+// test running across that moment would have its requests counted in two
+// halves, and never reach the limit: near the end of a minute, wait it out.
+beforeEach(async () => {
+    const left = MINUTE_MS - (Date.now() % MINUTE_MS);
+    if (left < ROOM_MS) {
+        await new Promise((resolve) => setTimeout(resolve, left + 50));
+    }
+});
 
 let ips = 0;
 /** A caller address no other test uses. */
