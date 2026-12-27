@@ -8,6 +8,7 @@ import { useSession } from '../auth/session-context';
 import CategoryLinks from '../categories/CategoryLinks';
 import Alert from '../components/Alert';
 import ButtonLink from '../components/ButtonLink';
+import FriendsLink from '../friends/FriendsLink';
 import { addPlacePath } from '../places/paths';
 import PlacesMap from '../places/PlacesMap';
 import type { AccountDeletedState } from './Settings';
@@ -78,6 +79,7 @@ const Home = () => {
                         <span>
                             Signed in as {user.name} (@{user.username})
                         </span>
+                        <FriendsLink />
                         <Link to="/settings">Settings</Link>
                         <button type="button" onClick={() => void leave()}>
                             Sign out

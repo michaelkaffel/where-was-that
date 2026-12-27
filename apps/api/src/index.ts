@@ -14,8 +14,10 @@ import {
     targetAccount,
 } from './http/rate-limit';
 import addresses from './routes/addresses';
+import blocks from './routes/blocks';
 import categories from './routes/categories';
 import clientErrors from './routes/client-errors';
+import friends from './routes/friends';
 import map from './routes/map';
 import places from './routes/places';
 import users from './routes/users';
@@ -64,6 +66,8 @@ app.route('/categories', categories);
 app.route('/places', places);
 app.route('/users', users);
 app.route('/addresses', addresses);
+app.route('/friends', friends);
+app.route('/blocks', blocks);
 app.route('/map', map);
 
 // Every error is JSON in the shared ApiError shape, never Hono's default text.

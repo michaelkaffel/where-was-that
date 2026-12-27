@@ -76,7 +76,8 @@ Draft schema:
 | places | id, owner\_id → users, category\_id → categories, title, description (may be empty), lat, lng, address\_text (nullable), visited\_on, image\_key (nullable: the photo is optional), is\_sample, copied\_from\_place\_id → places (nullable), captured\_at, created\_at | The id is made on the device (UUIDv7); captured\_at is the device's capture time and created\_at the server's receive time. Every place has a pin. Index on (lat, lng) for nearby box queries; index on (owner\_id, category\_id). copied\_from\_place\_id marks a saved copy of a friend's place and is set to null if the original is deleted |
 | place\_favorites | user\_id, place\_id, PK(user\_id, place\_id) | Per user, so a friend can favorite a place shared with them |
 | notes | id, place\_id → places, author\_id → users, body, captured\_at, created\_at | Id and captured\_at as for places, since notes can be added offline. ON DELETE CASCADE from places; only the owner writes notes at launch |
-| friendships | user\_low\_id, user\_high\_id, requested\_by, status (pending, accepted, blocked), created\_at, accepted\_at | CHECK user\_low\_id < user\_high\_id makes each pair unique regardless of direction. requested\_by is one of the pair: whoever made the latest move, sending the request or blocking. accepted\_at is set exactly when the status is accepted |
+| friendships | user\_low\_id, user\_high\_id, requested\_by, status (accepted, blocked), created\_at, accepted\_at | CHECK user\_low\_id < user\_high\_id makes each pair unique regardless of direction. requested\_by is one of the pair: who asked to be friends, or who blocked. accepted\_at is set exactly when the status is accepted |
+| friend\_requests | id, sender\_id → users, sent\_to, recipient\_id → users (nullable), created\_at, declined\_at, cancelled\_at (nullable) | Unanswered requests. sent\_to is the username or email as typed, all the sender is shown; recipient\_id is who it reaches, null when nobody does (see Friends and sharing). UNIQUE(sender\_id, sent\_to) while not cancelled. ON DELETE SET NULL for the recipient, so a deleted account doesn't show |
 | place\_shares | place\_id, shared\_with\_user\_id, include\_notes, shared\_at | PK(place\_id, shared\_with\_user\_id); view only at launch, so no permission column yet; rows deleted when the friendship ends |
 | activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), friend\_id → users (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC). place\_id is set for place events and friend\_id for friend\_accepted. A friend's events show only for places shared with you; friend\_accepted shows only in the two friends' own feeds, since friend lists are private. ON DELETE CASCADE from places |
 | notifications | id, user\_id → users, type (friend\_request, friend\_accepted, place\_shared), actor\_id → users, place\_id → places (nullable), read\_at (nullable), created\_at | In-app only; ON DELETE CASCADE from places; index on (user\_id, read\_at, created\_at DESC) for the unread badge |
@@ -381,9 +382,9 @@ Friendship is mutual and needs consent: one person asks, the other accepts. Noth
 Friendship lifecycle (4 states):
 
 - **None** → send a request → **Pending**
-- **Pending** → accept → **Friends**; decline or cancel → **None**
+- **Pending** → accept → **Friends**; cancel, or 30 days → **None**; decline → gone for the recipient, still pending for the sender
 - **Friends** → unfriend → **None** (every share between the two is deleted)
-- **Any state** → block → **Blocked** (friendship and shares deleted; no new requests from the blocked person)
+- **Friends**, or a request received → block → **Blocked** (friendship and shares deleted; no new requests from the blocked person) → unblock → **None**
 
 Only the Friends state lets places be shared. Leaving it by unfriending or blocking deletes every share between the two people.
 
@@ -405,10 +406,16 @@ Every new account starts with one friend: Michael, the founder, a nod to the fri
 **Request and friendship rules**
 
 - The recipient can accept or decline. Declining is silent: the sender's request simply never turns into a friendship.
+- **Sent requests show only what was typed** (decided 2026-12-26), as pending, whether or not anyone has that username or email, until accepted, cancelled or 30 days old. Showing the person would let anyone test an email for an account and learn whose it is, and a request that vanished would give a decline away. The cost: a mistyped name looks the same as a slow answer. This is why requests have a table of their own, since a friendships row needs two people.
+- **By username, a few answers are specific,** because they're about someone the sender already deals with: already friends, blocked by you, or friends at once when the other had already asked. By email none of these is said, since it would tell whose email it is; such a request to a friend reaches nobody.
+- An email matches only once verified, so nobody can sign up with someone else's address and collect their requests. The welcome friend and demo accounts are never matched.
 - The sender can cancel a pending request.
 - Either friend can unfriend at any time. Unfriending deletes the shares in both directions, in the same `batch()`.
-- Blocking removes the friendship and its shares, and stops the blocked person from sending new requests. They aren't told.
-- Friend requests are rate-limited per user per day.
+- Blocking removes the friendship and its shares, and stops the blocked person from sending new requests. They aren't told: their own requests, old and new, look pending and reach nobody.
+- **Unblocking** (decided 2026-12-26) is in settings, under Blocked people. Only whoever blocked can undo it, and it doesn't restore the friendship or shares. Only a friend or someone who sent you a request can be blocked, since nobody else's id is known.
+- Each user can send 20 friend requests in 24 hours, cancelled ones included, counted in the database.
+- **Photos:** an avatar is seen by its owner, their friends, and anyone they've sent a request to.
+- **The web app** (built 2026-12-26) has it all on `/friends`, linked from home with the number of requests waiting.
 
 **Sharing a place**
 
@@ -438,10 +445,11 @@ A friend can save a copy of a shared place into one of their own categories. The
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /friends/requests` | Send a request by username or email |
-| `GET /friends/requests` | Incoming and outgoing pending requests |
-| `POST /friends/requests/:userId/accept`, `/decline`, `DELETE /friends/requests/:userId` | Accept, decline, cancel. A request is named by the other person's id, since a pair of users has one friendships row and no request id |
+| `GET /friends/requests` | Incoming requests, with who sent them, and outgoing ones, with only what was typed |
+| `POST /friends/requests/:userId/accept`, `/decline` | Accept or decline whatever that person sent |
+| `DELETE /friends/requests/:id` | Cancel a request, by its own id, since the sender isn't told whose it is |
 | `GET /friends`, `DELETE /friends/:userId` | List friends, unfriend |
-| `POST /blocks/:userId` | Block |
+| `GET /blocks`, `POST /blocks/:userId`, `DELETE /blocks/:userId` | The people you've blocked; block, unblock |
 | `PUT /places/:id/shares` | Set the friends a place is shared with |
 | `GET /shared` | Places shared with me |
 | `POST /shared/:placeId/copy` | Save a copy of a shared place into one of my categories |

@@ -264,8 +264,8 @@ export const notes = sqliteTable(
 
 /**
  * One row per pair of users, whatever the direction: userLowId < userHighId.
- * requestedBy is the user who made the latest move: who sent the request, or
- * who blocked. "None" is the absence of a row.
+ * requestedBy is who asked to be friends, or who blocked. "None" is the
+ * absence of a row; an unanswered request is a friend_requests row.
  */
 export const friendships = sqliteTable(
     'friendships',
@@ -298,6 +298,42 @@ export const friendships = sqliteTable(
         check(
             'friendships_accepted_at',
             sql`(${t.status} = 'accepted') = (${t.acceptedAt} is not null)`,
+        ),
+    ],
+);
+
+/**
+ * Unanswered friend requests (DESIGN.md, Friends and sharing). `sentTo` is
+ * what the sender typed, and all they are shown. recipientId is who it
+ * reaches: null when nobody matched, and once either has blocked the other,
+ * with the sender none the wiser. Declining and cancelling set a time instead
+ * of deleting: the sender mustn't see a decline, and cancelled requests still
+ * count toward the day's limit. Rows go when accepted, or after 30 days.
+ */
+export const friendRequests = sqliteTable(
+    'friend_requests',
+    {
+        id: id().primaryKey(),
+        senderId: text()
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        sentTo: text().notNull(),
+        recipientId: text().references(() => users.id, {
+            onDelete: 'set null',
+        }),
+        createdAt: createdAt(),
+        declinedAt: moment(),
+        cancelledAt: moment(),
+    },
+    (t) => [
+        uniqueIndex('friend_requests_live')
+            .on(t.senderId, t.sentTo)
+            .where(sql`${t.cancelledAt} is null`),
+        index('friend_requests_sender').on(t.senderId, t.createdAt),
+        index('friend_requests_recipient').on(t.recipientId),
+        check(
+            'friend_requests_not_to_self',
+            sql`${t.recipientId} is null or ${t.recipientId} <> ${t.senderId}`,
         ),
     ],
 );

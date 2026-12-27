@@ -53,6 +53,9 @@ export const stubApi = (
             '/api/health': { body: { status: 'ok' } },
             '/api/places': { body: { places: [] } },
             '/api/categories': { body: { categories: defaultCategories } },
+            '/api/friends': { body: { friends: [] } },
+            '/api/friends/requests': { body: { incoming: [], outgoing: [] } },
+            '/api/blocks': { body: { blocked: [] } },
             '/api/auth/get-session': {
                 body: user === null ? null : { session: {}, user },
             },
