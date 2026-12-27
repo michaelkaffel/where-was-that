@@ -6,12 +6,12 @@ import { ApiFailure } from './failure';
 /** What requireUser gives the routes behind it. */
 export type SignedIn = {
     Bindings: Env;
-    Variables: { db: Db; userId: string };
+    Variables: { db: Db; userId: string; signedInAt: Date };
 };
 
 /**
  * Lets only signed-in users through, and tells the route who they are. Only
- * the id: a check that depends on the user's plan or role reads it from the
+ * the id, and when they signed in: a check that depends on the user's plan or role reads it from the
  * database at that moment (DESIGN.md, Plans and payments).
  */
 export const requireUser =
@@ -29,5 +29,6 @@ export const requireUser =
         }
         c.set('db', createDb(c.env.DB));
         c.set('userId', session.user.id);
+        c.set('signedInAt', session.session.createdAt);
         return next();
     };

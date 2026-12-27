@@ -44,8 +44,9 @@ const SESSION_DAYS = 30;
 /**
  * How recent a sign-in must be to delete the account without a password, or
  * to unlink Google: Better Auth's `freshAge` (DESIGN.md, Account settings).
+ * An admin deleting someone's account needs the same. In seconds.
  */
-const FRESH_SIGN_IN = 5 * MINUTE;
+export const FRESH_SIGN_IN = 5 * MINUTE;
 
 /**
  * Better Auth's cookies, named by us so they can carry the `__Host-` prefix

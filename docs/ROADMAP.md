@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is under way: the dashboard is done, with recent places, category links, friends and the activity feed around the map, and the admin panel is next.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 | 4 | Auth | ✅ Done |
 | 5 | Port existing features | ✅ Done |
 | 6 | Friends, sharing and notifications | ✅ Done |
-| 7 | Dashboard, activity and admin | 🚧 In progress |
+| 7 | Dashboard, activity and admin | ✅ Done |
 | 8 | Demo mode | ⬜ |
 | 9 | Frontend redesign | ⬜ |
 | 10 | Offline mode | ⬜ |
@@ -94,7 +94,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [x] Dashboard panes: recent places, quick links, friends, activity ([#61](https://github.com/michaelkaffel/where-was-that/pull/61))
 - [x] Activity feed (All, Mine, Friends), on the home page under the map ([#60](https://github.com/michaelkaffel/where-was-that/pull/60))
-- [ ] Admin panel, including the plan field
+- [x] Admin panel: accounts, plans and deleting, with admins made by a command (DESIGN.md, Admin panel) ([#63](https://github.com/michaelkaffel/where-was-that/pull/63))
 
 ## 8. Demo mode
 
@@ -122,6 +122,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Add a `dev` branch with `main`'s ruleset: `dev` deploys staging to `beta.where-was-that.com`, `main` deploys production; Dependabot targets `dev`
 - [ ] Point `where-was-that.com` at v2's production Worker
 - [ ] Seed the welcome friend in production (`db:seed:production`) after its migrations and before anyone signs up, and on each deploy from CI
+- [ ] Make Michael's production account an admin (`admin:production`), once it exists
 - [ ] Put `beta.where-was-that.com`, and the staging Worker's preview URLs, behind Cloudflare Access
 - [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker
 - [ ] Archive the `where-was-that-v1` repo; consolidate the Google Cloud projects

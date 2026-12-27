@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import AddPlace from './pages/AddPlace';
+import Admin from './pages/Admin';
 import CategoryPage from './pages/CategoryPage';
 import CheckEmail from './pages/CheckEmail';
 import ForgotPassword from './pages/ForgotPassword';
@@ -39,5 +40,6 @@ export const routes: RouteObject[] = [
     { path: '/places/:id', element: <PlacePage /> },
     { path: '/shared', element: <SharedWithMe /> },
     { path: '/shared/:id', element: <SharedPlacePage /> },
+    { path: '/admin', element: <Admin /> },
     { path: '*', element: <NotFound /> },
 ];
