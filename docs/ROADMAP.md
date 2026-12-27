@@ -78,7 +78,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Images: one photo per place, compressed in the browser (display and thumbnail) and stored on R2 through the API, seen only by those who may see the place ([#48](https://github.com/michaelkaffel/where-was-that/pull/48))
 - [x] Avatars: initials by default; an uploaded photo, cropped square, on R2; shown in settings and the header ([#49](https://github.com/michaelkaffel/where-was-that/pull/49))
 - [x] Address search on the place form, through Geoapify, and the address for "Use my location" (DESIGN.md, Places and notes) ([#50](https://github.com/michaelkaffel/where-was-that/pull/50))
-- [x] Favorites: a filter for the lists and the map, kept in the URL (DESIGN.md, Frontend state), in place of v1's favorites list
+- [x] Favorites: a filter for the lists and the map, kept in the URL (DESIGN.md, Frontend state), in place of v1's favorites list ([#51](https://github.com/michaelkaffel/where-was-that/pull/51))
 
 ## 6. Friends, sharing and notifications
 
