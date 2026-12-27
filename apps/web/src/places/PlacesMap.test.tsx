@@ -103,6 +103,40 @@ describe('the map of places', () => {
         expect(screen.getByText('Suttle Lake at 44.42, -121.8')).toBeTruthy();
     });
 
+    it('shows only the favorites when asked, and all again', async () => {
+        const starred = {
+            ...place,
+            id: newId(),
+            title: 'Smith Rock',
+            isFavorite: true,
+        };
+        stubApi(
+            { '/api/places': { body: { places: [place, starred] } } },
+            signedInUser,
+        );
+        const router = renderAt('/');
+        await screen.findByText(/^Suttle Lake at/);
+        const filter = screen.getByRole('button', { name: 'Favorites only' });
+        expect(filter.getAttribute('aria-pressed')).toBe('false');
+        await userEvent.click(filter);
+        expect(screen.queryByText(/^Suttle Lake at/)).toBeNull();
+        expect(screen.getByText(/^Smith Rock at/)).toBeTruthy();
+        expect(filter.getAttribute('aria-pressed')).toBe('true');
+        expect(router.state.location.search).toBe('?favorites=1');
+        await userEvent.click(filter);
+        expect(screen.getByText(/^Suttle Lake at/)).toBeTruthy();
+        expect(router.state.location.search).toBe('');
+    });
+
+    it('has no filter before the first place', async () => {
+        stubApi({}, signedInUser);
+        renderAt('/');
+        await screen.findByRole('region', { name: 'Map of your places' });
+        expect(
+            screen.queryByRole('button', { name: 'Favorites only' }),
+        ).toBeNull();
+    });
+
     it('says what the map covers and how to ask for more', async () => {
         stubApi({}, signedInUser);
         renderAt('/');

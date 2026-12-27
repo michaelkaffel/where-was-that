@@ -1,6 +1,8 @@
 import type { Place } from '@wwt/shared';
 import { Link } from 'react-router';
 import { photoUrl } from '../photos/url';
+import { onlyFavorites, useFavoritesOnly } from './favorites';
+import FavoritesFilter from './FavoritesFilter';
 import { placePath } from './paths';
 import styles from './places.module.css';
 import VisitedOn from './VisitedOn';
@@ -41,9 +43,10 @@ const PlaceItem = ({ place }: { place: Place }) => {
     );
 };
 
-/** The user's places in one category, the latest added first. */
+/** The user's places in one category, or its favorites, the latest first. */
 const CategoryPlaces = ({ categoryId }: { categoryId: string }) => {
     const { data, isPending, refetch } = usePlaces();
+    const { favoritesOnly } = useFavoritesOnly();
     if (data === undefined) {
         return isPending ? (
             <p>Loading your places…</p>
@@ -53,12 +56,19 @@ const CategoryPlaces = ({ categoryId }: { categoryId: string }) => {
     }
     const places = data.filter((place) => place.categoryId === categoryId);
     if (places.length === 0) return <p>No places here yet.</p>;
+    const favorites = onlyFavorites(places);
+    const shown = favoritesOnly ? favorites : places;
     return (
-        <ul className={styles.list} aria-label="Places">
-            {places.map((place) => (
-                <PlaceItem key={place.id} place={place} />
-            ))}
-        </ul>
+        <>
+            <FavoritesFilter any={favorites.length > 0} />
+            {shown.length > 0 && (
+                <ul className={styles.list} aria-label="Places">
+                    {shown.map((place) => (
+                        <PlaceItem key={place.id} place={place} />
+                    ))}
+                </ul>
+            )}
+        </>
     );
 };
 
