@@ -84,7 +84,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [x] Friend requests by username or email, accept, decline, cancel, unfriend, block and unblock, on the friends page (DESIGN.md, Friends and sharing) ([#53](https://github.com/michaelkaffel/where-was-that/pull/53))
 - [x] Invite links, each for one person, which make friends at once (DESIGN.md, Friends and sharing) ([#54](https://github.com/michaelkaffel/where-was-that/pull/54))
-- [x] In-app notifications for friend requests and new friends: a bell with the unread count, and a page (DESIGN.md, Friends and sharing)
+- [x] In-app notifications for friend requests and new friends: a bell with the unread count, and a page (DESIGN.md, Friends and sharing) ([#55](https://github.com/michaelkaffel/where-was-that/pull/55))
 - [ ] View-only sharing, "Shared with me", and saved copies
 - [ ] The welcome friend: a system account for Michael, friended and sharing its places at signup
 
