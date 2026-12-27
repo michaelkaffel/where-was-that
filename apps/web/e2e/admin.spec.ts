@@ -32,12 +32,15 @@ test('an admin, made by the command, changes a plan and deletes an account', asy
 
     await admin.getByLabel('Name, username or email').fill(samName);
     await admin.getByRole('button', { name: 'Search' }).click();
-    const accounts = admin.getByRole('list', { name: 'Accounts' });
-    await expect(accounts.getByRole('listitem')).toHaveCount(1);
-    await accounts.getByRole('button', { name: /to the paid plan$/ }).click();
-    await expect(accounts).toContainText('Paid plan');
+    const accounts = admin.getByRole('table', { name: 'Accounts' });
+    const remove = accounts.getByRole('button', { name: /^Delete/ });
+    await expect(remove).toHaveCount(1);
+    await accounts.getByRole('button', { name: /^Make .* paid$/ }).click();
+    await expect(
+        accounts.getByRole('button', { name: /^Make .* free$/ }),
+    ).toBeVisible();
 
-    await accounts.getByRole('button', { name: /^Delete/ }).click();
+    await remove.click();
     await admin.getByLabel(`Type “${samName}” to confirm`).fill(samName);
     await admin.getByRole('button', { name: 'Delete account' }).click();
     await expect(admin.getByText('No accounts match.')).toBeVisible();

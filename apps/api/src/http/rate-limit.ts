@@ -1,5 +1,6 @@
 import type { ApiError } from '@wwt/shared';
 import type { Context, MiddlewareHandler } from 'hono';
+import { ApiFailure } from './failure';
 
 // Rate limits (DESIGN.md, Authentication: Rate limits), through Workers'
 // rate-limiting bindings declared in apps/web/cloudflare.config.ts. Their
@@ -18,17 +19,14 @@ export const clientIp = (c: Ctx): string =>
 /** Seconds until a refused caller may try again: every limiter's period. */
 export const RETRY_AFTER_SECONDS = 60;
 
+const REFUSAL = {
+    code: 'rate_limited',
+    message: 'Too many attempts. Try again in a minute.',
+};
+
 const tooManyRequests = (c: Ctx) => {
     c.header('Retry-After', String(RETRY_AFTER_SECONDS));
-    return c.json<ApiError>(
-        {
-            error: {
-                code: 'rate_limited',
-                message: 'Too many attempts. Try again in a minute.',
-            },
-        },
-        429,
-    );
+    return c.json<ApiError>({ error: REFUSAL }, 429);
 };
 
 /**
@@ -69,6 +67,25 @@ export const LIMITED_AUTH_PATHS = [
     '/is-username-available',
 ] as const;
 
+/** How an account's email is counted. */
+export const accountKey = (email: string): string =>
+    `email:${email.trim().toLowerCase()}`;
+
+/**
+ * As `rateLimit`, for a route that only learns the key along the way: throws
+ * the same refusal.
+ */
+export const limitByKey = async (
+    c: Context,
+    limiter: RateLimit,
+    key: string,
+): Promise<void> => {
+    const { success } = await limiter.limit({ key });
+    if (success) return;
+    c.header('Retry-After', String(RETRY_AFTER_SECONDS));
+    throw new ApiFailure(429, REFUSAL.code, REFUSAL.message);
+};
+
 /**
  * The account a request is aimed at, from its email or username, so attempts
  * on one account are counted however many addresses they come from. Null
@@ -83,7 +100,7 @@ export const targetAccount = async (c: Ctx): Promise<string | null> => {
     if (typeof body !== 'object' || body === null) return null;
     const { email, username } = body as Record<string, unknown>;
     if (typeof email === 'string' && email.trim() !== '') {
-        return `email:${email.trim().toLowerCase()}`;
+        return accountKey(email);
     }
     if (typeof username === 'string' && username.trim() !== '') {
         return `username:${username.trim().toLowerCase()}`;

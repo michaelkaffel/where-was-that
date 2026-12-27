@@ -342,17 +342,20 @@ One settings page, where users manage their own account. v1 has this page with t
 Built 2026-12-27: `/admin` in the app, `/api/admin` in the API (`apps/api/src/routes/admin.ts`). Better Auth's admin plugin wasn't used: it brings roles, bans and signing in as other users, none of which are wanted, and it would add columns beside `is_admin`.
 
 - **What an admin sees:** each account's name, username, email and whether it's confirmed, plan, join date and number of places, searchable by name, username or email. Never what's in an account: no places, notes, photos or friends.
-- **What an admin can do:** move an account between the free and paid plans, and delete it.
+- **What an admin can do:** move an account between the free and paid plans, send it a password reset, and delete it.
+- **A password reset** emails the person the same link "Forgot password?" does, counted against the same limit for their account. The admin never sees the link or sets a password, so nobody who gets into an admin's account can use it to get into someone else's.
+- **The layout:** rows with the buttons at the end, or cards on a screen too narrow for them (under 64rem). It's one table either way.
 - **Who is an admin** (decided 2026-12-27): only a command run from a Cloudflare login changes it, not the panel, so someone who gets into an admin's account can't make more admins. `pnpm --filter @wwt/web admin:staging <username>` (or `admin:local`, `admin:preview`, `admin:production`), with `--remove` to undo it. The account needs a confirmed email.
 - **Everyone else** gets a 404 from the API and "Page not found" in the app. The role is read from the database on each request, so removing it takes effect at once.
 - **Deleting an account** needs a sign-in in the last 5 minutes, as deleting one's own does, and the page asks for the username to be typed. It deletes what deleting one's own account does, photos included, and signs the person out. They aren't told.
 - **Protected accounts:** an admin's account can't be deleted here (403 `user_is_admin`), one's own included; remove the role first. The welcome friend isn't listed, and can't be changed.
-- **A record:** each plan change and deletion is written to Workers Logs as `AdminAction`, with the ids of the admin and the account.
+- **A record:** each plan change, password reset and deletion is written to Workers Logs as `AdminAction`, with the ids of the admin and the account.
 
 | Route | What it does |
 | --- | --- |
 | `GET /admin/users` | Accounts, the latest to join first, a page at a time; `?q=` searches |
 | `PUT /admin/users/:id/plan` | Set the plan |
+| `POST /admin/users/:id/password-reset` | Email them a link to set a new password |
 | `DELETE /admin/users/:id` | Delete the account |
 
 ## Plans and payments
@@ -785,7 +788,7 @@ Decisions:
 | Monitoring | Yes, at launch: Workers Logs for request logs and Workers Issues for errors, with browser errors reported through the API (see Monitoring) |
 | Account settings | At launch: display name, username (changeable any time), avatar, email, password, Google link, and deleting the account, which is immediate. See Account settings |
 | Avatars | Initials on a brand-colored circle by default; an uploaded photo, cropped square, shown in a circle |
-| Admin panel | At launch: list and search users, change plans, delete users. Admins are made by a command, not in the panel (see Admin panel) |
+| Admin panel | At launch: list and search users, change plans, send password resets, delete users. Admins are made by a command, not in the panel (see Admin panel) |
 | Address search | At launch: autocomplete on the place form through Geoapify, called from the API so its key stays server-side. It also gives the address for "Use my location". See Places and notes |
 | Cutover | v1 stays live until v2 reaches rough parity; v2's staging deploys continuously to beta.where-was-that.com; then where-was-that.com switches to v2's production and v1 infrastructure is retired |
 | Logo | SVG master of the current logo, a simplified mark for small sizes, and a one-page usage guide |

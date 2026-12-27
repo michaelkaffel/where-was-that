@@ -44,13 +44,22 @@ describe('the admin panel', () => {
                 user({ displayName: 'Boss', isAdmin: true, placeCount: 3 }),
             ]),
         });
-        const [alex, boss] = within(
-            await screen.findByRole('list', { name: 'Accounts' }),
-        ).getAllByRole('listitem');
-        expect(alex?.textContent).toMatch(
-            /alex@example\.com \(not confirmed\)Free plan · 1 place · Joined Dec/,
-        );
-        expect(boss?.textContent).toMatch(/Boss \(admin\).*3 places/);
+        const [, alex, boss] = within(
+            await screen.findByRole('table', { name: 'Accounts' }),
+        ).getAllByRole('row');
+        const cells = (row?: HTMLElement) =>
+            within(row as HTMLElement)
+                .getAllByRole('cell')
+                .slice(0, 5)
+                .map(({ textContent }) => textContent);
+        expect(cells(alex)).toEqual([
+            'Alex Rivers@alex_r',
+            'alex@example.comNot confirmed',
+            'Plan: Free',
+            'Places: 1',
+            expect.stringMatching(/^Joined: Dec/),
+        ]);
+        expect(cells(boss)[0]).toBe('Boss (admin)@alex_r');
         expect(
             screen.queryByRole('button', { name: 'Delete Boss…' }),
         ).toBeNull();
@@ -72,15 +81,34 @@ describe('the admin panel', () => {
                 return { status: 204 };
             },
         });
-        await click('Move Alex Rivers to the paid plan');
+        await click('Make Alex Rivers paid');
         expect(
             await screen.findByRole('button', {
-                name: 'Move Alex Rivers to the free plan',
+                name: 'Make Alex Rivers free',
             }),
         ).toBeTruthy();
         expect(calls.find(({ method }) => method === 'PUT')?.body).toEqual({
             plan: 'paid',
         });
+    });
+
+    it('emails a password reset once confirmed', async () => {
+        const alex = user();
+        const path = `/api/admin/users/${alex.id}/password-reset`;
+        const { calls } = open({
+            '/api/admin/users': page([alex]),
+            [path]: { status: 204 },
+        });
+        const sent = () => calls.filter((call) => call.path === path).length;
+        await click('Reset password for Alex Rivers…');
+        expect(sent()).toBe(0);
+        await click('Send reset link');
+        expect(
+            await screen.findByText(/^Sent to alex@example\.com/),
+        ).toBeTruthy();
+        expect(sent()).toBe(1);
+        await click('Done');
+        expect(screen.queryByText(/^Sent to/)).toBeNull();
     });
 
     it('deletes an account once its username is typed', async () => {

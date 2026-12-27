@@ -9,11 +9,13 @@ import styles from './PageLayout.module.css';
 type Props = {
     /** The page's heading, and its name in the browser tab. */
     title: string;
+    /** For a table, which needs more than a column of text does. */
+    wide?: boolean;
     children: ReactNode;
 };
 
 /** A signed-in page: the brand header over one column. */
-const PageLayout = ({ title, children }: Props) => {
+const PageLayout = ({ title, wide = false, children }: Props) => {
     const { user } = useSession();
     useEffect(() => {
         document.title = `${title} · ${APP_NAME}`;
@@ -44,7 +46,7 @@ const PageLayout = ({ title, children }: Props) => {
                     )}
                 </nav>
             </header>
-            <main className={styles.main}>
+            <main className={wide ? styles.wide : styles.main}>
                 <h1 className={styles.title}>{title}</h1>
                 {children}
             </main>
