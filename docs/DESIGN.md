@@ -81,7 +81,7 @@ Draft schema:
 | place\_shares | place\_id, shared\_with\_user\_id, include\_notes, shared\_at | PK(place\_id, shared\_with\_user\_id); view only at launch, so no permission column yet; rows deleted when the friendship ends |
 | activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), friend\_id → users (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC). place\_id is set for place events and friend\_id for friend\_accepted. A friend's events show only for places shared with you; friend\_accepted shows only in the two friends' own feeds, since friend lists are private. ON DELETE CASCADE from places |
 | notifications | id, user\_id → users, type (friend\_request, friend\_accepted, place\_shared), actor\_id → users, place\_id → places (nullable), read\_at (nullable), created\_at | In-app only; ON DELETE CASCADE from places; index on (user\_id, read\_at, created\_at DESC) for the unread badge |
-| invites | token\_hash, inviter\_id → users, created\_at, expires\_at, used\_by → users (nullable), used\_at | Personal invite links; only the token's hash is stored; signing up through one sends a friend request from the inviter |
+| invites | token\_hash, inviter\_id → users, created\_at, expires\_at, used\_by → users (nullable), used\_at | Personal invite links, each for one person; only the token's hash is stored; accepting one makes the two friends |
 
 On D1 (option 3), the schema keeps its tables with three changes. Location becomes `lat` and `lng` columns with an index, in place of a PostGIS point. Enum columns become text with CHECK constraints, whose values come from the shared zod enums. Multi-step writes such as unfriending use D1's atomic `batch()`.
 
@@ -401,7 +401,12 @@ Every new account starts with one friend: Michael, the founder, a nod to the fri
 **Finding a friend**
 
 - By exact username or email only, case-insensitive. Usernames are 3 to 30 letters, numbers, underscores and dots, stored lowercase. There is no public directory or search, so nobody can browse users or check whether an email has an account.
-- By invite link: each user has a personal link to text to someone. A new user who signs up through it gets a friend request from the sender automatically.
+- By invite link, for someone with or without an account (built 2026-12-26, decided the same day):
+  - **One person per link.** "Make an invite link" on the friends page gives a fresh link to share or copy. It works once, for 14 days, so one that's forwarded or posted lets only one person through. 20 links a day each.
+  - **Friends at once.** The page names who it's from, with their photo, and one tap accepts. Both have agreed, one by sending the link and the other by that tap, so there's no request to answer. This replaced sending a request at sign-up.
+  - **The token stays out of logs.** The link is `/invite#<token>`: browsers never send what follows the `#`, and the page sends the token in request bodies. The database holds only its SHA-256 hash, so a link is shown only when it's made.
+  - **Through sign-up:** the page keeps the token in localStorage, since the confirmation email opens a new tab, and returns to the invite after a sign-in, a Google sign-up or the emailed link. Confirming the email on another device loses it; opening the link again works, since nothing is used up until it's accepted.
+  - **Refusals:** used, expired, made-up and deleted links all get the same answer, and so does someone the inviter has blocked. The inviter's own link, and one between people who are already friends, isn't used up.
 
 **Request and friendship rules**
 
@@ -457,7 +462,8 @@ A friend can save a copy of a shared place into one of their own categories. The
 | `GET /notifications`, `POST /notifications/read` | In-app notifications, a page at a time with the unread count; mark the ids the user has seen as read |
 | `GET /activity` | The dashboard activity feed, filtered by All, Mine or Friends, a page at a time |
 | `POST /invites` | Make a new invite link; the token is returned only this once |
-| `POST /invites/accept/:token` | Use an invite link |
+| `POST /invites/look` | Who a link is from, signed in or not, with the token in the body; 30 a minute per caller |
+| `POST /invites/accept` | Use an invite link, with the token in the body |
 
 ## Image optimization
 
@@ -769,6 +775,7 @@ No open questions remain.
 | --- | --- | --- | --- |
 | TypeScript 7 (the native compiler) | TypeScript 6.0.x, pinned once in the pnpm catalog (`pnpm-workspace.yaml`) | typescript-eslint supports TypeScript 7 | typescript-eslint 8.76 supports TypeScript below 6.1, and type-aware lint rules (such as no-floating-promises) are worth more than a faster compiler at this size. Logged 2026-12-15 |
 | Data export | Not offered at launch | Users ask for it | Users can see all their own data in the app; a download of places, notes and photos is extra work with no demand yet. Logged 2026-12-18 |
+| Listing and cancelling unused invite links | Not offered: a link lapses after 14 days | People ask for it, or links get misused | A link sent to the wrong person makes a friend who sees nothing until a place is shared, and can be unfriended or blocked. Logged 2026-12-26 |
 | Re-adding the welcome friend | Not possible: the account can't be found and has no invite link | Users ask for it | Unfriending it is a deliberate choice, and a way back needs a special case in friend search or a settings toggle. Logged 2026-12-19 |
 | Comped plans | The admin panel sets `users.plan` directly | Charging starts (step 12) | Once webhooks set the plan, a subscription ending would overwrite a plan an admin gave for free. The choices then are a flag the webhook leaves alone, or comping through Stripe (a 100% coupon) so every paid plan has a subscription. Nobody pays yet, so either can wait. Logged 2026-12-20 |
 | Sentry | Workers Logs and Workers Issues only; browser errors reported through our API | Browser errors are hard to debug from minified stacks, or alerts and session details are needed | Cloudflare's tools need no account, no SDK in the bundle and no change to the CSP, and keep error data, which can include places, with the host we already trust. Sentry adds readable browser stacks (with private source map uploads), breadcrumbs and alerts, at the cost of a third party and about 25 KB in the app. Logged 2026-12-20 |

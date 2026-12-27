@@ -201,6 +201,8 @@ export default defineConfig(({ mode, isPreview }) => {
                 PHOTO_RATE_LIMIT: rateLimiter(environment, 4, 20),
                 // Each user's address lookups.
                 ADDRESS_RATE_LIMIT: rateLimiter(environment, 5, 40),
+                // Each caller looking at invite links.
+                INVITE_RATE_LIMIT: rateLimiter(environment, 6, 30),
             },
         },
     };

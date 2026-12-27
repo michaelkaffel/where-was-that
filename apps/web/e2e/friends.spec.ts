@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInAsNewUser } from './test-user';
+import { signInAsNewUser, signUpAndVerify } from './test-user';
 
 // Two people, each in a browser of their own.
 
@@ -42,5 +42,54 @@ test('two people become friends, then one blocks and unblocks the other', async 
     await expect(blocked).toContainText(`@${samName}`);
     await blocked.getByRole('button', { name: /^Unblock/ }).click();
     await expect(blocked).toContainText('You haven’t blocked anyone.');
+    await other.close();
+});
+
+test('an invite link makes friends of someone who signs up through it', async ({
+    page: sam,
+    browser,
+}) => {
+    test.slow();
+    const { username: samName } = await signInAsNewUser(sam);
+    await sam.getByRole('link', { name: 'Friends' }).click();
+    await sam.getByRole('button', { name: 'Make an invite link' }).click();
+    const link = await sam.getByLabel('Your invite link').inputValue();
+
+    const other = await browser.newContext();
+    const alex = await other.newPage();
+    // The token must never reach the server in an address.
+    const token = new URL(link).hash.slice(1);
+    const leaks: string[] = [];
+    alex.on('request', (request) => {
+        const { url, headers } = {
+            url: request.url(),
+            headers: JSON.stringify(request.headers()),
+        };
+        if (url.split('#')[0]?.includes(token) || headers.includes(token)) {
+            leaks.push(url);
+        }
+    });
+    await alex.goto(link);
+    await expect(alex.getByText(`(@${samName})`)).toBeVisible();
+    await expect(alex).toHaveURL('/invite');
+    await expect(
+        alex.getByRole('link', { name: 'Create an account' }),
+    ).toBeVisible();
+
+    // Signing up, and the emailed link, come back to the invite.
+    await signUpAndVerify(alex);
+    await alex.getByRole('button', { name: 'Become friends' }).click();
+    await alex.getByRole('link', { name: 'See your friends' }).click();
+    await expect(
+        alex.getByRole('region', { name: 'Your friends' }),
+    ).toContainText(`@${samName}`);
+    expect(leaks).toEqual([]);
+
+    // It's used up.
+    await alex.goto('/');
+    await alex.goto(link);
+    await expect(
+        alex.getByRole('heading', { name: 'This invite link doesn’t work' }),
+    ).toBeVisible();
     await other.close();
 });

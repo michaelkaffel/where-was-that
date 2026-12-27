@@ -5,6 +5,7 @@ import CheckEmail from './pages/CheckEmail';
 import ForgotPassword from './pages/ForgotPassword';
 import Friends from './pages/Friends';
 import Home from './pages/Home';
+import InvitePage from './pages/InvitePage';
 import NotFound from './pages/NotFound';
 import PlacePage from './pages/PlacePage';
 import ResetPassword from './pages/ResetPassword';
@@ -28,6 +29,7 @@ export const routes: RouteObject[] = [
     { path: '/reset-password', element: <ResetPassword /> },
     { path: '/settings', element: <Settings /> },
     { path: '/friends', element: <Friends /> },
+    { path: '/invite', element: <InvitePage /> },
     { path: '/categories/:id', element: <CategoryPage /> },
     { path: '/places/new', element: <AddPlace /> },
     { path: '/places/:id', element: <PlacePage /> },

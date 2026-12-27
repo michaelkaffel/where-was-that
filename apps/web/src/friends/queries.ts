@@ -1,8 +1,12 @@
 import {
+    acceptInviteResultSchema,
     blockListSchema,
     FRIEND_REQUESTS_PER_DAY,
     friendListSchema,
     friendRequestsSchema,
+    inviteDetailsSchema,
+    INVITES_PER_DAY,
+    inviteSchema,
     sendFriendRequestResultSchema,
 } from '@wwt/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -59,6 +63,38 @@ export const useSendRequest = () => {
     });
 };
 
+/** Makes a link for one person. Its token is never sent again. */
+export const useCreateInvite = () =>
+    useMutation({
+        mutationFn: () => request('/invites', inviteSchema, { method: 'POST' }),
+    });
+
+/** Who an invite link is from. */
+export const useInviteDetails = (token: string | null) =>
+    useQuery({
+        queryKey: ['invite', token],
+        queryFn: () =>
+            request('/invites/look', inviteDetailsSchema, {
+                method: 'POST',
+                body: { token },
+            }),
+        enabled: token !== null,
+        // Used up by accepting it, which mustn't replace the good news.
+        staleTime: Infinity,
+    });
+
+export const useAcceptInvite = () => {
+    const reload = useReload();
+    return useMutation({
+        mutationFn: (token: string) =>
+            request('/invites/accept', acceptInviteResultSchema, {
+                method: 'POST',
+                body: { token },
+            }),
+        onSuccess: reload,
+    });
+};
+
 const CHANGES = {
     accept: {
         method: 'POST',
@@ -101,6 +137,9 @@ const MESSAGES: Record<string, string> = {
         'You’ve blocked them. Unblock them in settings first, then send a request.',
     request_pending: 'You’ve already sent that request. It’s still pending.',
     friend_request_limit: `You can send ${FRIEND_REQUESTS_PER_DAY} requests a day. Try again tomorrow.`,
+    invite_limit: `You can make ${INVITES_PER_DAY} invite links a day. Try again tomorrow.`,
+    invite_gone:
+        'This link has already been used, or it’s expired. Ask your friend for a new one.',
     invalid_request: 'Enter a username or an email address.',
     not_found: 'That’s no longer possible. The list is up to date now.',
 };

@@ -4,6 +4,7 @@ import Alert from '../components/Alert';
 import Button from '../components/Button';
 import PageLayout from '../components/PageLayout';
 import AddFriend from '../friends/AddFriend';
+import InviteFriend from '../friends/InviteFriend';
 import { IncomingRequests, SentRequests } from '../friends/FriendRequests';
 import styles from '../friends/friends.module.css';
 import FriendsList from '../friends/FriendsList';
@@ -18,6 +19,7 @@ const FriendsView = () => {
     return (
         <PageLayout title="Friends">
             <AddFriend />
+            <InviteFriend />
             {loaded ? (
                 <>
                     <IncomingRequests requests={requests.data.incoming} />

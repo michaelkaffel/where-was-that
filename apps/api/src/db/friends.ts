@@ -39,7 +39,7 @@ const daysAgo = (days: number) =>
     new Date(Date.now() - days * DAY_MS).toISOString();
 
 /** A user as others see them: the shared UserSummary, never the email. */
-const summary = {
+export const summary = {
     id: users.id,
     username: users.username,
     displayName: users.displayName,
@@ -49,7 +49,7 @@ const summary = {
 const byName = [sql`lower(${users.displayName})`, users.username] as const;
 
 /** The two as their friendships row orders them. */
-const pairOf = (a: string, b: string) =>
+export const pairOf = (a: string, b: string) =>
     a < b ? { userLowId: a, userHighId: b } : { userLowId: b, userHighId: a };
 
 const isPair = (a: string, b: string) => {
@@ -87,6 +87,10 @@ const isFromTo = (senderId: string, recipientId: string) =>
     );
 
 const isBetween = (a: string, b: string) => or(isFromTo(a, b), isFromTo(b, a));
+
+/** Deletes every request between the two, once they're friends. */
+export const deleteRequestsBetween = (db: Db, a: string, b: string) =>
+    db.delete(friendRequests).where(isBetween(a, b));
 
 /** Deletes every share between the two, in both directions. */
 const deleteSharesBetween = (db: Db, a: string, b: string) => {
@@ -343,7 +347,7 @@ export const acceptRequest = async (
             })
             .onConflictDoNothing()
             .returning({ status: friendships.status }),
-        db.delete(friendRequests).where(isBetween(userId, senderId)),
+        deleteRequestsBetween(db, userId, senderId),
     ]);
     return added.length > 0;
 };
