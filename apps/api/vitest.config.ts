@@ -35,6 +35,8 @@ export default defineConfig({
         setupFiles: ['./test/apply-migrations.ts'],
         // Password hashing is deliberately slow (PBKDF2 at 600k iterations,
         // in JavaScript), so auth tests take seconds; CI runners are slower.
+        // Setup signs users up too, so it gets as long.
         testTimeout: 20_000,
+        hookTimeout: 20_000,
     },
 });
