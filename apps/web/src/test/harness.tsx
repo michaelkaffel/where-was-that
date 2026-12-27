@@ -59,6 +59,7 @@ export const stubApi = (
                 body: { items: [], nextCursor: null, unreadCount: 0 },
             },
             '/api/shared': { body: { places: [] } },
+            '/api/activity': { body: { items: [], nextCursor: null } },
             '/api/blocks': { body: { blocked: [] } },
             '/api/auth/get-session': {
                 body: user === null ? null : { session: {}, user },

@@ -1,6 +1,7 @@
 import { APP_NAME } from '@wwt/shared';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import ActivityPane from '../activity/ActivityPane';
 import { signOut } from '../auth/api';
 import Avatar from '../avatar/Avatar';
 import SessionCheck from '../auth/SessionCheck';
@@ -97,6 +98,7 @@ const Home = () => {
                     </div>
                     <CategoryLinks />
                     <PlacesMap />
+                    <ActivityPane userId={user.id} />
                 </>
             )}
         </main>

@@ -1,5 +1,5 @@
 import { newId, type Place, type SharedPlace } from '@wwt/shared';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapProps } from '../map/MapCanvas';
@@ -158,8 +158,16 @@ describe('the map of places', () => {
             signedInUser,
         );
         const router = renderAt('/');
+        // The activity feed below has an All and a Mine of its own.
         const click = (name: string) =>
-            userEvent.click(screen.getByRole('button', { name }));
+            userEvent.click(
+                (name === 'Favorites only'
+                    ? screen
+                    : within(
+                          screen.getByRole('group', { name: 'Whose places' }),
+                      )
+                ).getByRole('button', { name }),
+            );
         const shown = () => [
             screen.queryByText(/^Suttle Lake at/) !== null,
             screen.queryByText(FRIENDS) !== null,
@@ -208,7 +216,9 @@ describe('the map of places', () => {
         stubApi({ '/api/places': { body: { places: [place] } } }, signedInUser);
         renderAt('/?show=shared');
         expect(await screen.findByText(/^Suttle Lake at/)).toBeTruthy();
-        expect(screen.queryByRole('group')).toBeNull();
+        expect(
+            screen.queryByRole('group', { name: 'Whose places' }),
+        ).toBeNull();
     });
 
     it('still shows the user’s own when friends’ can’t be loaded', async () => {

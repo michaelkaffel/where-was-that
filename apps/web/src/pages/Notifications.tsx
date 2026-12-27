@@ -7,6 +7,7 @@ import Avatar from '../avatar/Avatar';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
 import PageLayout from '../components/PageLayout';
+import ShowOlder from '../components/ShowOlder';
 import styles from '../notifications/notifications.module.css';
 import { sharedPlacePath } from '../sharing/paths';
 import { useMarkRead, useNotifications } from '../notifications/queries';
@@ -116,22 +117,7 @@ const NotificationsList = () => {
                     <Item key={each.id} notification={each} />
                 ))}
             </ul>
-            {list.isFetchNextPageError && (
-                <Alert tone="error">Couldn’t load more. Try again.</Alert>
-            )}
-            {list.hasNextPage && (
-                <div>
-                    <Button
-                        variant="secondary"
-                        inline
-                        busy={list.isFetchingNextPage}
-                        busyText="Loading…"
-                        onClick={() => void list.fetchNextPage()}
-                    >
-                        Show older
-                    </Button>
-                </div>
-            )}
+            <ShowOlder list={list} />
         </>
     );
 };

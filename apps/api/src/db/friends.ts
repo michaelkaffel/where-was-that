@@ -21,6 +21,7 @@ import {
     sql,
 } from 'drizzle-orm';
 import type { Db } from '.';
+import { announceFriendship, deleteFriendEventsBetween } from './activity';
 import {
     clearRequestNotification,
     deleteNotificationsBetween,
@@ -373,7 +374,7 @@ export const acceptRequest = async (
         ...settleRequests(db, userId, senderId),
     ]);
     if (added.length === 0) return false;
-    await notify(db, senderId, 'friend_accepted', userId);
+    await announceFriendship(db, userId, senderId);
     return true;
 };
 
@@ -449,6 +450,7 @@ export const unfriend = async (
             .returning({ status: friendships.status }),
         deleteSharesBetween(db, userId, friendId),
         deleteNotificationsBetween(db, userId, friendId),
+        deleteFriendEventsBetween(db, userId, friendId),
     ]);
     return removed.length > 0;
 };
@@ -483,6 +485,7 @@ export const block = async (
             .where(isBetween(userId, otherId)),
         deleteSharesBetween(db, userId, otherId),
         deleteNotificationsBetween(db, userId, otherId),
+        deleteFriendEventsBetween(db, userId, otherId),
     ]);
 };
 

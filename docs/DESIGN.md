@@ -79,7 +79,7 @@ Draft schema:
 | friendships | user\_low\_id, user\_high\_id, requested\_by, status (accepted, blocked), created\_at, accepted\_at | CHECK user\_low\_id < user\_high\_id makes each pair unique regardless of direction. requested\_by is one of the pair: who asked to be friends, or who blocked. accepted\_at is set exactly when the status is accepted |
 | friend\_requests | id, sender\_id → users, sent\_to, recipient\_id → users (nullable), created\_at, declined\_at, cancelled\_at (nullable) | Unanswered requests. sent\_to is the username or email as typed, all the sender is shown; recipient\_id is who it reaches, null when nobody does (see Friends and sharing). UNIQUE(sender\_id, sent\_to) while not cancelled. ON DELETE SET NULL for the recipient, so a deleted account doesn't show |
 | place\_shares | place\_id, shared\_with\_user\_id, include\_notes, shared\_at | PK(place\_id, shared\_with\_user\_id); view only at launch, so no permission column yet; rows deleted when the friendship ends |
-| activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), friend\_id → users (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC). place\_id is set for place events and friend\_id for friend\_accepted. A friend's events show only for places shared with you; friend\_accepted shows only in the two friends' own feeds, since friend lists are private. ON DELETE CASCADE from places |
+| activity\_events | id, actor\_id → users, type (place\_added, place\_shared, friend\_accepted), place\_id → places (nullable), friend\_id → users (nullable), created\_at | Feeds the dashboard activity pane; index on (actor\_id, created\_at DESC). place\_id is set for place events and friend\_id for friend\_accepted. A friend's events show only for places shared with you; friend\_accepted shows only in the two friends' own feeds, since friend lists are private, and is deleted when the friendship ends. ON DELETE CASCADE from places |
 | notifications | id, user\_id → users, type (friend\_request, friend\_accepted, place\_shared), actor\_id → users, place\_id → places (nullable), read\_at (nullable), created\_at | In-app only; ON DELETE CASCADE from places; index on (user\_id, read\_at, created\_at DESC) for the unread badge |
 | invites | token\_hash, inviter\_id → users, created\_at, expires\_at, used\_by → users (nullable), used\_at | Personal invite links, each for one person; only the token's hash is stored; accepting one makes the two friends |
 
@@ -189,12 +189,16 @@ Decided 2026-12-22: our own copy of the map, covering North and Central America 
 
 ## Dashboard
 
-The dashboard needs a fuller design pass later. At launch it holds four panes:
+The dashboard is the home page: the map first, with the panes below it, side by side on a computer and stacked on a phone. It needs a fuller design pass later. At launch it holds four panes:
 
 - **Recently added places:** a scrollable column, newest first.
 - **Quick links:** one per category page, custom categories included.
 - **Friends:** the friend list and pending requests.
-- **Activity:** a feed filtered by All, Mine or Friends, read from `activity_events`. A friend's activity shows only for places they have shared with you.
+- **Activity** (built 2026-12-26, `apps/api/src/db/activity.ts`): a feed filtered by All, Mine or Friends, read from `activity_events`, a page at a time. The filter is kept in the address (`?activity=mine`).
+  - **Mine** is what the user did: places added, places shared (without saying with whom), and friend requests and invites they accepted.
+  - **Friends** is places friends shared with them, and people who accepted them. A friend *adding* a place never shows, only sharing it: one line per place, and nothing about places that aren't shared.
+  - **What's gone leaves no trace:** a share that ended, a deleted place, and a friendship that ended or was blocked all drop out of the feed.
+  - **Dates never come before the user joined,** since the welcome friend first shared its places earlier than that.
 
 ## Offline capture and sync
 

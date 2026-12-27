@@ -68,7 +68,11 @@ test('a place shared with a friend shows for them until it isn’t', async ({
 
     await alex.reload();
     await alex.getByRole('link', { name: 'Notifications (1 unread)' }).click();
-    await alex.getByRole('link', { name: 'Suttle Lake' }).click();
+    // Not the activity feed's link, on the page being left.
+    await alex
+        .getByRole('list', { name: 'Notifications' })
+        .getByRole('link', { name: 'Suttle Lake' })
+        .click();
     await expect(alex.getByRole('heading', { level: 1 })).toHaveText(
         'Suttle Lake',
     );
@@ -90,11 +94,15 @@ test('a place shared with a friend shows for them until it isn’t', async ({
     await alex.getByRole('link', { name: 'Where Was That' }).click();
     const map = alex.getByRole('region', { name: 'Map of your places' });
     await expect(map.getByRole('button', { name: pin })).toBeVisible();
-    await alex.getByRole('button', { name: 'Mine' }).click();
+    await expect(
+        alex
+            .getByRole('list', { name: 'Activity' })
+            .getByText('Trail Tester shared Suttle Lake with you.'),
+    ).toBeVisible();
+    const whose = alex.getByRole('group', { name: 'Whose places' });
+    await whose.getByRole('button', { name: 'Mine' }).click();
     await expect(map.getByRole('button', { name: pin })).toHaveCount(0);
-    await alex
-        .getByRole('button', { name: 'Shared with me', exact: true })
-        .click();
+    await whose.getByRole('button', { name: 'Shared with me' }).click();
     await map.getByRole('button', { name: pin }).click();
     await map.getByRole('link', { name: 'View place' }).click();
     await expect(alex).toHaveURL(`/shared/${id}`);

@@ -1,4 +1,5 @@
 import {
+    activityPageSchema,
     newId,
     notificationPageSchema,
     type Place,
@@ -139,6 +140,22 @@ describe('a new account', () => {
         for (const { sharedAt, happenedAt } of rows) {
             expect(sharedAt).toBe(happenedAt);
         }
+    });
+
+    it('has the places in its activity, dated from when it joined', async () => {
+        const { cookie, userId } = await signedIn();
+        const { items } = activityPageSchema.parse(
+            await (await send('GET', '/activity', { cookie })).json(),
+        );
+        expect(items.map(({ type }) => type)).toEqual([
+            'place_shared',
+            'place_shared',
+        ]);
+        const [user] = await db
+            .select({ createdAt: users.createdAt })
+            .from(users)
+            .where(eq(users.id, userId));
+        expect(items[0]?.createdAt).toBe(user?.createdAt);
     });
 
     it('still works where there is none', async () => {

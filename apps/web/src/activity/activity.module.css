@@ -1,0 +1,12 @@
+.section {
+    display: grid;
+    gap: var(--space-3);
+    /* A comfortable line, however wide the page. */
+    max-width: 38rem;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
