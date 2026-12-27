@@ -69,7 +69,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] TanStack Query in the web app for API data, with the first feature that reads it (DESIGN.md, Frontend state) ([#42](https://github.com/michaelkaffel/where-was-that/pull/42))
 - [x] Custom categories API, with the three defaults created at signup, and `requireCanAdd`, the one plan-limit check ([#40](https://github.com/michaelkaffel/where-was-that/pull/40))
 - [x] Custom categories in the web app: the category page at `/categories/:id`, adding, renaming and deleting, with the first signed-in end-to-end test ([#42](https://github.com/michaelkaffel/where-was-that/pull/42))
-- [x] End-to-end: v1's journey (sign up, log in, add a place with a photo, delete it, delete the account), in one test
+- [x] End-to-end: v1's journey (sign up, log in, add a place with a photo, delete it, delete the account), in one test ([#52](https://github.com/michaelkaffel/where-was-that/pull/52))
 - [x] Places and notes API: safe retries of device-made ids, favorites, and the place limit through `requireCanAdd` (DESIGN.md, Places and notes) ([#43](https://github.com/michaelkaffel/where-was-that/pull/43))
 - [x] The basic map, brought forward from step 10: North and Central America's tiles from R2 through the Worker, and the user's places pinned on the home page (DESIGN.md, Maps) ([#44](https://github.com/michaelkaffel/where-was-that/pull/44))
 - [x] Adding places in the web app: the place form at `/places/new`, with a map pin, and places on the category pages ([#45](https://github.com/michaelkaffel/where-was-that/pull/45))
