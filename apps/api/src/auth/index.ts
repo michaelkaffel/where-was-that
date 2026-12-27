@@ -11,6 +11,7 @@ import { betterAuth } from 'better-auth/minimal';
 import { username } from 'better-auth/plugins/username';
 import { createDb, type Db, schema } from '../db';
 import { addDefaultCategories } from '../db/categories';
+import { befriendWelcomeFriend } from '../db/welcome';
 import { sendEmail } from '../email/send';
 import {
     emailChangeApprovalEmail,
@@ -239,13 +240,18 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
                         },
                     }),
                     // The user row is already saved here, so a failure is
-                    // logged rather than failing the sign-up; listing the
-                    // categories creates any that are missing.
+                    // logged rather than failing the sign-up. Listing the
+                    // categories creates any that are missing; an account
+                    // can do without the welcome friend.
                     after: async (user) => {
-                        try {
-                            await addDefaultCategories(db, user.id);
-                        } catch (error) {
-                            console.error(error);
+                        const results = await Promise.allSettled([
+                            addDefaultCategories(db, user.id),
+                            befriendWelcomeFriend(db, user.id),
+                        ]);
+                        for (const result of results) {
+                            if (result.status === 'rejected') {
+                                console.error(result.reason);
+                            }
                         }
                     },
                 },

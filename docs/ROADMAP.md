@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is under way: friend requests, invite links, in-app notifications and view-only sharing are done, friends' places are on the map, and they can be saved as copies; the welcome friend is next.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 | 3 | Backend and web app scaffold | ✅ Done |
 | 4 | Auth | ✅ Done |
 | 5 | Port existing features | ✅ Done |
-| 6 | Friends, sharing and notifications | 🚧 In progress |
+| 6 | Friends, sharing and notifications | ✅ Done |
 | 7 | Dashboard, activity and admin | ⬜ |
 | 8 | Demo mode | ⬜ |
 | 9 | Frontend redesign | ⬜ |
@@ -80,7 +80,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Address search on the place form, through Geoapify, and the address for "Use my location" (DESIGN.md, Places and notes) ([#50](https://github.com/michaelkaffel/where-was-that/pull/50))
 - [x] Favorites: a filter for the lists and the map, kept in the URL (DESIGN.md, Frontend state), in place of v1's favorites list ([#51](https://github.com/michaelkaffel/where-was-that/pull/51))
 
-## 6. Friends, sharing and notifications
+## 6. Friends, sharing and notifications ✅
 
 - [x] Friend requests by username or email, accept, decline, cancel, unfriend, block and unblock, on the friends page (DESIGN.md, Friends and sharing) ([#53](https://github.com/michaelkaffel/where-was-that/pull/53))
 - [x] Invite links, each for one person, which make friends at once (DESIGN.md, Friends and sharing) ([#54](https://github.com/michaelkaffel/where-was-that/pull/54))
@@ -88,7 +88,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] View-only sharing with chosen friends, notes included or not, and "Shared with me" (DESIGN.md, Friends and sharing) ([#56](https://github.com/michaelkaffel/where-was-that/pull/56))
 - [x] Friends' places on the map: All, Mine or Shared with me on the main map, and a map on "Shared with me" with a switch for each friend ([#57](https://github.com/michaelkaffel/where-was-that/pull/57))
 - [x] Saved copies of friends' places, with their own photo and without the notes (DESIGN.md, Friends and sharing) ([#58](https://github.com/michaelkaffel/where-was-that/pull/58))
-- [ ] The welcome friend: a system account for Michael, friended and sharing its places at signup
+- [x] The welcome friend: a system account for Michael, friended and sharing its places at signup, seeded from the repository on each deploy (DESIGN.md, Friends and sharing)
 
 ## 7. Dashboard, activity and admin
 
@@ -121,6 +121,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [ ] Add a `dev` branch with `main`'s ruleset: `dev` deploys staging to `beta.where-was-that.com`, `main` deploys production; Dependabot targets `dev`
 - [ ] Point `where-was-that.com` at v2's production Worker
+- [ ] Seed the welcome friend in production (`db:seed:production`) after its migrations and before anyone signs up, and on each deploy from CI
 - [ ] Put `beta.where-was-that.com`, and the staging Worker's preview URLs, behind Cloudflare Access
 - [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker
 - [ ] Archive the `where-was-that-v1` repo; consolidate the Google Cloud projects

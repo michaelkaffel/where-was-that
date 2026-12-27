@@ -8,13 +8,19 @@ import ConfirmChange from './ConfirmChange';
 import styles from './friends.module.css';
 import Person from './Person';
 
-const FriendItem = ({ user }: Friend) => {
+const FriendItem = ({ user, isWelcome }: Friend) => {
     const { data: places } = useSharedPlaces();
     const count =
         places?.filter(({ owner }) => owner.id === user.id).length ?? 0;
     const [asking, setAsking] = useState<'unfriend' | 'block' | null>(null);
     return (
         <Person user={user}>
+            {isWelcome && (
+                <p className={styles.note}>
+                    Made Where Was That, and shares a few favorite places with
+                    everyone who joins.
+                </p>
+            )}
             {count > 0 && (
                 <Link to={sharedWithMePath(user.id)}>
                     {count} {count === 1 ? 'place' : 'places'} shared with you
@@ -24,6 +30,7 @@ const FriendItem = ({ user }: Friend) => {
                 <ConfirmChange
                     change={asking}
                     user={user}
+                    isWelcome={isWelcome}
                     onCancel={() => setAsking(null)}
                 />
             ) : (

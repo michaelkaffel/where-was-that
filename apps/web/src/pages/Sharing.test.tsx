@@ -45,6 +45,7 @@ const AT = '2026-12-26T12:00:00.000Z';
 const friends: Friend[] = [alex, kit].map((user) => ({
     user,
     friendsSince: AT,
+    isWelcome: false,
 }));
 
 const [campsites] = defaultCategories as [Category];
@@ -208,6 +209,24 @@ describe('sharing a place', () => {
             ).toBeNull(),
         );
         expect(screen.getByRole('checkbox', { name: /^Kit/ })).toBeTruthy();
+    });
+
+    it('leaves out the welcome friend, who’d never see it', async () => {
+        open(PATH, {
+            '/api/friends': {
+                body: {
+                    friends: [
+                        { user: alex, friendsSince: AT, isWelcome: true },
+                    ],
+                },
+            },
+            [SHARES]: { body: { shares: [] } },
+        });
+        const sharing = await section();
+        expect(
+            await within(sharing).findByRole('link', { name: 'Add a friend' }),
+        ).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Share…' })).toBeNull();
     });
 
     it('points to the friends page without any', async () => {

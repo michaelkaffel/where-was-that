@@ -37,7 +37,7 @@ const saveCopy = async (
     let imageKey: string | null = null;
     if (original.imageKey !== null) {
         await limitUploads(c);
-        imageKey = await copyPhoto(c.env.PHOTOS, userId, original.imageKey);
+        imageKey = await copyPhoto(c.env, userId, original.imageKey);
     }
     try {
         await insertPlace(db, userId, {
@@ -88,10 +88,7 @@ const shared = new Hono<SignedIn & Cacheable>()
             pathId(c.req.param('placeId')),
         );
         if (place === undefined || place.imageKey === null) throw notFound();
-        return serveImage(
-            c,
-            await readPhoto(c.env.PHOTOS, place.imageKey, size.data),
-        );
+        return serveImage(c, await readPhoto(c.env, place.imageKey, size.data));
     })
     /** The viewer's own star; the owner never sees it. */
     .put('/:placeId/favorite', async (c) => {

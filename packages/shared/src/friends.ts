@@ -77,6 +77,11 @@ export type FriendRequests = z.infer<typeof friendRequestsSchema>;
 export const friendSchema = z.object({
     user: userSummarySchema,
     friendsSince: timestampSchema,
+    /**
+     * The account everyone starts out friends with. Nobody reads it, so
+     * places can't be shared with it, and unfriending it is for good.
+     */
+    isWelcome: z.boolean(),
 });
 
 export type Friend = z.infer<typeof friendSchema>;

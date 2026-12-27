@@ -12,7 +12,7 @@ import { requireUser, type SignedIn } from '../http/require-user';
 import { pathId } from '../http/validate';
 import { inBackground } from '../photos/background';
 import { limitUploads, readForm, readImage, serveImage } from '../photos/http';
-import { deleteAvatar, storeAvatar } from '../photos/storage';
+import { deleteAvatar, readStored, storeAvatar } from '../photos/storage';
 
 type Ctx = Context<SignedIn & Cacheable>;
 
@@ -57,7 +57,7 @@ const users = new Hono<SignedIn & Cacheable>()
         }
         const avatarKey = await findAvatarKey(db, id);
         if (typeof avatarKey !== 'string') throw notFound();
-        return serveImage(c, await c.env.PHOTOS.get(avatarKey));
+        return serveImage(c, await readStored(c.env, avatarKey));
     });
 
 export default users;
