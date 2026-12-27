@@ -1,8 +1,8 @@
 import { INVITE_DAYS, type Invite, type UserSummary } from '@wwt/shared';
 import { and, count, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '.';
+import { announceFriendship } from './activity';
 import { pairOf, settleRequests, summary } from './friends';
-import { notify } from './notifications';
 import { friendships, invites, users } from './schema';
 
 // Personal invite links (DESIGN.md, Friends and sharing). The token is the
@@ -138,6 +138,6 @@ export const acceptInvite = async (
         ...settleRequests(db, userId, inviterId),
     ]);
     if (added.length === 0) return false;
-    await notify(db, inviterId, 'friend_accepted', userId);
+    await announceFriendship(db, userId, inviterId);
     return true;
 };

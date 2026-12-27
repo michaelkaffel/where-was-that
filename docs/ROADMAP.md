@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is next.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is under way: the activity feed is done, and the dashboard's other panes are next, then the admin panel.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 | 4 | Auth | ✅ Done |
 | 5 | Port existing features | ✅ Done |
 | 6 | Friends, sharing and notifications | ✅ Done |
-| 7 | Dashboard, activity and admin | ⬜ |
+| 7 | Dashboard, activity and admin | 🚧 In progress |
 | 8 | Demo mode | ⬜ |
 | 9 | Frontend redesign | ⬜ |
 | 10 | Offline mode | ⬜ |
@@ -93,7 +93,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 7. Dashboard, activity and admin
 
 - [ ] Dashboard panes: recent places, quick links, friends, activity
-- [ ] Activity feed (All, Mine, Friends)
+- [x] Activity feed (All, Mine, Friends), on the home page under the map
 - [ ] Admin panel, including the plan field
 
 ## 8. Demo mode
