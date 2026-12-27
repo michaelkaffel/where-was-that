@@ -94,7 +94,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [x] Dashboard panes: recent places, quick links, friends, activity ([#61](https://github.com/michaelkaffel/where-was-that/pull/61))
 - [x] Activity feed (All, Mine, Friends), on the home page under the map ([#60](https://github.com/michaelkaffel/where-was-that/pull/60))
-- [x] Admin panel: accounts, plans and deleting, with admins made by a command (DESIGN.md, Admin panel)
+- [x] Admin panel: accounts, plans and deleting, with admins made by a command (DESIGN.md, Admin panel) ([#63](https://github.com/michaelkaffel/where-was-that/pull/63))
 
 ## 8. Demo mode
 
