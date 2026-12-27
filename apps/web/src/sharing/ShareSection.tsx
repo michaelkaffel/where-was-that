@@ -26,6 +26,8 @@ const ShareSection = ({ placeId }: { placeId: string }) => {
     const headingId = useId();
     const shares = useShares(placeId);
     const friends = useFriends();
+    // Nobody would see what's shared with the welcome friend.
+    const canPick = friends.data?.filter(({ isWelcome }) => !isWelcome) ?? [];
     const [open, setOpen] = useState(false);
 
     const content = () => {
@@ -51,7 +53,7 @@ const ShareSection = ({ placeId }: { placeId: string }) => {
                 <p>Loading…</p>
             );
         }
-        if (friends.data.length === 0) {
+        if (canPick.length === 0) {
             return (
                 <p>
                     Only you can see this place.{' '}
@@ -64,7 +66,7 @@ const ShareSection = ({ placeId }: { placeId: string }) => {
             return (
                 <ShareForm
                     placeId={placeId}
-                    friends={friends.data}
+                    friends={canPick}
                     shares={shares.data}
                     onClose={() => setOpen(false)}
                 />

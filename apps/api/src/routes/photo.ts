@@ -73,10 +73,7 @@ const photo = new Hono<SignedIn & Cacheable>()
         if (!size.success) throw notFound();
         const { imageKey } = await requirePlace(c);
         if (imageKey === null) throw notFound();
-        return serveImage(
-            c,
-            await readPhoto(c.env.PHOTOS, imageKey, size.data),
-        );
+        return serveImage(c, await readPhoto(c.env, imageKey, size.data));
     });
 
 export default photo;

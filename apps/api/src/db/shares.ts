@@ -57,7 +57,8 @@ export const listShares = (db: Db, placeId: string): Promise<PlaceShare[]> =>
 
 /**
  * Shares the place with exactly these friends, telling the ones it's new to.
- * Changes nothing and returns false if any of them isn't a friend.
+ * Changes nothing and returns false if any of them isn't a friend to share
+ * with.
  */
 export const setShares = async (
     db: Db,
@@ -69,7 +70,12 @@ export const setShares = async (
         listFriends(db, ownerId),
         listShares(db, placeId),
     ]);
-    const friendIds = new Set(friends.map(({ user }) => user.id));
+    // Nobody would see what's shared with the welcome friend.
+    const friendIds = new Set(
+        friends
+            .filter(({ isWelcome }) => !isWelcome)
+            .map(({ user }) => user.id),
+    );
     if (!shares.every(({ userId }) => friendIds.has(userId))) return false;
 
     const had = new Set(current.map(({ user }) => user.id));

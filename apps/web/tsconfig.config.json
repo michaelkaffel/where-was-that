@@ -13,6 +13,7 @@
         "security-headers-plugin.test.ts",
         "vitest.config.ts",
         "cloudflare.config.ts",
+        "scripts",
         ".cloudflare/types"
     ]
 }

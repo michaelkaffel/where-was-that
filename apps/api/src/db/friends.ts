@@ -145,15 +145,19 @@ export const listFriends = async (
     userId: string,
 ): Promise<Friend[]> => {
     const rows = await db
-        .select({ user: summary, acceptedAt: friendships.acceptedAt })
+        .select({
+            user: summary,
+            acceptedAt: friendships.acceptedAt,
+            isWelcome: users.isSystem,
+        })
         .from(friendships)
         .innerJoin(users, isOtherOf(userId))
         .where(eq(friendships.status, 'accepted'))
         .orderBy(...byName);
-    return rows.map(({ user, acceptedAt }) => {
+    return rows.map(({ user, acceptedAt, isWelcome }) => {
         // The database sets it exactly when the status is accepted.
         if (acceptedAt === null) throw new Error('Accepted, but not when');
-        return { user, friendsSince: acceptedAt };
+        return { user, friendsSince: acceptedAt, isWelcome };
     });
 };
 

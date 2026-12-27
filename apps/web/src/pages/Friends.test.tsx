@@ -124,7 +124,9 @@ describe('answering a request', () => {
             }),
             '/api/friends': () => ({
                 body: {
-                    friends: friends ? [{ user: alex, friendsSince: AT }] : [],
+                    friends: friends
+                        ? [{ user: alex, friendsSince: AT, isWelcome: false }]
+                        : [],
                 },
             }),
             [`/api/friends/requests/${alex.id}/accept`]: () => {
@@ -167,8 +169,8 @@ describe('a friend', () => {
         '/api/friends': {
             body: {
                 friends: [
-                    { user: alex, friendsSince: AT },
-                    { user: kit, friendsSince: AT },
+                    { user: alex, friendsSince: AT, isWelcome: false },
+                    { user: kit, friendsSince: AT, isWelcome: false },
                 ],
             },
         },
@@ -194,6 +196,25 @@ describe('a friend', () => {
 });
 
 describe('the friends page', () => {
+    it('is the welcome friend, who can’t be added back', async () => {
+        open({
+            '/api/friends': {
+                body: {
+                    friends: [
+                        { user: alex, friendsSince: AT, isWelcome: true },
+                    ],
+                },
+            },
+        });
+        expect(await screen.findByText(/^Made Where Was That/)).toBeTruthy();
+        await click('Unfriend Alex Rivers…');
+        expect(
+            screen.getByText(
+                /^Unfriend Alex Rivers\?.*can’t add Alex Rivers back/,
+            ),
+        ).toBeTruthy();
+    });
+
     it('offers a retry when it can’t load', async () => {
         let down = true;
         open({

@@ -9,8 +9,21 @@ import {
 // prefix, `photos/<owner>/<id>`, and each size is an object under it. A new
 // photo always gets a new key, so what a key holds never changes. A user's
 // avatar_key is the key of its one object, `photos/<owner>/avatar-<id>`.
+// Keys under `seed/` are the app's own pictures, such as the welcome friend's:
+// WebP files in apps/web/public, deployed with it rather than kept in R2.
 
 export type PhotoFile = { bytes: ArrayBuffer; type: PhotoType };
+
+/** What reading an image needs. */
+type ImageStores = Pick<Env, 'PHOTOS' | 'ASSETS'>;
+
+export type StoredImage = {
+    body: ReadableStream | ArrayBuffer;
+    size: number;
+    type: string;
+};
+
+const SEED = 'seed/';
 
 const folder = (ownerId: string) => `photos/${ownerId}/`;
 
@@ -45,25 +58,51 @@ export const storePhoto = async (
     return imageKey;
 };
 
+/** Reads one image, or null if it's gone. An avatar's key is all of it. */
+export const readStored = async (
+    { PHOTOS, ASSETS }: ImageStores,
+    key: string,
+): Promise<StoredImage | null> => {
+    if (key.startsWith(SEED)) {
+        // The host is ignored; only the path picks the file.
+        const res = await ASSETS.fetch(`https://assets.local/${key}.webp`);
+        const type = res.headers.get('content-type') ?? '';
+        // A missing file gets the app's page instead, with a 200.
+        if (!res.ok || !type.startsWith('image/')) return null;
+        const body = await res.arrayBuffer();
+        return { body, size: body.byteLength, type };
+    }
+    const object = await PHOTOS.get(key);
+    return object === null
+        ? null
+        : {
+              body: object.body,
+              size: object.size,
+              type:
+                  object.httpMetadata?.contentType ??
+                  'application/octet-stream',
+          };
+};
+
 export const readPhoto = (
-    bucket: R2Bucket,
+    stores: ImageStores,
     imageKey: string,
     size: PhotoSize,
-) => bucket.get(objectKey(imageKey, size));
+) => readStored(stores, objectKey(imageKey, size));
 
 /**
  * Copies a photo to a new one of `ownerId`'s, so it outlives the original.
  * Null if its files are gone.
  */
 export const copyPhoto = async (
-    bucket: R2Bucket,
+    stores: ImageStores,
     ownerId: string,
     imageKey: string,
 ): Promise<string | null> => {
     const read = async (size: PhotoSize): Promise<PhotoFile | null> => {
-        const object = await readPhoto(bucket, imageKey, size);
-        if (object === null) return null;
-        const bytes = await object.arrayBuffer();
+        const image = await readPhoto(stores, imageKey, size);
+        if (image === null) return null;
+        const bytes = await new Response(image.body).arrayBuffer();
         const type = sniffType(bytes);
         return type === null ? null : { bytes, type };
     };
@@ -72,7 +111,7 @@ export const copyPhoto = async (
         read('thumbnail'),
     ]);
     if (display === null || thumbnail === null) return null;
-    return storePhoto(bucket, ownerId, { display, thumbnail });
+    return storePhoto(stores.PHOTOS, ownerId, { display, thumbnail });
 };
 
 /**

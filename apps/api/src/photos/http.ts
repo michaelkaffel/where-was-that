@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { ApiFailure, notFound } from '../http/failure';
 import type { Cacheable } from '../http/hardening';
 import type { SignedIn } from '../http/require-user';
-import { sniffType } from './storage';
+import { sniffType, type StoredImage } from './storage';
 import { jpegSize, jpegToWebp } from './webp';
 
 // Taking in and serving images, the same for place photos and avatars
@@ -85,14 +85,13 @@ export const readImage = async (
  * image has a new address, and the viewer's own browser can keep each for
  * good.
  */
-export const serveImage = (c: Ctx, object: R2ObjectBody | null): Response => {
-    if (object === null) throw notFound();
+export const serveImage = (c: Ctx, image: StoredImage | null): Response => {
+    if (image === null) throw notFound();
     c.set('cacheControl', 'private, max-age=31536000, immutable');
-    return new Response(object.body, {
+    return new Response(image.body, {
         headers: {
-            'Content-Type':
-                object.httpMetadata?.contentType ?? 'application/octet-stream',
-            'Content-Length': String(object.size),
+            'Content-Type': image.type,
+            'Content-Length': String(image.size),
             // Not for the next person to sign in on this browser.
             Vary: 'Cookie',
         },

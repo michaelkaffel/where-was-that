@@ -165,6 +165,9 @@ export default defineConfig(({ mode, isPreview }) => {
                 // Photos people upload (DESIGN.md, Image optimization), read
                 // and written only through the API.
                 PHOTOS: bindings.r2({ name: photosBucket }),
+                // The built app's files. The API reads the welcome friend's
+                // photos from them (apps/api/src/photos/storage.ts).
+                ASSETS: bindings.assets(),
                 // Signs session cookies and encrypts auth tokens. Set per
                 // Worker with `cf secrets put BETTER_AUTH_SECRET`; previews
                 // use the staging Worker's. Locally it comes from the
