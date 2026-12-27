@@ -110,6 +110,8 @@ export type SessionUser = {
     username: string;
     /** Null without a photo of their own. */
     avatarKey: string | null;
+    /** Shows the way to the admin panel. The API checks for itself. */
+    isAdmin?: boolean;
 };
 
 /** How long to wait for get-session, so a stalled answer can be retried. */

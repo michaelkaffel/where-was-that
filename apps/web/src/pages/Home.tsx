@@ -89,6 +89,9 @@ const Home = () => {
                         <FriendsLink />
                         <Link to={sharedWithMePath()}>Shared with me</Link>
                         <Link to="/settings">Settings</Link>
+                        {user.isAdmin === true && (
+                            <Link to="/admin">Admin</Link>
+                        )}
                         <button type="button" onClick={() => void leave()}>
                             Sign out
                         </button>

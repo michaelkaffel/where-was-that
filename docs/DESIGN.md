@@ -330,12 +330,30 @@ One settings page, where users manage their own account. v1 has this page with t
 - **Linking Google:** `link-social`, which goes through Google like a sign-in (PKCE and state) and returns to the page. Only a Google account with the same email can be linked (Better Auth's default); linking a different address is left for later if asked for.
 - **Unlinking Google:** `unlink-account` with the link's row id from `list-accounts`. It needs a sign-in in the last 5 minutes (below), and refuses to remove the last way to sign in.
 - **Recent sign-in** (decided 2026-12-21): Better Auth's `freshAge` is 5 minutes, down from a day. Deleting the account without the password, and unlinking Google, need a session that began within it: a Google-only user signs in with Google again just before deleting.
-- **Deleting the account:** `delete-user`, with the password or within 5 minutes of signing in; the typed confirmation is the page's. It deletes the user's row, and the database's cascades delete everything they own (tested in `schema.test.ts`). A system account (the welcome friend) is refused with 403 `SYSTEM_ACCOUNT`; only an admin can remove one. Their photos and avatar are then deleted from R2, after the response (`afterDelete`).
+- **Deleting the account:** `delete-user`, with the password or within 5 minutes of signing in; the typed confirmation is the page's. It deletes the user's row, and the database's cascades delete everything they own (tested in `schema.test.ts`). A system account (the welcome friend) is refused with 403 `SYSTEM_ACCOUNT`; nobody can remove one through the app. Their photos and avatar are then deleted from R2, after the response (`afterDelete`).
 - **The page** (built 2026-12-21, `/settings`; `apps/web/src/pages/Settings.tsx` and `apps/web/src/settings`): one centered column of cards (Profile, Email, Password, Google, Delete account) under a small header, not the auth pages' brand panel. It's a working page inside the app, long enough that half the width would double the scrolling, and it will sit in the app's own navigation once the dashboard exists. Illustrations come to in-app pages at the design step (build step 9) as small spot art for empty states and confirmations, not as a side panel. A signed-out visit goes to `/sign-in?redirect=` and comes back.
   - *Profile* saves only what changed. *Email* refuses the current address before asking the API, and the links return to `/settings?email=link` (with `&error=` on failure), where the notice says which step it was. Both links return to the same address, so the page remembers the new address in `localStorage` when the change starts (`apps/web/src/settings/pending-email.ts`). Not `sessionStorage`: a link clicked in a mail app opens a new tab, which starts with empty session storage. It holds only the person's own new address, nothing that signs in, and lapses after 24 hours with the links. Once the account's email equals it, the confirmation was opened ("Your email is now …", and it's forgotten); before that, the approval ("We've sent a link to …"). A link opened in another browser gets wording that fits either step. Found on the preview, 2026-12-21: the first notice read as if the change were still pending after the final link.
   - *Password:* an account with one changes it (current, new, again); a Google-only account gets **Email me a link** instead, a password reset to its own address, which creates the password (Better Auth's reset adds one when there's none). That proves the person reads the inbox rather than trusting the session alone, and the reset signs out every device.
   - *Google:* **Link Google** goes through Google and returns with `?google=linked` or `?google=failed&error=`. **Unlink** shows only when the account also has a password, and sends the link's row id from `list-accounts`.
   - *Delete account:* opens in place (no modal, so no dialog library yet), asks for the password, and enables the button only once "delete" is typed. A Google-only account first signs in with Google again, returning to `/settings?reauth=delete` with 5 minutes to finish. Afterwards the browser goes home, which says the account was deleted.
+
+## Admin panel
+
+Built 2026-12-27: `/admin` in the app, `/api/admin` in the API (`apps/api/src/routes/admin.ts`). Better Auth's admin plugin wasn't used: it brings roles, bans and signing in as other users, none of which are wanted, and it would add columns beside `is_admin`.
+
+- **What an admin sees:** each account's name, username, email and whether it's confirmed, plan, join date and number of places, searchable by name, username or email. Never what's in an account: no places, notes, photos or friends.
+- **What an admin can do:** move an account between the free and paid plans, and delete it.
+- **Who is an admin** (decided 2026-12-27): only a command run from a Cloudflare login changes it, not the panel, so someone who gets into an admin's account can't make more admins. `pnpm --filter @wwt/web admin:staging <username>` (or `admin:local`, `admin:preview`, `admin:production`), with `--remove` to undo it. The account needs a confirmed email.
+- **Everyone else** gets a 404 from the API and "Page not found" in the app. The role is read from the database on each request, so removing it takes effect at once.
+- **Deleting an account** needs a sign-in in the last 5 minutes, as deleting one's own does, and the page asks for the username to be typed. It deletes what deleting one's own account does, photos included, and signs the person out. They aren't told.
+- **Protected accounts:** an admin's account can't be deleted here (403 `user_is_admin`), one's own included; remove the role first. The welcome friend isn't listed, and can't be changed.
+- **A record:** each plan change and deletion is written to Workers Logs as `AdminAction`, with the ids of the admin and the account.
+
+| Route | What it does |
+| --- | --- |
+| `GET /admin/users` | Accounts, the latest to join first, a page at a time; `?q=` searches |
+| `PUT /admin/users/:id/plan` | Set the plan |
+| `DELETE /admin/users/:id` | Delete the account |
 
 ## Plans and payments
 
@@ -767,7 +785,7 @@ Decisions:
 | Monitoring | Yes, at launch: Workers Logs for request logs and Workers Issues for errors, with browser errors reported through the API (see Monitoring) |
 | Account settings | At launch: display name, username (changeable any time), avatar, email, password, Google link, and deleting the account, which is immediate. See Account settings |
 | Avatars | Initials on a brand-colored circle by default; an uploaded photo, cropped square, shown in a circle |
-| Admin panel | At launch: list and search users, change roles and plans, delete users (Better Auth's admin plugin covers much of this) |
+| Admin panel | At launch: list and search users, change plans, delete users. Admins are made by a command, not in the panel (see Admin panel) |
 | Address search | At launch: autocomplete on the place form through Geoapify, called from the API so its key stays server-side. It also gives the address for "Use my location". See Places and notes |
 | Cutover | v1 stays live until v2 reaches rough parity; v2's staging deploys continuously to beta.where-was-that.com; then where-was-that.com switches to v2's production and v1 infrastructure is retired |
 | Logo | SVG master of the current logo, a simplified mark for small sizes, and a one-page usage guide |

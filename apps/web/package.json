@@ -21,6 +21,10 @@
         "db:seed:staging": "node scripts/seed-welcome.ts b970b864-ec85-4bec-a7af-813920d70be6",
         "db:seed:preview": "node scripts/seed-welcome.ts 08338151-a995-416b-90d4-424a5b14c921",
         "db:seed:production": "node scripts/seed-welcome.ts 8c3e6747-7eca-447d-aeca-6c9933e5f34f",
+        "admin:local": "node scripts/set-admin.ts 00000000-0000-4000-8000-000000000000 --local",
+        "admin:staging": "node scripts/set-admin.ts b970b864-ec85-4bec-a7af-813920d70be6",
+        "admin:preview": "node scripts/set-admin.ts 08338151-a995-416b-90d4-424a5b14c921",
+        "admin:production": "node scripts/set-admin.ts 8c3e6747-7eca-447d-aeca-6c9933e5f34f",
         "typecheck": "cf workers types && git diff --exit-code -- .cloudflare/types && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.config.json && tsc --noEmit -p tsconfig.e2e.json",
         "test": "vitest run",
         "test:e2e": "playwright test"

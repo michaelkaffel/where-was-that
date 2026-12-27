@@ -40,7 +40,7 @@ export const checkedDisplayName = (name: unknown): string => {
 
 /**
  * Better Auth's `beforeDelete`: system accounts (the welcome friend) can't
- * delete themselves; only an admin can remove one.
+ * delete themselves, and the admin panel can't remove one either.
  */
 export const refuseSystemAccount = async (
     db: Db,
