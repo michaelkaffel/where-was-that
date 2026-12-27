@@ -7,13 +7,15 @@ import {
 } from './friends';
 
 describe('friendshipStatusSchema', () => {
-    it('accepts the three stored states', () => {
-        for (const status of ['pending', 'accepted', 'blocked']) {
+    it('accepts the two stored states', () => {
+        for (const status of ['accepted', 'blocked']) {
             expect(friendshipStatusSchema.safeParse(status).success).toBe(true);
         }
     });
     it('rejects anything else, including "none", which is the absence of a row', () => {
         expect(friendshipStatusSchema.safeParse('none').success).toBe(false);
+        // Requests have a table of their own.
+        expect(friendshipStatusSchema.safeParse('pending').success).toBe(false);
     });
 });
 
@@ -27,6 +29,10 @@ describe('sendFriendRequestSchema', () => {
         expect(sendFriendRequestSchema.parse({ to: 'Sam_99' })).toEqual({
             to: 'sam_99',
         });
+    });
+    it('rejects something too long to be an address', () => {
+        const to = `sam@${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(60)}.${'e'.repeat(20)}.com`;
+        expect(sendFriendRequestSchema.safeParse({ to }).success).toBe(false);
     });
     it('rejects something that is neither', () => {
         expect(
@@ -49,7 +55,12 @@ describe('friendRequestsSchema', () => {
             },
             sentAt: '2026-12-18T17:04:05.000Z',
         };
-        const requests = { incoming: [request], outgoing: [] };
+        const sent = {
+            id: newId(),
+            to: 'alex@example.com',
+            sentAt: '2026-12-18T17:04:05.000Z',
+        };
+        const requests = { incoming: [request], outgoing: [sent] };
         expect(friendRequestsSchema.parse(requests)).toEqual(requests);
     });
 });

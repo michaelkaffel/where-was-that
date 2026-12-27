@@ -6,6 +6,7 @@ import { createDb, type Db } from './index';
 import {
     activityEvents,
     categories,
+    friendRequests,
     friendships,
     invites,
     notes,
@@ -218,7 +219,7 @@ describe('friendships', () => {
                     userLowId: high.id,
                     userHighId: low.id,
                     requestedBy: high.id,
-                    status: 'pending',
+                    status: 'blocked',
                 }),
             ),
         ).toMatch(/CHECK constraint failed: friendships_order/);
@@ -233,7 +234,7 @@ describe('friendships', () => {
                     userLowId: low.id,
                     userHighId: high.id,
                     requestedBy: outsider.id,
-                    status: 'pending',
+                    status: 'blocked',
                 }),
             ),
         ).toMatch(/CHECK constraint failed: friendships_requested_by/);
@@ -255,7 +256,7 @@ describe('friendships', () => {
             await failure(
                 db.insert(friendships).values({
                     ...pair,
-                    status: 'pending',
+                    status: 'blocked',
                     acceptedAt: '2026-12-19T00:00:00.000Z',
                 }),
             ),
@@ -270,10 +271,46 @@ describe('friendships', () => {
                     userLowId: low.id,
                     userHighId: high.id,
                     requestedBy: low.id,
-                    status: 'maybe' as unknown as 'pending',
+                    status: 'maybe' as unknown as 'blocked',
                 }),
             ),
         ).toMatch(/CHECK constraint failed: friendships_status/);
+    });
+});
+
+describe('friend requests', () => {
+    it('outlive the account they were for, so nothing shows it went', async () => {
+        const sam = await addUser();
+        const alex = await addUser();
+        await db.insert(friendRequests).values({
+            id: newId(),
+            senderId: sam.id,
+            sentTo: 'alex',
+            recipientId: alex.id,
+        });
+        const sent = () =>
+            db
+                .select({ recipientId: friendRequests.recipientId })
+                .from(friendRequests)
+                .where(eq(friendRequests.senderId, sam.id));
+        await db.delete(users).where(eq(users.id, alex.id));
+        expect(await sent()).toEqual([{ recipientId: null }]);
+        await db.delete(users).where(eq(users.id, sam.id));
+        expect(await sent()).toEqual([]);
+    });
+
+    it('can’t be to oneself', async () => {
+        const sam = await addUser();
+        expect(
+            await failure(
+                db.insert(friendRequests).values({
+                    id: newId(),
+                    senderId: sam.id,
+                    sentTo: 'sam',
+                    recipientId: sam.id,
+                }),
+            ),
+        ).toMatch(/CHECK constraint failed: friend_requests_not_to_self/);
     });
 });
 

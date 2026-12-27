@@ -6,6 +6,7 @@ import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
 import Alert from '../components/Alert';
 import PageLayout from '../components/PageLayout';
+import BlockedSection from '../settings/BlockedSection';
 import DeleteSection from '../settings/DeleteSection';
 import EmailSection from '../settings/EmailSection';
 import GoogleSection from '../settings/GoogleSection';
@@ -135,6 +136,7 @@ const Settings = () => {
             {notice !== null && <Alert tone={notice.tone}>{notice.text}</Alert>}
             <ProfileSection user={user} onSaved={refresh} />
             <EmailSection email={user.email} />
+            <BlockedSection />
             {loadError ? (
                 <Alert tone="error">
                     Couldn’t load your sign-in settings. Reload the page to try

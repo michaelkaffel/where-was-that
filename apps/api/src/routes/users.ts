@@ -4,6 +4,7 @@ import {
     AVATAR_PIXELS,
 } from '@wwt/shared';
 import { type Context, Hono } from 'hono';
+import { mayRecognize } from '../db/friends';
 import { findAvatarKey, setAvatarKey } from '../db/users';
 import { notFound } from '../http/failure';
 import type { Cacheable } from '../http/hardening';
@@ -49,9 +50,12 @@ const users = new Hono<SignedIn & Cacheable>()
     )
     .get('/:id/avatar', async (c) => {
         const id = pathId(c.req.param('id'));
-        // Only your own until there are friends to see it (build step 6).
-        if (id !== c.var.userId) throw notFound();
-        const avatarKey = await findAvatarKey(c.var.db, id);
+        // Your own, a friend's, or someone's who is asking to be one.
+        const { db, userId } = c.var;
+        if (id !== userId && !(await mayRecognize(db, userId, id))) {
+            throw notFound();
+        }
+        const avatarKey = await findAvatarKey(db, id);
         if (typeof avatarKey !== 'string') throw notFound();
         return serveImage(c, await c.env.PHOTOS.get(avatarKey));
     });

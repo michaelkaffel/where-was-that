@@ -51,6 +51,7 @@ const verificationLink = async (email: string): Promise<string> => {
 export const signInAsNewUser = async (page: Page) => {
     const unique = `${Date.now() % 1e9}_${Math.floor(Math.random() * 1e6)}`;
     const email = `signed-in-${unique}@example.com`;
+    const username = `t_${unique}`;
     // Its own caller, to stay under the per-IP auth limit (see auth.spec.ts).
     const octet = () => Math.floor(Math.random() * 250);
     await page.setExtraHTTPHeaders({
@@ -59,7 +60,7 @@ export const signInAsNewUser = async (page: Page) => {
 
     await page.goto('/sign-up');
     await page.getByLabel('Your name').fill('Trail Tester');
-    await page.getByLabel('Username').fill(`t_${unique}`);
+    await page.getByLabel('Username').fill(username);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Create account' }).click();
@@ -69,5 +70,5 @@ export const signInAsNewUser = async (page: Page) => {
 
     await page.goto(await verificationLink(email));
     await expect(page.getByText('Signed in as Trail Tester')).toBeVisible();
-    return { email, password: PASSWORD };
+    return { email, username, password: PASSWORD };
 };

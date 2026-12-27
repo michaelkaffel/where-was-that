@@ -5,16 +5,19 @@ import styles from './ConfirmDelete.module.css';
 type Props = {
     question: string;
     confirmText: string;
+    /** On the button while it's under way. */
+    busyText?: string;
     error: string | null;
     busy: boolean;
     onConfirm: () => void;
     onCancel: () => void;
 };
 
-/** Asks before deleting something for good. */
+/** Asks before deleting something for good, or ending it. */
 const ConfirmDelete = ({
     question,
     confirmText,
+    busyText = 'Deleting…',
     error,
     busy,
     onConfirm,
@@ -28,7 +31,7 @@ const ConfirmDelete = ({
                 variant="danger"
                 inline
                 busy={busy}
-                busyText="Deleting…"
+                busyText={busyText}
                 onClick={onConfirm}
             >
                 {confirmText}
