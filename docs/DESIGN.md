@@ -317,7 +317,7 @@ One settings page, where users manage their own account. v1 has this page with t
 
 - **Profile:** display name, username and avatar.
 - **Username:** can be changed at any time, with no limit. It stays unique regardless of case, and the old name is free for anyone to take at once. Nothing breaks, because friendships, shares and invites refer to the user id, not the username.
-- **Avatar** (built 2026-12-23): shown in a circle everywhere a user appears: the app's header, where it opens settings, and later friend lists, friend requests, shared places, activity and notifications.
+- **Avatar** (built 2026-12-23): shown in a circle everywhere a user appears: the app's header, where it opens the account menu, and later friend lists, friend requests, shared places, activity and notifications.
   - *Without a photo:* their initials on one of six brand colors, picked from the user id so friends look different at a glance. It's drawn in the browser, so nothing is stored, and it also stands in when a photo can't load.
   - *With one:* the browser crops the middle square and shrinks it to 256 px, and it's saved as soon as it's chosen. Positioning it by hand was left out: avatars are small, and a cropper that works by touch, mouse and keyboard is a sizable piece of work. It could be added later without changing what's stored.
   - *Routes:* `PUT` and `DELETE /api/users/me/avatar`, and `GET /api/users/:id/avatar`, through the same checks, WebP conversion, upload limit and caching as place photos. The file is one object in the photos bucket, `photos/<owner>/avatar-<id>`, and its key is `users.avatar_key`, which no request can set. Replacing or removing the photo deletes the old object.
@@ -588,6 +588,10 @@ Decided 2026-12-27 from mockups of three dashboard directions (map first, photo 
 
 **Pages** (mockups approved 2026-12-27; each ships as its own PR)
 
+- **Header** (built 2026-12-27, `apps/web/src/header`): a slim pine bar on every signed-in page, with the logo (which leads home), the bell, and an account menu holding Friends, Shared with me, Settings, Admin for admins, and Sign out. It's the same on a phone.
+  - *It stays at the top as the page scrolls*, rather than hiding and coming back on scrolling up: most pages are short and people come to do something, while a bar that pops in covers what they're reading and needs JavaScript. It scrolls away on very short screens, such as a phone on its side. What the keyboard reaches scrolls clear of it.
+  - *Each new page opens at its top*, since the header's links can now be followed from halfway down another.
+  - *Still to come:* on the place page, the logo and "All places" stay at the top of the panel on a computer, and on a phone the photo starts just below the bar. The landing page's header won't stay, so its photo has the whole screen.
 - **Dashboard:** the map fills the screen, with places, friends and activity as tabs in a panel on the left, or in a sheet over the map on a phone. This replaces the three equal-height panes.
 - **Place page:** the same shape, with the photo where the map was. A small map in its corner swaps with the photo, and tapping the photo shows it uncropped. A place without a photo shows its own map there, with "Add a photo" as the main button. Then the title, category and date, description, favorite and edit, notes, sharing, location, and delete last.
 - **Landing page,** for signed-out visitors: it opens with the question the app is named after ("Where was that campsite with the palm trees?") beside a real photo, answered by a pin on a small map. Four photos change the question. "Try the demo" is the main button, with "Create a free account" beside it. Then the map, notes, and sharing. Working offline gets a section once it's built.

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
-import { signInAsNewUser } from './test-user';
+import { openAccountMenu, signInAsNewUser } from './test-user';
 
 // The database `vite preview` uses: production's id, in its local copy.
 const LOCAL_DB = '8c3e6747-7eca-447d-aeca-6c9933e5f34f';
@@ -28,6 +28,7 @@ test('an admin, made by the command, changes a plan and deletes an account', asy
         username,
     ]);
     await admin.goto('/');
+    await openAccountMenu(admin);
     await admin.getByRole('link', { name: 'Admin' }).click();
 
     await admin.getByLabel('Name, username or email').fill(samName);

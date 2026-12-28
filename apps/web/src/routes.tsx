@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import ScrollToTop from './components/ScrollToTop';
 import AddPlace from './pages/AddPlace';
 import Admin from './pages/Admin';
 import CategoryPage from './pages/CategoryPage';
@@ -26,23 +27,28 @@ import Verified from './pages/Verified';
  * (DESIGN.md, Authentication, Auth pages).
  */
 export const routes: RouteObject[] = [
-    { path: '/', element: <Home /> },
-    { path: '/sign-in', element: <SignIn /> },
-    { path: '/sign-up', element: <SignUp /> },
-    { path: '/check-email', element: <CheckEmail /> },
-    { path: '/verified', element: <Verified /> },
-    { path: '/forgot-password', element: <ForgotPassword /> },
-    { path: '/reset-password', element: <ResetPassword /> },
-    { path: '/keep-demo', element: <KeepDemo /> },
-    { path: '/settings', element: <Settings /> },
-    { path: '/friends', element: <Friends /> },
-    { path: '/notifications', element: <Notifications /> },
-    { path: '/invite', element: <InvitePage /> },
-    { path: '/categories/:id', element: <CategoryPage /> },
-    { path: '/places/new', element: <AddPlace /> },
-    { path: '/places/:id', element: <PlacePage /> },
-    { path: '/shared', element: <SharedWithMe /> },
-    { path: '/shared/:id', element: <SharedPlacePage /> },
-    { path: '/admin', element: <Admin /> },
-    { path: '*', element: <NotFound /> },
+    {
+        element: <ScrollToTop />,
+        children: [
+            { path: '/', element: <Home /> },
+            { path: '/sign-in', element: <SignIn /> },
+            { path: '/sign-up', element: <SignUp /> },
+            { path: '/check-email', element: <CheckEmail /> },
+            { path: '/verified', element: <Verified /> },
+            { path: '/forgot-password', element: <ForgotPassword /> },
+            { path: '/reset-password', element: <ResetPassword /> },
+            { path: '/keep-demo', element: <KeepDemo /> },
+            { path: '/settings', element: <Settings /> },
+            { path: '/friends', element: <Friends /> },
+            { path: '/notifications', element: <Notifications /> },
+            { path: '/invite', element: <InvitePage /> },
+            { path: '/categories/:id', element: <CategoryPage /> },
+            { path: '/places/new', element: <AddPlace /> },
+            { path: '/places/:id', element: <PlacePage /> },
+            { path: '/shared', element: <SharedWithMe /> },
+            { path: '/shared/:id', element: <SharedPlacePage /> },
+            { path: '/admin', element: <Admin /> },
+            { path: '*', element: <NotFound /> },
+        ],
+    },
 ];

@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test';
-import { signInAsNewUser } from './test-user';
+import { accountMenu, openAccountMenu, signInAsNewUser } from './test-user';
 
 /** The shown photo's size and the color of its middle, once loaded. */
 const inspect = (image: Locator) =>
@@ -24,6 +24,7 @@ test('a profile photo is cropped square, shown and removed', async ({
     page,
 }) => {
     await signInAsNewUser(page);
+    await openAccountMenu(page);
     await page.getByRole('link', { name: 'Settings' }).click();
     const field = page.getByRole('group', { name: 'Your photo' });
     await expect(field.getByText('TT')).toBeVisible();
@@ -54,12 +55,10 @@ test('a profile photo is cropped square, shown and removed', async ({
         type: 'image/webp',
     });
 
-    // Saved, and in the header, which leads back here.
+    // Saved, and in the header.
     await page.reload();
     await expect(image).toBeVisible();
-    await expect(
-        page.getByRole('link', { name: 'Your account' }).locator('img'),
-    ).toBeVisible();
+    await expect(accountMenu(page).locator('img')).toBeVisible();
 
     await page.getByRole('button', { name: 'Remove photo' }).click();
     await expect(field.getByText('TT')).toBeVisible();

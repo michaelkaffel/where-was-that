@@ -104,7 +104,7 @@ describe('Try the demo', () => {
     it('isn’t offered to someone signed in', async () => {
         stubApi({}, signedInUser);
         renderAt('/');
-        await screen.findByText(/Signed in as/);
+        await screen.findByRole('button', { name: /^Account menu/ });
         expect(
             screen.queryByRole('button', { name: 'Try the demo' }),
         ).toBeNull();

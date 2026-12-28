@@ -72,9 +72,15 @@ export const signUpAndVerify = async (page: Page) => {
     return { email, username, password: PASSWORD };
 };
 
+/** The header's account button, there for anyone signed in. */
+export const accountMenu = (page: Page) =>
+    page.getByRole('button', { name: /^Account menu for/ });
+
+export const openAccountMenu = (page: Page) => accountMenu(page).click();
+
 /** A new user, signed in and on the home page. */
 export const signInAsNewUser = async (page: Page) => {
     const user = await signUpAndVerify(page);
-    await expect(page.getByText('Signed in as Trail Tester')).toBeVisible();
+    await expect(accountMenu(page)).toBeVisible();
     return user;
 };

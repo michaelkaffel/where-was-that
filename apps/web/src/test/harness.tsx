@@ -5,7 +5,8 @@ import {
     newId,
 } from '@wwt/shared';
 import { render } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
 import QueryProvider from '../api/QueryProvider';
 import SessionProvider from '../auth/SessionProvider';
