@@ -43,6 +43,21 @@ test('the brand font loads from our own origin', async ({ page }) => {
     expect(new URL(response.url()).origin).toBe(new URL(page.url()).origin);
 });
 
+test('the browser tab icon is served', async ({ page, request }) => {
+    await page.goto('/');
+    const icons = page.locator(
+        'link[rel="icon"], link[rel="apple-touch-icon"]',
+    );
+    await expect(icons).toHaveCount(3);
+    for (const icon of await icons.all()) {
+        const response = await request.get(
+            (await icon.getAttribute('href')) ?? '',
+        );
+        // A missing file would get index.html instead.
+        expect(response.headers()['content-type']).toMatch(/^image\//);
+    }
+});
+
 test('client-side routes load the app', async ({ page }) => {
     await page.goto('/sign-in');
     await expect(

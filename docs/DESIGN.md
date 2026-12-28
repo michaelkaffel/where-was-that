@@ -590,6 +590,10 @@ Decided 2026-12-27 from mockups of three dashboard directions (map first, photo 
 
 - **Dashboard:** the map fills the screen, with places, friends and activity as tabs in a panel on the left, or in a sheet over the map on a phone. This replaces the three equal-height panes.
 - **Place page:** the same shape, with the photo where the map was. A small map in its corner swaps with the photo, and tapping the photo shows it uncropped. A place without a photo shows its own map there, with "Add a photo" as the main button. Then the title, category and date, description, favorite and edit, notes, sharing, location, and delete last.
+- **Landing page,** for signed-out visitors: it opens with the question the app is named after ("Where was that campsite with the palm trees?") beside a real photo, answered by a pin on a small map. Four photos change the question. "Try the demo" is the main button, with "Create a free account" beside it. Then the map, notes, and sharing. Working offline gets a section once it's built.
+- **Down By The River Development:** the app is also meant to bring Michael clients. The landing page ends with "Where was that web designer?", answered by a pin on Port Angeles, with links to book a consultation and see more work. Other public pages carry one line in the footer, and the demo's banner a small link, since a business owner trying the demo may never scroll that far. Real accounts never see any of it.
+- **Privacy and accessibility:** one policy, written from what the code does, on a page of its own (Google's consent screen needs an address) and in a pop-up from the footer. It must change with the app: a new service, cookie or kind of data goes in the same PR. Accounts are for people 18 or older, which sign-up says.
+- **No analytics or cookie banner at launch** (decided 2026-12-27): every cookie is one signing in needs, so there's nothing to ask consent for. Google Analytics would put a banner in front of every visitor, count only those who accept, and loosen the CSP.
 
 **Logo set** (decided 2026-12-27)
 
@@ -599,7 +603,7 @@ Decided 2026-12-27 from mockups of three dashboard directions (map first, photo 
 | Badge | A round ringed scene with the same peaks, a sun and a river | Larger spots: splash screen, about page, emails |
 | Icon | The sunset pin alone | Favicon, home-screen icon (192 and 512 px, with a maskable version), notifications |
 
-The SVG files come in their own PR, with a one-page usage guide in the repo: full-color, one-color and reversed versions, minimum sizes, and clear space. The icon needs to read at 16 px.
+The files and a one-page usage guide are in `docs/brand`. Every version comes from one set of shapes, `apps/web/src/brand/shapes.ts`: the app's `Logo` component draws them, and `pnpm --filter @wwt/web brand` makes the SVGs and icons, so they can't drift apart. The line between the peaks and the sky is clear, not white, so the logo sits on any background. The favicon has fewer, larger peaks, to read at 16 px, and a white edge for dark browser tabs. The web app manifest that uses the home-screen icons comes with the PWA (build step 10).
 
 ## Styling: CSS Modules
 

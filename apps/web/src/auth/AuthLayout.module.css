@@ -22,10 +22,7 @@
 
 .brand {
     color: inherit;
-    font-family: var(--font-heading);
     font-size: var(--text-xl);
-    font-weight: var(--weight-heading);
-    letter-spacing: var(--tracking-heading);
     text-decoration: none;
 }
 

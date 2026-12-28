@@ -1,6 +1,7 @@
 import { APP_NAME } from '@wwt/shared';
 import { type ReactNode, useEffect } from 'react';
 import { Link } from 'react-router';
+import Logo from '../brand/Logo';
 import styles from './AuthLayout.module.css';
 
 type Props = {
@@ -24,7 +25,7 @@ const AuthLayout = ({ title, intro, children }: Props) => {
         <div className={styles.layout}>
             <aside className={styles.panel}>
                 <Link to="/" className={styles.brand}>
-                    {APP_NAME}
+                    <Logo />
                 </Link>
                 <p className={styles.tagline}>
                     Remember every campsite, trail and overlook.

@@ -1,0 +1,19 @@
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    letter-spacing: var(--tracking-heading);
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.pin {
+    flex: none;
+    height: 1.6em;
+}
+
+.sky {
+    fill: var(--color-accent);
+}

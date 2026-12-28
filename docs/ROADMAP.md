@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is done: visitors can start a demo of their own, with sample places, photos and demo friends, and keep it as a real account; expired ones are deleted hourly. Step 9 (the frontend redesign) is under way: its direction is chosen (map first), and the brand colors and font are in.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is done: visitors can start a demo of their own, with sample places, photos and demo friends, and keep it as a real account; expired ones are deleted hourly. Step 9 (the frontend redesign) is under way: its direction is chosen (map first), and the brand colors, font and logo files are in.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -109,12 +109,15 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Dashboard panes: one height whatever is in them, on a shaded background, and on a phone each opens and closes (DESIGN.md, Dashboard) ([#70](https://github.com/michaelkaffel/where-was-that/pull/70))
 - [x] Notifications dropdown: hovering the bell opens it on a computer; clicking still goes to the page (DESIGN.md, Friends and sharing) ([#71](https://github.com/michaelkaffel/where-was-that/pull/71))
 - [x] Brand tokens for light and dark mode, with a contrast test, and the self-hosted font (DESIGN.md, Brand kit) ([#72](https://github.com/michaelkaffel/where-was-that/pull/72))
-- [x] Keep less about sign-ins: ended ones are deleted hourly, and Google's tokens and photo link aren't saved (DESIGN.md, Authentication)
-- [ ] Logo set: the sunset pin and the round badge as SVGs, icons, usage guide
+- [x] Keep less about sign-ins: ended ones are deleted hourly, and Google's tokens and photo link aren't saved (DESIGN.md, Authentication) ([#75](https://github.com/michaelkaffel/where-was-that/pull/75))
+- [x] Logo set: the sunset pin and the round badge as SVGs, icons, usage guide (docs/brand) ([#76](https://github.com/michaelkaffel/where-was-that/pull/76))
 - [ ] Shared header with an account menu, and its phone layout
 - [ ] Map colors to match the brand, light and dark
 - [ ] Dashboard: the map fills the screen, with places, friends and activity in a side panel
 - [ ] Place page: the photo leads, and swaps with the map
+- [ ] Landing page for signed-out visitors, with the footer and the "Where was that web designer?" section (DESIGN.md, Brand kit)
+- [ ] Privacy and accessibility policies: a page and a pop-up, and the 18-or-older line on sign-up
+- [ ] The demo banner's link to Down By The River Development
 - [ ] Upgrade prompts at the plan limits
 
 ## 10. Offline mode
@@ -130,6 +133,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Point `where-was-that.com` at v2's production Worker
 - [ ] Seed the welcome friend in production (`db:seed:production`) after its migrations and before anyone signs up, and on each deploy from CI
 - [ ] Make production's Turnstile widget: its site key in `apps/web/src/demo/turnstile.ts`, its secret key on the Worker (DESIGN.md, Demo mode)
+- [ ] Put the launch date on the privacy and accessibility policies, after a lawyer's look, and the privacy page's address on the Google consent screen
 - [ ] Make Michael's production account an admin (`admin:production`), once it exists
 - [ ] Put `beta.where-was-that.com`, and the staging Worker's preview URLs, behind Cloudflare Access
 - [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker
