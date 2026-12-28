@@ -1,45 +1,150 @@
-import { expect, test } from '@playwright/test';
+import { newId } from '@wwt/shared';
+import { expect, type Page, test } from '@playwright/test';
 import { signInAsNewUser } from './test-user';
 
-test('the panes are one height, however much is in them', async ({ page }) => {
+// The dashboard's layout, which only a real browser has: the map with the
+// panel beside it, or on a phone the sheet over it (DESIGN.md, Dashboard).
+
+/** Signs in and adds more places than fit on the screen. */
+const signInWithPlaces = async (page: Page) => {
     await signInAsNewUser(page);
-    const heights = async () => {
-        const boxes = await Promise.all(
-            ['Recently added', 'Friends', 'Activity'].map((name) =>
-                page.getByRole('region', { name, exact: true }).boundingBox(),
-            ),
+    const statuses = await page.evaluate(
+        async (ids) => {
+            const list = await fetch('/api/categories');
+            const { categories } = (await list.json()) as {
+                categories: { id: string }[];
+            };
+            return Promise.all(
+                ids.map(async (id, index) => {
+                    const res = await fetch('/api/places', {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({
+                            id,
+                            categoryId: categories[0]?.id,
+                            title: `Place ${index}`,
+                            lat: 44 + index / 10,
+                            lng: -121.8,
+                            visitedOn: '2026-07-04',
+                            capturedAt: '2026-07-04T18:30:00.000Z',
+                        }),
+                    });
+                    return res.status;
+                }),
+            );
+        },
+        Array.from({ length: 12 }, () => newId()),
+    );
+    expect(statuses.every((status) => status === 201)).toBe(true);
+    await page.reload();
+    await expect(rows(page)).toHaveCount(12);
+};
+const rows = (page: Page) =>
+    page.getByRole('list', { name: 'Places' }).getByRole('listitem');
+
+const boxOf = async (page: Page, role: 'link' | 'region', name: string) => {
+    const box = await page.getByRole(role, { name, exact: true }).boundingBox();
+    if (box === null) throw new Error(`${name} isn't shown`);
+    return box;
+};
+/** What's behind the logo: the bar, or nothing of its own. */
+const isBar = (page: Page, wide: boolean) =>
+    page
+        .getByRole('banner')
+        .evaluate(
+            (header, inPanel) =>
+                getComputedStyle(
+                    inPanel ? (header.querySelector('a') ?? header) : header,
+                ).backgroundColor !== 'rgba(0, 0, 0, 0)',
+            wide,
         );
-        return boxes.map((box) => box?.height);
-    };
-    await expect(
-        page.getByText('Nothing yet. The places you add show up here.'),
-    ).toBeVisible();
-    const [first, ...rest] = await heights();
-    expect(first).toBeGreaterThan(0);
-    expect(rest).toEqual([first, first]);
+
+test('beside the map, only the panel scrolls, and gets the bar', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await signInWithPlaces(page);
+    const map = await boxOf(page, 'region', 'Map of your places');
+    expect(map).toEqual({ x: 392, y: 0, width: 808, height: 700 });
+    expect(await isBar(page, true)).toBe(false);
+
+    const account = page.getByRole('button', { name: /^Account menu for/ });
+    const before = await account.boundingBox();
+    await rows(page).last().scrollIntoViewIfNeeded();
+    await expect.poll(() => isBar(page, true)).toBe(true);
+    // The buttons still float over the map, and the map hasn't moved.
+    expect(await account.boundingBox()).toEqual(before);
+    expect(await boxOf(page, 'region', 'Map of your places')).toEqual(map);
+
+    // The tabs are right under the bar, and a new tab starts at its top.
+    const bar = await boxOf(page, 'link', 'Where Was That');
+    expect(bar.width).toBe(392);
+    const tabs = page.getByRole('tablist');
+    expect((await tabs.boundingBox())?.y).toBe(bar.height);
+
+    // What the keyboard reaches isn't under either.
+    const first = page.getByRole('link', { name: 'Campsites' });
+    await first.focus();
+    const tabsBox = await tabs.boundingBox();
+    expect((await first.boundingBox())?.y).toBeGreaterThanOrEqual(
+        (tabsBox?.y ?? Infinity) + (tabsBox?.height ?? 0),
+    );
 });
 
-test('on a phone, a pane closes and stays closed', async ({ page }) => {
+test('beside the map, a row shows its place there', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await signInWithPlaces(page);
+    const row = page.getByRole('link', { name: 'Place 3', exact: true });
+    await row.click();
+    const card = page.getByRole('region', { name: 'Place 3', exact: true });
+    const link = card.getByRole('link', { name: 'View place' });
+    await expect(link).toBeFocused();
+    await expect(
+        page
+            .getByRole('region', { name: 'Map of your places' })
+            .getByRole('button', { name: 'Place 3 (Campsites)' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    // Still picked on the way back from its page.
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Place 3');
+    await page.goBack();
+    await expect(card).toBeVisible();
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    await card.getByRole('button', { name: 'Close' }).click();
+    await expect(card).toBeHidden();
+});
+
+test('on a phone, the sheet slides over the map, then gets the bar', async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    await signInAsNewUser(page);
-    const toggle = page.getByRole('button', { name: 'Activity section' });
-    const content = page.getByRole('group', { name: 'Whose activity' });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(content).toBeVisible();
+    await signInWithPlaces(page);
+    const map = await boxOf(page, 'region', 'Map of your places');
+    expect(map).toEqual({ x: 0, y: 0, width: 390, height: 384 });
+    expect(await isBar(page, false)).toBe(false);
 
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(content).toBeHidden();
-    await page.reload();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(content).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect.poll(() => isBar(page, false)).toBe(true);
+    const header = await page.getByRole('banner').boundingBox();
+    expect(header).toMatchObject({ x: 0, y: 0, width: 390 });
+    expect((await page.getByRole('tablist').boundingBox())?.y).toBe(
+        header?.height,
+    );
+    await expect(
+        page.getByRole('link', { name: 'Add a place' }),
+    ).toBeInViewport({ ratio: 1 });
+    // Nothing pushes the page wider than the screen.
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
 
-    // Side by side, it's open and has nothing to close it.
-    await page.setViewportSize({ width: 1200, height: 800 });
-    await expect(content).toBeVisible();
-    await expect(toggle).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => isBar(page, false)).toBe(false);
 
-    await page.setViewportSize({ width: 390, height: 800 });
-    await toggle.click();
-    await expect(content).toBeVisible();
+    // A row leads straight to its place.
+    await page.getByRole('link', { name: 'Place 11', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Place 11',
+    );
 });

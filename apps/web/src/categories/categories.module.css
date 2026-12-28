@@ -8,13 +8,38 @@
     max-width: var(--width-form);
 }
 
-.list {
+/* For screen readers: the colored names say it to everyone else. */
+.heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.chips {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
+
+    /* One row that scrolls sideways, so the places start higher up. */
+    @media (width < 44rem) {
+        flex-wrap: nowrap;
+        margin-inline: calc(-1 * var(--panel-padding));
+        /* Room for focus rings, which scrolling would cut off. */
+        padding: var(--space-1) var(--panel-padding);
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        & li {
+            flex: none;
+            max-width: 100%;
+        }
+    }
 }
 
 .dot {
@@ -65,16 +90,17 @@
 
 .link {
     display: inline-flex;
-    min-height: 2.75rem;
+    min-height: 2.25rem;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-border);
+    gap: 0.4375rem;
+    padding: var(--space-1) 0.8125rem;
+    border: 0;
     border-radius: var(--radius-full);
-    background: var(--color-surface);
-    font-weight: 600;
+    background: var(--color-well);
+    color: inherit;
     overflow-wrap: anywhere;
     text-decoration: none;
+    cursor: pointer;
 
     &:hover {
         text-decoration: underline;

@@ -56,7 +56,7 @@ test('the home page maps the user’s places', async ({ page }) => {
     ).toHaveCSS('fill', 'rgb(231, 111, 81)');
     // The pin opens a card; Escape closes it and returns to the pin.
     const pin = map.getByRole('button', { name: 'Suttle Lake (Campsites)' });
-    const link = map.getByRole('link', { name: 'View place' });
+    const link = page.getByRole('link', { name: 'View place' });
     await pin.press('Enter');
     await expect(link).toBeFocused();
     await link.press('Escape');

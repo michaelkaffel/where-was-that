@@ -11,7 +11,7 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { ColorScheme } from './colors';
 import styles from './Map.module.css';
 import { mapStyle } from './style';
@@ -42,6 +42,20 @@ export type MapProps = {
     onPick?: (point: Coordinates) => void;
     /** Follows a card's link within the app. */
     onOpen?: (href: string) => void;
+    /** Fills its box, a whole screen or most of it, instead of a frame. */
+    fill?: boolean;
+    /** The page shows the picked pin's details itself, instead of a card. */
+    selection?: PinSelection;
+};
+
+export type PinSelection = {
+    /** The selected pin, drawn larger, and moved to where it can be seen. */
+    id: string | undefined;
+    onSelect: (id: string, pin: HTMLElement) => void;
+    /** The map was clicked away from any pin. */
+    onClear: () => void;
+    /** What the page shows about it, which the pin is kept clear of. */
+    details: RefObject<HTMLElement | null>;
 };
 
 const DARK = '(prefers-color-scheme: dark)';
@@ -59,6 +73,43 @@ const rounded = (degrees: number) => Number(degrees.toFixed(6));
 
 const pointsOf = (points: Coordinates[]) =>
     points.map(({ lat, lng }) => `${lat},${lng}`).join(' ');
+
+/** A filled map has the page's controls over its edges. */
+const FILL_PADDING = { top: 96, right: 48, bottom: 72, left: 48 };
+/** Too low to spare that much. */
+const LOW_MAP = 260;
+
+/** Moves the map only if the pin is off it, or under its own details. */
+const reveal = (map: MapLibreMap, pin: Coordinates, details?: DOMRect) => {
+    const box = map.getContainer().getBoundingClientRect();
+    const { x, y } = map.project([pin.lng, pin.lat]);
+    // Relative to the map, as the pin's point is.
+    const covered = details && {
+        left: details.left - box.left,
+        right: details.right - box.left,
+        top: details.top - box.top,
+        bottom: details.bottom - box.top,
+    };
+    const isOff = x < 24 || x > box.width - 24 || y < 64 || y > box.height - 24;
+    const isCovered =
+        covered !== undefined &&
+        x > covered.left - 24 &&
+        x < covered.right + 24 &&
+        y > covered.top - 8 &&
+        // The pin stands above its point.
+        y - 56 < covered.bottom;
+    if (!isOff && !isCovered) return;
+    // The middle, or of what's left above details that cross it.
+    const crosses =
+        covered !== undefined &&
+        covered.left < box.width / 2 + 24 &&
+        covered.right > box.width / 2 - 24;
+    const middle = (crosses ? covered.top + 64 : box.height) / 2;
+    map.easeTo({
+        center: [pin.lng, pin.lat],
+        offset: [0, middle - box.height / 2],
+    });
+};
 
 /** Around a pin whose point is its bottom center, from any side. */
 const CARD_OFFSET: Offset = {
@@ -165,14 +216,38 @@ const pinElement = ({
     return element;
 };
 
+/** Makes a pin a button that shows its place's details. */
+const selectable = (element: HTMLElement, select: () => void) => {
+    element.setAttribute('role', 'button');
+    element.setAttribute('aria-expanded', 'false');
+    element.tabIndex = 0;
+    element.addEventListener('click', (event) => {
+        // Not a click on the map as well, which would clear it again.
+        event.stopPropagation();
+        select();
+    });
+    element.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        select();
+    });
+};
+
 const MapCanvas = ({
     label,
     pins,
     onPick,
     onOpen,
     onFail,
+    fill = false,
+    selection,
 }: MapProps & { onFail: () => void }) => {
+    const selectedId = selection?.id;
+    const onSelect = selection?.onSelect;
+    const onClear = selection?.onClear;
+    const details = selection?.details;
     const container = useRef<HTMLDivElement>(null);
+    const elements = useRef(new Map<string, HTMLElement>());
     const [map, setMap] = useState<MapLibreMap | null>(null);
     /** The points the map was last moved to show, or that were tapped on it. */
     const shown = useRef('');
@@ -186,9 +261,10 @@ const MapCanvas = ({
                 style: mapStyle(currentScheme()),
                 center: [...START.center],
                 zoom: START.zoom,
-                // Scrolling the page past the map doesn't zoom it, and one
-                // finger scrolls the page: two move the map.
-                cooperativeGestures: true,
+                // Scrolling the page past a map in it doesn't zoom it, and one
+                // finger scrolls the page: two move the map. One that fills
+                // the screen isn't scrolled past.
+                cooperativeGestures: !fill,
                 attributionControl: { compact: true },
             });
         } catch {
@@ -208,7 +284,13 @@ const MapCanvas = ({
             created.remove();
             setMap(null);
         };
-    }, [onFail]);
+    }, [onFail, fill]);
+
+    useEffect(() => {
+        if (map === null || onClear === undefined) return;
+        map.on('click', onClear);
+        return () => void map.off('click', onClear);
+    }, [map, onClear]);
 
     useEffect(() => {
         if (map === null || onPick === undefined) return;
@@ -232,13 +314,17 @@ const MapCanvas = ({
     useEffect(() => {
         if (map === null || pins.length === 0) return;
         const bounds = new LngLatBounds();
+        const shownElements = elements.current;
         const markers = pins.map((pin) => {
             bounds.extend([pin.lng, pin.lat]);
             const element = pinElement(pin);
+            shownElements.set(pin.id, element);
             const marker = new Marker({ element, anchor: 'bottom' })
                 .setLngLat([pin.lng, pin.lat])
                 .addTo(map);
-            if (pin.card !== undefined) {
+            if (onSelect !== undefined) {
+                selectable(element, () => onSelect(pin.id, element));
+            } else if (pin.card !== undefined) {
                 marker.setPopup(cardPopup(pin.card, element, onOpen));
             }
             return marker;
@@ -249,15 +335,30 @@ const MapCanvas = ({
         if (points !== shown.current) {
             shown.current = points;
             map.fitBounds(bounds, {
-                padding: 48,
+                padding:
+                    fill && map.getContainer().clientHeight >= LOW_MAP
+                        ? FILL_PADDING
+                        : 48,
                 maxZoom: PIN_ZOOM,
                 animate: false,
             });
         }
         return () => {
             for (const marker of markers) marker.remove();
+            shownElements.clear();
         };
-    }, [map, pins, onOpen]);
+    }, [map, pins, onOpen, onSelect, fill]);
+
+    // After the pins are drawn, which this marks one of.
+    useEffect(() => {
+        if (map === null || selectedId === undefined) return;
+        const element = elements.current.get(selectedId);
+        const pin = pins.find(({ id }) => id === selectedId);
+        if (element === undefined || pin === undefined) return;
+        element.setAttribute('aria-expanded', 'true');
+        reveal(map, pin, details?.current?.getBoundingClientRect());
+        return () => element.setAttribute('aria-expanded', 'false');
+    }, [map, pins, selectedId, details]);
 
     return (
         <div

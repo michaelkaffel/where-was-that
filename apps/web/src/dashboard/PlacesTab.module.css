@@ -1,0 +1,94 @@
+/* From edge to edge of the panel, whose padding is --panel-padding. */
+.list {
+    margin: 0 calc(-1 * var(--panel-padding));
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.5625rem var(--panel-padding);
+    overflow-wrap: anywhere;
+
+    &:hover {
+        background: var(--color-well);
+    }
+}
+
+.selected {
+    composes: row;
+    background: var(--color-well);
+}
+
+/* Cropped here only; the photo itself is kept whole. */
+.thumbnail,
+.noPhoto {
+    flex: none;
+    width: 4.75rem;
+    height: 3.75rem;
+    border-radius: 0.375rem;
+}
+
+.thumbnail {
+    object-fit: cover;
+}
+
+/* Its pin's color, where the photo would be. */
+.noPhoto {
+    display: grid;
+    border: 1px solid var(--color-border);
+    place-items: center;
+
+    & span {
+        width: 1.125rem;
+        height: 1.125rem;
+        border: 1px solid var(--color-marker-outline);
+        border-radius: var(--radius-full);
+        background: var(--color-accent);
+    }
+}
+
+.text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+.title {
+    color: inherit;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    /* The whole row can be clicked. */
+    &::after {
+        position: absolute;
+        inset: 0;
+        content: '';
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::after {
+            outline: 3px solid var(--color-focus);
+            outline-offset: -3px;
+        }
+    }
+}
+
+.star {
+    color: var(--color-accent);
+}
+
+.note {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}

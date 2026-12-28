@@ -7,6 +7,24 @@
     background: var(--color-surface);
 }
 
+/* The whole of its box, under the page's own controls. */
+.fill {
+    display: grid;
+    height: 100%;
+    background: var(--color-well);
+    /* Its pins and buttons stay below what the page puts over it. */
+    isolation: isolate;
+
+    /* Below the bell and the account menu. */
+    & :global(.maplibregl-ctrl-top-right) {
+        top: 4.25rem;
+    }
+
+    & :global(.maplibregl-ctrl-bottom-right) {
+        bottom: var(--credit-bottom, 0);
+    }
+}
+
 /* MapLibre's controls and credit are dark on light in both modes. */
 .canvas {
     width: 100%;
@@ -35,6 +53,13 @@
 
 .pin[role='button'] {
     cursor: pointer;
+}
+
+/* The selected one, over its neighbors. */
+.pin[aria-expanded='true'] {
+    z-index: 1;
+    width: 2.375rem;
+    height: 3.4375rem;
 }
 
 /* MapLibre's own popup is white in both modes. */

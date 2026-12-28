@@ -1,5 +1,5 @@
 import { newId, type Place, type SharedPlace } from '@wwt/shared';
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MapProps } from '../map/MapCanvas';
@@ -158,16 +158,8 @@ describe('the map of places', () => {
             signedInUser,
         );
         const router = renderAt('/');
-        // The activity feed below has an All and a Mine of its own.
         const click = (name: string) =>
-            userEvent.click(
-                (name === 'Favorites only'
-                    ? screen
-                    : within(
-                          screen.getByRole('group', { name: 'Whose places' }),
-                      )
-                ).getByRole('button', { name }),
-            );
+            userEvent.click(screen.getByRole('button', { name }));
         const shown = () => [
             screen.queryByText(/^Suttle Lake at/) !== null,
             screen.queryByText(FRIENDS) !== null,
@@ -180,7 +172,7 @@ describe('the map of places', () => {
         await click('Favorites only');
         expect(shown()).toEqual([false, false]);
         expect(screen.getByText(/^No favorites here yet/)).toBeTruthy();
-        await click('Shared with me');
+        await click('Shared');
         expect(shown()).toEqual([false, true]);
         expect(router.state.location.search).toBe('?show=shared&favorites=1');
         await click('Favorites only');
@@ -243,6 +235,7 @@ describe('the map of places', () => {
         stubApi({}, signedInUser);
         renderAt('/');
         await screen.findByRole('region', { name: 'Map of your places' });
+        expect(screen.getByText(/^Nothing yet/)).toBeTruthy();
         expect(
             screen.queryByRole('button', { name: 'Favorites only' }),
         ).toBeNull();

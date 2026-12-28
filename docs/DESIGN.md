@@ -172,7 +172,7 @@ Another user's place or note answers 404, like one that doesn't exist.
 
 **The favorites filter** (built 2026-12-24) is a "Favorites only" button on the home map and on each category's list, in place of v1's Favorites tabs. It's kept in the address (`?favorites=1`), so it survives a reload and Back undoes it, and it applies to the page it's on: opening a category starts with everything. It filters the cached list, with no request. The map zooms to the pins that are left, and with no favorites the page says how to add one.
 
-**The place page,** `/places/:id`, opens from a category's list or the home map, where clicking a pin shows a card with the place's name, its category and a link (as v1 did, so a stray tap doesn't leave the map). It reads the place from the cached list, so there's no separate request, and loads its notes. Under its map, a link opens the point in Google Maps for directions, as in v1; nothing is sent to Google until it's clicked. Editing happens in place, with the same form as adding. Starring shows at once and is undone if it fails. Deleting asks first, then goes to the place's category. Notes keep one id while retrying, as places do, and show when they were written on the device.
+**The place page,** `/places/:id`, opens from a category's list or the home map, where clicking a pin shows a card with the place's photo, name, category and a link (as v1 did, so a stray tap doesn't leave the map). It reads the place from the cached list, so there's no separate request, and loads its notes. Under its map, a link opens the point in Google Maps for directions, as in v1; nothing is sent to Google until it's clicked. Editing happens in place, with the same form as adding. Starring shows at once and is undone if it fails. Deleting asks first, then goes to the place's category. Notes keep one id while retrying, as places do, and show when they were written on the device.
 
 ## Maps
 
@@ -190,10 +190,13 @@ Decided 2026-12-22: our own copy of the map, covering North and Central America 
 
 ## Dashboard
 
-The dashboard is the home page: links to the categories, then the map, with the other panes below it, side by side on a computer and stacked on a phone. Each of those is a shaded box of the same height, however much is in it (2026-12-27), so they line up and an empty one still shows that something goes there; a long one scrolls inside its box. Where they stack, each closes down to its heading and opens again; they start open, and the device remembers which are closed. It needs a fuller design pass later (build step 9). At launch it holds four panes, all built 2026-12-26:
+The dashboard is the home page (`apps/web/src/dashboard`). The map fills the screen, and a panel on its left holds three tabs: places, friends and activity. On a phone the panel is a sheet that starts halfway down and slides up over the map as the page scrolls. It replaced three equal-height panes under a small map (rebuilt 2026-12-28 from the approved mockup; see Brand kit).
 
-- **Recently added places:** a scrollable column, newest first: the latest 20, from the same cached list as the map. The rest are on their category's page.
-- **Quick links:** one per category page, custom categories included.
+- **The layout** (`apps/web/src/layout`) is shared with the place page to come. The panel sits beside the map from 44rem wide, and on a phone on its side. The header floats over the map and becomes the slim bar once the page scrolls (Brand kit, Header).
+- **Places:** links to each category's page, then the user's places, the latest added first, then the ones friends share. The list and the map always show the same places, so the filters over the map change both: All, Mine or Shared (`?show=`), and favorites (`?favorites=1`). It lists 20 at first, and more when asked.
+- **Picking a place** on the map, or in the list beside it, shows a card with its photo and a link to its page, enlarges its pin, and moves the map only if the pin is out of sight or under the card. It's kept in the address (`?place=<id>`), so coming back from the page finds it still picked. The keyboard moves to the card, and Escape returns it to the pin or row. On a phone a row opens its place directly, since the sheet may be covering the map; a pin still shows the card.
+- **The open tab** is in the address too (`?tab=friends`). A tab loads when it's opened.
+- **One finger moves this map.** Maps inside a page need two, so that one can scroll past; nothing scrolls past this one.
 - **Friends:** requests to answer (in place), the friend list with how many places each shares, and how many sent requests are waiting. Unfriending and blocking stay on `/friends`.
 - **Activity** (`apps/api/src/db/activity.ts`): a feed filtered by All, Mine or Friends, read from `activity_events`, a page at a time. The filter is kept in the address (`?activity=mine`).
   - **Mine** is what the user did: places added, places shared (without saying with whom), and friend requests and invites they accepted.
@@ -592,8 +595,9 @@ Decided 2026-12-27 from mockups of three dashboard directions (map first, photo 
 - **Header** (built 2026-12-27, `apps/web/src/header`): a slim pine bar on every signed-in page, with the logo (which leads home), the bell, and an account menu holding Friends, Shared with me, Settings, Admin for admins, and Sign out. It's the same on a phone.
   - *It stays at the top as the page scrolls*, rather than hiding and coming back on scrolling up: most pages are short and people come to do something, while a bar that pops in covers what they're reading and needs JavaScript. It scrolls away on very short screens, such as a phone on its side. What the keyboard reaches scrolls clear of it.
   - *Each new page opens at its top*, since the header's links can now be followed from halfway down another.
-  - *Still to come:* on the place page, the logo and "All places" stay at the top of the panel on a computer, and on a phone the photo starts just below the bar. The landing page's header won't stay, so its photo has the whole screen.
-- **Dashboard:** the map fills the screen, with places, friends and activity as tabs in a panel on the left, or in a sheet over the map on a phone. This replaces the three equal-height panes.
+  - *Over the map it floats* (decided 2026-12-28): at the top of the dashboard there's no bar, only the logo and a box with the bell and the account menu, as in the mockup. Once the page scrolls, the bar takes over and stays until it's back at the top. On a computer only the panel scrolls, so the bar appears at the panel's top with the logo, and the bell and account menu keep floating over the map; on a phone it goes across the screen. It's one element throughout, so an open menu survives the change. Plain pages, such as settings and friends, keep the bar all the time.
+  - *Still to come:* the place page does the same over its photo, with "All places" beside the logo. The landing page's header won't stay, so its photo has the whole screen.
+- **Dashboard** (built 2026-12-28): the map fills the screen, with places, friends and activity as tabs in a panel on the left, or in a sheet over the map on a phone (see Dashboard).
 - **Place page:** the same shape, with the photo where the map was. A small map in its corner swaps with the photo, and tapping the photo shows it uncropped. A place without a photo shows its own map there, with "Add a photo" as the main button. Then the title, category and date, description, favorite and edit, notes, sharing, location, and delete last.
 - **Landing page,** for signed-out visitors: it opens with the question the app is named after ("Where was that campsite with the palm trees?") beside a real photo, answered by a pin on a small map. Four photos change the question. "Try the demo" is the main button, with "Create a free account" beside it. Then the map, notes, and sharing. Working offline gets a section once it's built.
 - **Down By The River Development:** the app is also meant to bring Michael clients. The landing page ends with "Where was that web designer?", answered by a pin on Port Angeles, with links to book a consultation and see more work. Other public pages carry one line in the footer, and the demo's banner a small link, since a business owner trying the demo may never scroll that far. Real accounts never see any of it.
@@ -642,7 +646,7 @@ Decided 2026-12-21: **no Redux.** v1 used Redux Toolkit; v2 gives each kind of s
 | Data from the API: places, notes, categories, friends, activity, counts | **TanStack Query**'s cache: fetched once, shared by every component that shows it, refreshed after each change | The `places` slice: thunks with hand-made loading and error flags |
 | Who is signed in | `SessionProvider` (`apps/web/src/auth`), read from `get-session`; the session itself is an httpOnly cookie. A check that fails or takes over 10 seconds is `unavailable`, not signed out: pages say so and offer a retry (`SessionCheck`) rather than redirecting to sign-in | The `user` slice, with the token in localStorage, which v2 forbids (see Authentication) |
 | Filters, sort, search text | URL search params (`?favorites=1&category=…`): kept on reload, linkable, and the back button works | `filterFavoritesOnly`, `filterPlaceType` in the store |
-| The open place | The route (`/places/:id`) | `selectedPlace` in the store |
+| The open place, and the one picked on the dashboard | The route (`/places/:id`), and `?place=<id>` | `selectedPlace` in the store |
 | Form fields, open menus, "Saving…" | Component state | Component state |
 | App-wide UI bits: toasts, theme | A small React context each | — |
 | Places and notes waiting to sync | Dexie (IndexedDB), from build step 10, shown through its live queries (see Offline capture and sync) | — |
@@ -659,7 +663,7 @@ Decided 2026-12-21: **no Redux.** v1 used Redux Toolkit; v2 gives each kind of s
 
 Not reasons on their own: highlighting a map pin from its list row (a small context), live friend activity (written into the query cache as it arrives), and sync status (Dexie's live queries). If some client-only state outgrows a context without needing Redux's structure, **Zustand** (a small store with no provider) is the step between.
 
-**How changes feel instant:** small changes are optimistic updates. Starring a favorite updates the cached place at once in `onMutate`, puts the old value back in `onError` if the request fails, and refetches in `onSettled`, so every list, page and dashboard pane showing that place changes together. TanStack Query's devtools show every cached query, in place of Redux DevTools.
+**How changes feel instant:** small changes are optimistic updates. Starring a favorite updates the cached place at once in `onMutate`, puts the old value back in `onError` if the request fails, and refetches in `onSettled`, so every list and page showing that place changes together. TanStack Query's devtools show every cached query, in place of Redux DevTools.
 
 **In place** since custom categories (build step 5):
 

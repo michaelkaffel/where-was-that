@@ -94,6 +94,7 @@ test('a place shared with a friend shows for them until it isn’t', async ({
     await alex.getByRole('link', { name: 'Where Was That' }).click();
     const map = alex.getByRole('region', { name: 'Map of your places' });
     await expect(map.getByRole('button', { name: pin })).toBeVisible();
+    await alex.getByRole('tab', { name: 'Activity' }).click();
     await expect(
         alex
             .getByRole('list', { name: 'Activity' })
@@ -102,9 +103,9 @@ test('a place shared with a friend shows for them until it isn’t', async ({
     const whose = alex.getByRole('group', { name: 'Whose places' });
     await whose.getByRole('button', { name: 'Mine' }).click();
     await expect(map.getByRole('button', { name: pin })).toHaveCount(0);
-    await whose.getByRole('button', { name: 'Shared with me' }).click();
+    await whose.getByRole('button', { name: 'Shared' }).click();
     await map.getByRole('button', { name: pin }).click();
-    await map.getByRole('link', { name: 'View place' }).click();
+    await alex.getByRole('link', { name: 'View place' }).click();
     await expect(alex).toHaveURL(`/shared/${id}`);
 
     await alex.getByRole('button', { name: 'Save a copy…' }).click();

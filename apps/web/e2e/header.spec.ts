@@ -29,8 +29,6 @@ test('the header stays in reach, and never hides what is focused', async ({
     // A page opened from halfway down another starts at its top.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.getByRole('link', { name: 'Where Was That' }).click();
-    await expect(
-        page.getByRole('heading', { name: 'Your places' }),
-    ).toBeInViewport();
+    await expect(page.getByRole('tablist')).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

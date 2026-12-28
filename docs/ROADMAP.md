@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is done: visitors can start a demo of their own, with sample places, photos and demo friends, and keep it as a real account; expired ones are deleted hourly. Step 9 (the frontend redesign) is under way: its direction is chosen (map first), and the brand colors, font and logo files are in.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is done: visitors can start a demo of their own, with sample places, photos and demo friends, and keep it as a real account; expired ones are deleted hourly. Step 9 (the frontend redesign) is under way: its direction is chosen (map first), and the brand colors, font, logo files, header, map colors and the new dashboard are in.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -113,7 +113,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Logo set: the sunset pin and the round badge as SVGs, icons, usage guide (docs/brand) ([#76](https://github.com/michaelkaffel/where-was-that/pull/76))
 - [x] Shared header with an account menu, which stays at the top, and its phone layout (DESIGN.md, Brand kit) ([#78](https://github.com/michaelkaffel/where-was-that/pull/78))
 - [x] Map colors to match the brand, light and dark (DESIGN.md, Maps) ([#79](https://github.com/michaelkaffel/where-was-that/pull/79))
-- [ ] Dashboard: the map fills the screen, with places, friends and activity in a side panel
+- [x] Dashboard: the map fills the screen, with places, friends and activity in a side panel, and a header that floats until the page scrolls (DESIGN.md, Dashboard)
 - [ ] Place page: the photo leads, and swaps with the map
 - [ ] Landing page for signed-out visitors, with the footer and the "Where was that web designer?" section (DESIGN.md, Brand kit)
 - [ ] Privacy and accessibility policies: a page and a pop-up, and the 18-or-older line on sign-up
