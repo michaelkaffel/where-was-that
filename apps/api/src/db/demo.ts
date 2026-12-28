@@ -1,20 +1,34 @@
 import { newId, nextCategoryColor } from '@wwt/shared';
-import { and, asc, eq, lte } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    eq,
+    gt,
+    inArray,
+    isNotNull,
+    lte,
+    notExists,
+    sql,
+} from 'drizzle-orm';
 import type { Db } from '.';
 import {
     DEMO_CATEGORY,
+    demoAccounts,
     demoFriends,
     demoPlaces,
     demoRequester,
 } from '../demo/content';
 import { listCategories } from './categories';
+import { cutTies } from './friends';
 import { notify } from './notifications';
 import {
+    accounts,
     categories,
     friendRequests,
     notes,
     placeFavorites,
     places,
+    sessions,
     users,
 } from './schema';
 import { befriendSystemAccount } from './welcome';
@@ -37,6 +51,139 @@ const isExpired = () =>
         eq(users.isDemo, true),
         lte(users.demoExpiresAt, new Date().toISOString()),
     );
+
+/** A demo that hasn't ended. */
+const isRunning = (userId: string) =>
+    and(
+        eq(users.id, userId),
+        eq(users.isDemo, true),
+        gt(users.demoExpiresAt, new Date().toISOString()),
+    );
+
+export const findDemo = async (db: Db, userId: string) => {
+    const [demo] = await db
+        .select({
+            id: users.id,
+            displayName: users.displayName,
+            username: users.username,
+            createdAt: users.createdAt,
+        })
+        .from(users)
+        .where(isRunning(userId));
+    return demo ?? null;
+};
+
+/**
+ * Keeps a running demo from ending before `until`; it never ends sooner for
+ * it. False if it has already ended, when its files may be half deleted.
+ */
+export const holdDemo = async (
+    db: Db,
+    userId: string,
+    until: Date,
+): Promise<boolean> => {
+    const held = await db
+        .update(users)
+        .set({
+            demoExpiresAt: sql`max(${users.demoExpiresAt}, ${until.toISOString()})`,
+        })
+        .where(isRunning(userId))
+        .returning({ id: users.id });
+    return held.length > 0;
+};
+
+/**
+ * Turns a demo into a real account on the free plan (DESIGN.md, Demo mode,
+ * Keeping a demo). What the visitor added stays; the sample places, the demo
+ * friends and all they shared go. All of it or none, since it's one batch.
+ * Returns the photos of the places that went.
+ */
+export const convertDemo = async (
+    db: Db,
+    userId: string,
+    {
+        email,
+        name,
+        username,
+        passwordHash,
+    }: {
+        email: string;
+        name: string;
+        username: string;
+        passwordHash: string | null;
+    },
+): Promise<(string | null)[]> => {
+    const friendIds = demoAccounts.map(({ id }) => id);
+    const isTheirSample = and(
+        eq(places.ownerId, userId),
+        eq(places.isSample, true),
+    );
+    const photos = await db
+        .select({ imageKey: places.imageKey })
+        .from(places)
+        .where(and(isTheirSample, isNotNull(places.imageKey)));
+    await db.batch([
+        // Their notes, favorites, shares and events go with them.
+        db.delete(places).where(isTheirSample),
+        // The sample category too, unless the visitor made it theirs.
+        db.delete(categories).where(
+            and(
+                eq(categories.ownerId, userId),
+                eq(categories.name, DEMO_CATEGORY),
+                notExists(
+                    db
+                        .select({ one: sql`1` })
+                        .from(places)
+                        .where(eq(places.categoryId, categories.id)),
+                ),
+            ),
+        ),
+        db
+            .delete(placeFavorites)
+            .where(
+                and(
+                    eq(placeFavorites.userId, userId),
+                    inArray(
+                        placeFavorites.placeId,
+                        db
+                            .select({ id: places.id })
+                            .from(places)
+                            .where(inArray(places.ownerId, friendIds)),
+                    ),
+                ),
+            ),
+        ...friendIds.flatMap((id) => cutTies(db, userId, id)),
+        // A demo's own requests never reached anyone.
+        db.delete(friendRequests).where(eq(friendRequests.senderId, userId)),
+        // Signed out everywhere: the new account gets a session of its own.
+        db.delete(sessions).where(eq(sessions.userId, userId)),
+        ...(passwordHash === null
+            ? []
+            : [
+                  db.insert(accounts).values({
+                      id: newId(),
+                      userId,
+                      providerId: 'credential',
+                      accountId: userId,
+                      password: passwordHash,
+                  }),
+              ]),
+        db
+            .update(users)
+            .set({
+                email,
+                emailVerified: true,
+                displayName: name,
+                username,
+                plan: 'free',
+                isDemo: false,
+                demoExpiresAt: null,
+                updatedAt: new Date().toISOString(),
+            })
+            .where(eq(users.id, userId)),
+    ]);
+    return photos.map(({ imageKey }) => imageKey);
+};
 
 /** Demos past their end, the oldest first. */
 export const listExpiredDemos = async (

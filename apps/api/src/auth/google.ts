@@ -1,12 +1,17 @@
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, sessions, users } from '../db/schema';
+import {
+    type GoogleProfile,
+    keepDemoWithGoogle,
+    refuseOtherAccount,
+} from './keep-demo';
 import { generateUsername } from './username';
 
 // Google sign-in rules (DESIGN.md, Authentication, Google login).
 
 /** Google's settings, when this Worker has an OAuth client. */
-export const googleProvider = (env: Env) => {
+export const googleProvider = (env: Env, db: Db) => {
     const clientId = env.GOOGLE_CLIENT_ID;
     const clientSecret = env.GOOGLE_CLIENT_SECRET;
     if (!clientId || !clientSecret) return {};
@@ -20,6 +25,12 @@ export const googleProvider = (env: Env) => {
             // Always show the account chooser, so a shared computer's Google
             // account isn't used without asking.
             prompt: 'select_account' as const,
+            // Not for the profile, which is used as it is: this is the one
+            // moment between Google's answer and the search for an account.
+            mapProfileToUser: async (profile: GoogleProfile) => {
+                await keepDemoWithGoogle(env, db, profile);
+                return {};
+            },
         },
     };
 };
@@ -76,7 +87,8 @@ type Source = { action: string; method?: string };
 /**
  * Better Auth's gate for identities (`user.validateUserInfo`): a Google
  * sign-in must carry an email Google has verified, and one that links to an
- * unverified account claims it (see claimUnverifiedAccount).
+ * unverified account claims it (see claimUnverifiedAccount). One meant to keep
+ * a demo may only reach that demo.
  */
 export const checkGoogleIdentity = async (
     db: Db,
@@ -85,6 +97,8 @@ export const checkGoogleIdentity = async (
 ): Promise<{ error: string } | undefined> => {
     if (source.method !== 'oauth') return undefined;
     if (user.emailVerified !== true) return { error: 'email_not_verified' };
+    const refusal = await refuseOtherAccount(user.id, source.action);
+    if (refusal !== undefined) return refusal;
     if (source.action === 'link-account') {
         await claimUnverifiedAccount(db, user);
     }

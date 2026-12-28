@@ -41,6 +41,13 @@ const MESSAGES: Record<string, string> = {
         'Couldn’t check that you’re a person. Reload the page and try again.',
     DEMO_UNAVAILABLE: 'The demo isn’t available right now. Try again later.',
     DEMO_ACCOUNT: 'A demo account can’t do that.',
+    DEMO_ENDED: 'This demo has ended, so it can’t be kept.',
+    DEMO_LINK:
+        'That link has expired or was already used. Only the latest one we sent works.',
+    DEMO_EMAIL_TAKEN:
+        'That email now has an account of its own. Use another to keep this demo.',
+    DEMO_GOOGLE_TAKEN:
+        'You already have an account with that Google login. Use another to keep this demo, or sign out and sign in to it.',
     demo_account: 'A demo account can’t do that.',
     // Linking Google, from `/settings?google=failed&error=…`.
     email_does_not_match:

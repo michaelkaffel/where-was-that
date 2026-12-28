@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '../db';
 import { accounts, sessions, users } from '../db/schema';
 import app from '../index';
+import {
+    CLIENT_ID,
+    GOOGLE_TOKEN_URL,
+    googleTokens,
+    type Profile,
+} from '../../test/google';
 
 // Google login end to end, with a stand-in for Google's token endpoint: the
 // app's redirect to Google, Google's return to the callback, and what that
@@ -11,7 +17,6 @@ import app from '../index';
 
 const db = createDb(env.DB);
 const LOCAL = 'http://localhost';
-const CLIENT_ID = 'test-client.apps.googleusercontent.com';
 const PASSWORD = 'correct horse battery staple';
 
 let requests = 0;
@@ -41,36 +46,6 @@ const cookiesOf = (res: Response) =>
         .filter((pair) => !pair.endsWith('='))
         .join('; ');
 
-type Profile = {
-    sub: string;
-    email: string;
-    email_verified: boolean;
-    name?: string;
-    picture?: string;
-};
-
-const base64url = (value: object) =>
-    btoa(JSON.stringify(value))
-        .replaceAll('=', '')
-        .replaceAll('+', '-')
-        .replaceAll('/', '_');
-
-/** Google's ID token for a profile (Better Auth reads it, from Google's own answer). */
-const idToken = (profile: Profile) => {
-    const now = Math.floor(Date.now() / 1000);
-    return [
-        base64url({ alg: 'RS256', kid: 'test' }),
-        base64url({
-            iss: 'https://accounts.google.com',
-            aud: CLIENT_ID,
-            iat: now,
-            exp: now + 3600,
-            ...profile,
-        }),
-        'signature',
-    ].join('.');
-};
-
 let tokenRequests: URLSearchParams[] = [];
 let profile: Profile;
 
@@ -79,7 +54,7 @@ beforeEach(() => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
         const url = input instanceof Request ? input.url : String(input);
-        if (url !== 'https://oauth2.googleapis.com/token') {
+        if (url !== GOOGLE_TOKEN_URL) {
             throw new Error(`Unexpected fetch: ${url}`);
         }
         const body = init?.body;
@@ -88,15 +63,7 @@ beforeEach(() => {
                 ? body
                 : new URLSearchParams(typeof body === 'string' ? body : ''),
         );
-        return Promise.resolve(
-            Response.json({
-                access_token: 'google-access-token',
-                id_token: idToken(profile),
-                token_type: 'Bearer',
-                expires_in: 3600,
-                scope: 'openid email profile',
-            }),
-        );
+        return Promise.resolve(googleTokens(profile));
     });
 });
 afterEach(() => {

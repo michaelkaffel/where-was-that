@@ -1,8 +1,8 @@
 import { APP_NAME, DEMO_HOURS } from '@wwt/shared';
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import ActivityPane from '../activity/ActivityPane';
-import { signOut } from '../auth/api';
+import { KEEP_DEMO_PATH, signOut } from '../auth/api';
 import Avatar from '../avatar/Avatar';
 import SessionCheck from '../auth/SessionCheck';
 import { useSession } from '../auth/session-context';
@@ -37,6 +37,9 @@ const Home = () => {
     const deleted =
         (useLocation().state as Partial<AccountDeletedState> | null)
             ?.accountDeleted === true;
+
+    // Where a demo lands once it's a real account.
+    const kept = useSearchParams()[0].get('kept') === 'demo';
 
     useEffect(() => {
         document.title = APP_NAME;
@@ -107,7 +110,16 @@ const Home = () => {
                 <Alert tone="info">
                     This is your own demo, with sample places and friends.
                     Change anything you like: nobody else sees it, and it lasts
-                    up to {DEMO_HOURS} hours, or until you close your browser.
+                    up to {DEMO_HOURS} hours, or until you close your browser.{' '}
+                    <Link to={KEEP_DEMO_PATH}>
+                        Create an account to keep this
+                    </Link>
+                </Alert>
+            )}
+            {kept && user !== null && user.isDemo !== true && (
+                <Alert tone="success">
+                    Your account is ready. Everything you added is here, and the
+                    sample places are gone.
                 </Alert>
             )}
             {user !== null && (

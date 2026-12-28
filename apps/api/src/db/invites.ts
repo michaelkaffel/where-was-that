@@ -28,6 +28,10 @@ export const hashToken = async (token: string): Promise<string> =>
         ),
     );
 
+/** 32 random bytes, safe in an address. */
+export const newToken = (): string =>
+    base64url(crypto.getRandomValues(new Uint8Array(32)));
+
 /** Links made in the last 24 hours, used ones included. */
 export const countInvitesToday = async (
     db: Db,
@@ -53,7 +57,7 @@ export const createInvite = async (
     db: Db,
     inviterId: string,
 ): Promise<Invite> => {
-    const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+    const token = newToken();
     const tokenHash = await hashToken(token);
     const now = Date.now();
     const expiresAt = new Date(now + INVITE_DAYS * DAY_MS).toISOString();

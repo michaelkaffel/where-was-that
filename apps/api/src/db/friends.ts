@@ -460,6 +460,19 @@ export const unfriend = async (
 };
 
 /**
+ * Removes all there is between two people, whatever it was: for a demo's
+ * friends, when the demo becomes a real account.
+ */
+export const cutTies = (db: Db, a: string, b: string) =>
+    [
+        db.delete(friendships).where(isPair(a, b)),
+        db.delete(friendRequests).where(isBetween(a, b)),
+        deleteSharesBetween(db, a, b),
+        deleteNotificationsBetween(db, a, b),
+        deleteFriendEventsBetween(db, a, b),
+    ] as const;
+
+/**
  * Blocks someone: any friendship and shares end, and requests between the two
  * stop reaching anyone, while still looking pending to whoever sent them.
  */
