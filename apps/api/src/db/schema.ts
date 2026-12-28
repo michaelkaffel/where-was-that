@@ -53,7 +53,7 @@ export const users = sqliteTable(
         /** Stored lowercase, as the shared email schema writes it. */
         email: text().notNull().unique(),
         emailVerified: flag().notNull().default(false),
-        /** Better Auth's profile image URL (such as Google's); the app shows avatarKey. */
+        /** Better Auth's profile image URL. Kept empty: the app shows avatarKey. */
         image: text(),
         /** Stored lowercase; unique regardless of case. */
         username: text().notNull().unique(),

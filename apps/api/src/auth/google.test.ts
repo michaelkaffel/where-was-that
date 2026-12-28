@@ -243,6 +243,50 @@ describe("Google's return", () => {
         expect(await providersOf(first?.id ?? '')).toEqual(['google']);
     });
 
+    it('keeps none of Google’s tokens, nor its photo', async () => {
+        const as = freshProfile();
+        // The first sign-in creates the account; the second updates it.
+        for (let signIn = 0; signIn < 2; signIn++) {
+            expect((await signInWithGoogle(as)).status).toBe(302);
+            const user = await userByEmail(as.email);
+            expect(user).toMatchObject({ image: null });
+            const [account] = await db
+                .select()
+                .from(accounts)
+                .where(eq(accounts.userId, user?.id ?? ''));
+            expect(account).toMatchObject({
+                accountId: as.sub,
+                accessToken: null,
+                refreshToken: null,
+                idToken: null,
+                accessTokenExpiresAt: null,
+                refreshTokenExpiresAt: null,
+            });
+        }
+    });
+
+    it('keeps no tokens when it links to an account with a password', async () => {
+        const as = freshProfile();
+        const user = await signUpWithPassword(as.email, true);
+        await signInWithGoogle(as);
+        const saved = await db
+            .select()
+            .from(accounts)
+            .where(eq(accounts.userId, user?.id ?? ''));
+        expect(saved).toHaveLength(2);
+        for (const { accessToken, idToken } of saved) {
+            expect({ accessToken, idToken }).toEqual({
+                accessToken: null,
+                idToken: null,
+            });
+        }
+        // The password isn't touched.
+        expect(
+            saved.find(({ providerId }) => providerId === 'credential')
+                ?.password,
+        ).toEqual(expect.any(String));
+    });
+
     it('refuses an email Google has not verified', async () => {
         const as = freshProfile({ email_verified: false });
         const res = await signInWithGoogle(as);
