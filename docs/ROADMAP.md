@@ -13,7 +13,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 | 5 | Port existing features | ✅ Done |
 | 6 | Friends, sharing and notifications | ✅ Done |
 | 7 | Dashboard, activity and admin | ✅ Done |
-| 8 | Demo mode | 🚧 In progress |
+| 8 | Demo mode | ✅ Done |
 | 9 | Frontend redesign | ⬜ |
 | 10 | Offline mode | ⬜ |
 | 11 | Launch | ⬜ |
@@ -90,14 +90,14 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Saved copies of friends' places, with their own photo and without the notes (DESIGN.md, Friends and sharing) ([#58](https://github.com/michaelkaffel/where-was-that/pull/58))
 - [x] The welcome friend: a system account for Michael, friended and sharing its places at signup, seeded from the repository on each deploy (DESIGN.md, Friends and sharing) ([#59](https://github.com/michaelkaffel/where-was-that/pull/59))
 
-## 7. Dashboard, activity and admin
+## 7. Dashboard, activity and admin ✅
 
 - [x] Dashboard panes: recent places, quick links, friends, activity ([#61](https://github.com/michaelkaffel/where-was-that/pull/61))
 - [x] Activity feed (All, Mine, Friends), on the home page under the map ([#60](https://github.com/michaelkaffel/where-was-that/pull/60))
 - [x] Admin panel: accounts, plans and deleting, with admins made by a command (DESIGN.md, Admin panel) ([#63](https://github.com/michaelkaffel/where-was-that/pull/63))
 - [x] Admin panel: password resets, and accounts in rows with the actions at the end (DESIGN.md, Admin panel) ([#64](https://github.com/michaelkaffel/where-was-that/pull/64))
 
-## 8. Demo mode
+## 8. Demo mode ✅
 
 - [x] Seed data, sample photos under `seed/`, and demo friends (DESIGN.md, Demo mode) ([#65](https://github.com/michaelkaffel/where-was-that/pull/65))
 - [x] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit (DESIGN.md, Demo mode) ([#67](https://github.com/michaelkaffel/where-was-that/pull/67))
@@ -106,6 +106,8 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 9. Frontend redesign
 
+- [x] Dashboard panes: one height whatever is in them, on a shaded background, and on a phone each opens and closes (DESIGN.md, Dashboard)
+- [ ] Notifications dropdown: hovering the bell opens it on a computer; clicking still goes to the page
 - [ ] Brand tokens for light and dark mode; CSS Modules
 - [ ] Logo set: SVG master, simplified mark, usage guide
 - [ ] Dashboard wireframe and layout

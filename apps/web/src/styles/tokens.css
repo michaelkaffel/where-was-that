@@ -23,6 +23,8 @@
     /* Semantic colors, light mode. */
     --color-bg: var(--cream);
     --color-surface: var(--white);
+    /* Behind a group of surfaces, such as a dashboard pane's cards. */
+    --color-well: #f1e7d3;
     --color-panel: var(--pine);
     --color-on-panel: var(--cream);
     --color-text: var(--bark);
@@ -112,6 +114,7 @@
     :root {
         --color-bg: var(--ink);
         --color-surface: #13222d;
+        --color-well: #1c2e3a;
         --color-panel: #102631;
         --color-on-panel: var(--cream);
         --color-text: #eae4d8;
