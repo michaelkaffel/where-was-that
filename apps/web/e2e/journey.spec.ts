@@ -4,6 +4,7 @@ import {
     HASHING_TIMEOUT,
     openAccountMenu,
     signInAsNewUser,
+    startPlaceIn,
 } from './test-user';
 
 // v1's user journey, from its feature/playwright-e2e branch: one person's
@@ -30,8 +31,7 @@ test('sign up, log in, add a place with a photo, delete it, delete the account',
         timeout: HASHING_TIMEOUT,
     });
 
-    await page.getByRole('link', { name: 'Hikes' }).click();
-    await page.getByRole('link', { name: 'Add a place' }).click();
+    await startPlaceIn(page, 'Hikes');
     await page.getByLabel('Title').fill('Suttle Lake loop');
     await page.getByLabel('Date visited').fill('2026-06-01');
     await page.getByRole('textbox', { name: 'Pin' }).fill('44.42, -121.8');

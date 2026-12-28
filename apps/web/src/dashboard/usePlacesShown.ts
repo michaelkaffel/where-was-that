@@ -2,6 +2,7 @@ import type { PhotoSize, SharedPlace } from '@wwt/shared';
 import { useMemo } from 'react';
 import { categoryColor } from '../categories/color';
 import { useCategories } from '../categories/queries';
+import { useCategoryFilter } from '../categories/useCategoryFilter';
 import type { Pin } from '../map/MapCanvas';
 import { photoUrl, sharedPhotoUrl } from '../photos/url';
 import { onlyFavorites, useFavoritesOnly } from '../places/favorites';
@@ -28,10 +29,13 @@ export type ShownPlace = {
 
 const NONE: SharedPlace[] = [];
 
+/** To tell that a friend's category and one of the user's are the same. */
+const sameName = (name: string) => name.trim().toLowerCase();
+
 /**
  * The places the dashboard shows: the user's, the latest added first, then
- * the ones friends share with them, the latest shared first; either alone, or
- * only the favorites (DESIGN.md, Dashboard). The map and the list both come from here, so they always agree.
+ * the ones friends share with them, the latest shared first; either alone, only
+ * the favorites, or only some categories (DESIGN.md, Dashboard). The map and the list both come from here, so they always agree.
  */
 export const usePlacesShown = () => {
     const { data: places, isPending, refetch } = usePlaces();
@@ -39,6 +43,7 @@ export const usePlacesShown = () => {
     const shared = useSharedPlaces();
     const { favoritesOnly } = useFavoritesOnly();
     const { whose } = useWhose();
+    const { off } = useCategoryFilter();
     const friends = shared.data ?? NONE;
     // With nothing shared there's no choice to make, whatever the address says.
     const showMine = whose !== 'shared' || friends.length === 0;
@@ -54,7 +59,16 @@ export const usePlacesShown = () => {
             categories.data?.map((category) => [category.id, category]),
         );
         const pick = favoritesOnly ? onlyFavorites : <Each>(all: Each[]) => all;
-        const mine = pick(showMine ? places : []);
+        const mine = pick(showMine ? places : []).filter(
+            ({ categoryId }) => !off.has(categoryId),
+        );
+        // A friend's place goes with the user's category of the same name.
+        // One like none of theirs shows only with nothing turned off.
+        const namesOn = new Set(
+            categories.data
+                ?.filter(({ id }) => !off.has(id))
+                .map(({ name }) => sameName(name)),
+        );
         const own = mine.map((place): ShownPlace => {
             const { id, title, lat, lng } = place;
             const category = byId.get(place.categoryId);
@@ -82,7 +96,9 @@ export const usePlacesShown = () => {
         // A copy sits right on the friend's pin: show only the user's own.
         const copied = new Set(mine.map((place) => place.copiedFromPlaceId));
         const theirs = pick(showFriends ? friends : []).filter(
-            ({ id }) => !copied.has(id),
+            ({ id, categoryName }) =>
+                !copied.has(id) &&
+                (off.size === 0 || namesOn.has(sameName(categoryName))),
         );
         const pins = new Map(
             sharedPins(theirs, friends).map((pin) => [pin.id, pin]),
@@ -110,6 +126,7 @@ export const usePlacesShown = () => {
         showMine,
         showFriends,
         favoritesOnly,
+        off,
         categories.data,
         categories.isPending,
         shared.isPending,
@@ -118,6 +135,12 @@ export const usePlacesShown = () => {
     return {
         /** Undefined until they've loaded. */
         shown,
+        categoriesOff:
+            off.size === 0
+                ? ('none' as const)
+                : off.size === categories.data?.length
+                  ? ('all' as const)
+                  : ('some' as const),
         failed: places === undefined && !isPending,
         sharedFailed: shared.data === undefined && !shared.isPending,
         /** Whether friends share anything, so there's a choice of whose. */

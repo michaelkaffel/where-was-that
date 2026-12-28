@@ -154,6 +154,86 @@ describe('the places', () => {
         expect(await titles()).toEqual(['Dog Mountain']);
     });
 
+    it('are turned on and off by category, or all at once', async () => {
+        const [campsites, hikes] = defaultCategories.map(({ id }) => id);
+        const camp = { ...place('Jumbo Rocks'), categoryId: campsites ?? '' };
+        const hike = place('Old Rag');
+        const from = (title: string, categoryName: string): SharedPlace => ({
+            id: newId(),
+            owner: person('Alex'),
+            categoryName,
+            title,
+            description: '',
+            lat: 45.7,
+            lng: -121.7,
+            visitedOn: '2026-07-04',
+            imageKey: null,
+            isFavorite: false,
+            notes: null,
+            sharedAt: at,
+        });
+        const { router } = open({
+            '/api/places': { body: { places: [camp, hike] } },
+            '/api/shared': {
+                body: {
+                    places: [
+                        from('Dog Mountain', 'hikes'),
+                        from('Bagby', 'Hot springs'),
+                    ],
+                },
+            },
+        });
+        const titles = async () =>
+            (await rows()).map(
+                (row) => within(row).getByRole('link').textContent,
+            );
+        const click = (name: string) =>
+            userEvent.click(screen.getByRole('button', { name }));
+        const pressed = (name: string) =>
+            screen.getByRole('button', { name }).getAttribute('aria-pressed');
+        const addLink = () =>
+            screen
+                .getByRole('link', { name: 'Add a place' })
+                .getAttribute('href');
+        const all = ['Jumbo Rocks', 'Old Rag', 'Dog Mountain', 'Bagby'];
+        expect(await titles()).toEqual(all);
+        expect(pressed('All categories')).toBe('true');
+
+        // A friend's place goes with the category of the same name.
+        await click('Hikes');
+        expect(await titles()).toEqual(['Jumbo Rocks']);
+        expect(router.state.location.search).toBe(
+            `?off=${encodeURIComponent(hikes ?? '')}`,
+        );
+        expect(pressed('Hikes')).toBe('false');
+        expect(pressed('All categories')).toBe('mixed');
+        await click('All categories');
+        expect(await titles()).toEqual(all);
+        expect(router.state.location.search).toBe('');
+
+        await click('All categories');
+        expect(screen.queryByRole('list', { name: 'Places' })).toBeNull();
+        expect(screen.getByText(/^Every category is off/)).toBeTruthy();
+        expect(addLink()).toBe('/places/new');
+        await click('Hikes');
+        expect(await titles()).toEqual(['Old Rag', 'Dog Mountain']);
+        // The only one on is where a new place most likely goes.
+        expect(addLink()).toBe(`/places/new?category=${hikes}`);
+    });
+
+    it('ignores a category in the address that’s gone', async () => {
+        open(
+            { '/api/places': { body: { places: [place('Old Rag')] } } },
+            `/?off=${newId()}`,
+        );
+        expect(await rows()).toHaveLength(1);
+        expect(
+            screen
+                .getByRole('button', { name: 'All categories' })
+                .getAttribute('aria-pressed'),
+        ).toBe('true');
+    });
+
     it('beside the map, shows a place there, and Escape goes back', async () => {
         beWide();
         const [lake, rock] = [place('Suttle Lake'), place('Smith Rock')];
