@@ -1,5 +1,6 @@
 import Alert from '../components/Alert';
 import Button from '../components/Button';
+import Star from '../components/Star';
 
 type Props = {
     isFavorite: boolean;
@@ -22,7 +23,7 @@ const FavoriteButton = ({ isFavorite, busy, error, onChange }: Props) => (
                 if (!busy) onChange(!isFavorite);
             }}
         >
-            <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
+            <Star filled={isFavorite} />
             Favorite
         </Button>
         {error !== null && <Alert tone="error">{error}</Alert>}

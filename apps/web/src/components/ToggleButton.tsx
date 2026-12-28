@@ -8,9 +8,14 @@ type Props = {
     children: ReactNode;
 };
 
-/** A button that stays switched on, with a tick while it is and a ring while not. */
+/** A button that stays switched on: filled, with a tick, or an outline and a ring. */
 const ToggleButton = ({ on, onClick, children }: Props) => (
-    <Button variant="secondary" inline aria-pressed={on} onClick={onClick}>
+    <Button
+        variant={on ? 'secondary' : 'outline'}
+        inline
+        aria-pressed={on}
+        onClick={onClick}
+    >
         {/* The same size either way, so nothing moves when it's switched. */}
         <span aria-hidden="true" className={on ? styles.on : styles.off}>
             {on && '✓'}

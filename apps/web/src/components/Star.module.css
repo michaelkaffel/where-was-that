@@ -1,0 +1,17 @@
+/* As tall as the text beside it. */
+.star {
+    flex: none;
+    width: 1.1875em;
+    height: 1.1875em;
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+    vertical-align: -0.2em;
+}
+
+/* It keeps its outline, since the accent color is faint on light tints. */
+.filled {
+    composes: star;
+    fill: var(--color-accent);
+}

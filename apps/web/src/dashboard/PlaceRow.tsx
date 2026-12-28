@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router';
+import Star from '../components/Star';
 import VisitedOn from '../places/VisitedOn';
 import styles from './PlacesTab.module.css';
 import type { ShownPlace } from './usePlacesShown';
@@ -66,13 +67,9 @@ const PlaceRow = ({ place, selected, onSelect }: Props) => {
                         {place.title}
                     </Link>
                     {place.isFavorite && (
-                        <span
-                            role="img"
-                            aria-label="Favorite"
-                            className={styles.star}
-                        >
+                        <span role="img" aria-label="Favorite">
                             {' '}
-                            ★
+                            <Star filled />
                         </span>
                     )}
                 </span>

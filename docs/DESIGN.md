@@ -592,6 +592,8 @@ Decided 2026-12-27 from mockups of three dashboard directions (map first, photo 
 
 **Font: Atkinson Hyperlegible Next**, for everything. The Braille Institute designed it so similar letters and digits are easy to tell apart, which helps on a phone in bright sun and with coordinates. Headings and the "Where Was That" wordmark use its heaviest weight (800), set slightly tight. It's free (OFL) and self-hosted from the `@fontsource-variable` package: one 33 KB file holds every weight, and rarer letters are in two more that load only when a page needs them. The system font shows until it arrives. No italics are loaded. Maps keep the device's own fonts (see Maps).
 
+**Buttons and fields** (2026-12-28, from the mockups; `apps/web/src/components`): slightly rounded corners, like cards. The main button on a page is solid; the rest are a soft tint, white where they already sit on that tint; what's seldom done, such as deleting, is an underlined link. Only the category toggles are pills. An outline means a switch that's off, and a tick and a fill one that's on. "Continue with Google" is outlined too, close to Google's own button. A favorite's star is drawn, not a character, so it looks the same on every device; it fills with the accent color and keeps its outline, since that color is faint on light tints.
+
 **Pages** (mockups approved 2026-12-27; each ships as its own PR)
 
 - **Header** (built 2026-12-27, `apps/web/src/header`): a slim pine bar on every signed-in page, with the logo (which leads home), the bell, and an account menu holding Friends, Shared with me, Settings, Admin for admins, and Sign out. It's the same on a phone.
