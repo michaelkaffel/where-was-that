@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is under way: its sample places, photos and demo friends are in.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is under way: visitors can start a demo of their own, with sample places, photos and demo friends.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 8. Demo mode
 
 - [x] Seed data, sample photos under `seed/`, and demo friends (DESIGN.md, Demo mode) ([#65](https://github.com/michaelkaffel/where-was-that/pull/65))
-- [ ] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit
+- [x] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit (DESIGN.md, Demo mode)
 - [ ] Hourly cleanup job (rows and uploaded photos)
 - [ ] Convert a demo into a real account
 
@@ -123,6 +123,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Add a `dev` branch with `main`'s ruleset: `dev` deploys staging to `beta.where-was-that.com`, `main` deploys production; Dependabot targets `dev`
 - [ ] Point `where-was-that.com` at v2's production Worker
 - [ ] Seed the welcome friend in production (`db:seed:production`) after its migrations and before anyone signs up, and on each deploy from CI
+- [ ] Make production's Turnstile widget: its site key in `apps/web/src/demo/turnstile.ts`, its secret key on the Worker (DESIGN.md, Demo mode)
 - [ ] Make Michael's production account an admin (`admin:production`), once it exists
 - [ ] Put `beta.where-was-that.com`, and the staging Worker's preview URLs, behind Cloudflare Access
 - [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker

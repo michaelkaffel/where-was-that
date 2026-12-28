@@ -27,6 +27,8 @@ export default defineConfig({
                     GOOGLE_CLIENT_SECRET: 'test-only-google-secret',
                     // Never sent: tests stand in for the geocoder.
                     GEOAPIFY_API_KEY: 'test-only-geoapify-key',
+                    // Never sent: tests stand in for Turnstile.
+                    TURNSTILE_SECRET_KEY: 'test-only-turnstile-secret',
                 },
             },
         })),

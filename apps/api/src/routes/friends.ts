@@ -7,6 +7,7 @@ import {
 } from '@wwt/shared';
 import { Hono } from 'hono';
 import type { Db } from '../db';
+import { isDemo } from '../db/demo';
 import { isUniqueViolation } from '../db/errors';
 import {
     acceptRequest,
@@ -37,6 +38,8 @@ const resolve = async (
     userId: string,
     to: string,
 ): Promise<{ recipientId: string | null } | 'accepted'> => {
+    // A demo's requests reach nobody, and it isn't told who exists.
+    if (await isDemo(db, userId)) return { recipientId: null };
     const found = await findByUsernameOrEmail(db, userId, to);
     if (found === undefined) return { recipientId: null };
     const friendship = await findFriendship(db, userId, found);

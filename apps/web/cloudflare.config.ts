@@ -169,9 +169,10 @@ export default defineConfig(({ mode, isPreview }) => {
                 // photos from them (apps/api/src/photos/storage.ts).
                 ASSETS: bindings.assets(),
                 // Signs session cookies and encrypts auth tokens. Set per
-                // Worker with `cf secrets put BETTER_AUTH_SECRET`; previews
-                // use the staging Worker's. Locally it comes from the
-                // git-ignored apps/web/.dev.vars (see .dev.vars.example).
+                // Worker with `cf workers secrets update`; previews get theirs
+                // from CI (DESIGN.md, Environments: Secrets). Locally it
+                // comes from the git-ignored apps/web/.dev.vars (see
+                // .dev.vars.example).
                 BETTER_AUTH_SECRET: bindings.secret(),
                 // Email (DESIGN.md, Authentication: Email). The Resend key
                 // is a secret like BETTER_AUTH_SECRET, needed where delivery
@@ -190,6 +191,10 @@ export default defineConfig(({ mode, isPreview }) => {
                 // Address search (DESIGN.md, Places and notes). A Worker
                 // without it has none; the map still sets a pin.
                 GEOAPIFY_API_KEY: bindings.secret(),
+                // Turnstile's secret key, which checks that a person is
+                // asking for a demo (DESIGN.md, Demo mode). Without it, no
+                // demos. Its site key is in src/demo/turnstile.ts.
+                TURNSTILE_SECRET_KEY: bindings.secret(),
                 // Rate limits (DESIGN.md, Authentication: Rate limits), per
                 // minute and per Cloudflare location, counted in
                 // apps/api/src/http/rate-limit.ts.
@@ -206,6 +211,8 @@ export default defineConfig(({ mode, isPreview }) => {
                 ADDRESS_RATE_LIMIT: rateLimiter(environment, 5, 40),
                 // Each caller looking at invite links.
                 INVITE_RATE_LIMIT: rateLimiter(environment, 6, 30),
+                // Each caller starting demos.
+                DEMO_RATE_LIMIT: rateLimiter(environment, 7, 5),
             },
         },
     };

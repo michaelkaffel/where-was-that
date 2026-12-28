@@ -16,6 +16,7 @@ import {
     findInviter,
 } from '../db/invites';
 import { ApiFailure } from '../http/failure';
+import { refuseDemo } from '../http/refuse-demo';
 import { requireUser, type SignedIn } from '../http/require-user';
 import { parseBody } from '../http/validate';
 import { avatarDataUrl } from '../photos/storage';
@@ -44,6 +45,7 @@ const invites = new Hono<SignedIn>()
     .use(requireUser())
     .post('/', async (c) => {
         const { db, userId } = c.var;
+        await refuseDemo(db, userId);
         if ((await countInvitesToday(db, userId)) >= INVITES_PER_DAY) {
             throw new ApiFailure(
                 429,
@@ -56,6 +58,7 @@ const invites = new Hono<SignedIn>()
     /** Both agreed: one by sending the link, the other by this. */
     .post('/accept', async (c) => {
         const { db, userId } = c.var;
+        await refuseDemo(db, userId);
         const { token } = await parseBody(c, inviteTokenBodySchema);
         const inviter = await inviterOf(db, token);
         if (inviter.id === userId) {

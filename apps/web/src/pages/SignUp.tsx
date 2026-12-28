@@ -19,6 +19,7 @@ import { useSession } from '../auth/session-context';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
+import DemoButton from '../demo/DemoButton';
 
 type Fields = {
     name: string;
@@ -108,7 +109,10 @@ const SignUp = () => {
             : `/sign-in?redirect=${encodeURIComponent(redirect)}`;
 
     // Already signed in, as after Google returns here: carry on.
-    if (user !== null && !busy) return <Navigate to={redirect} replace />;
+    // A demo starts at home, since the redirect was meant for a real account.
+    if (user !== null && !busy) {
+        return <Navigate to={user.isDemo === true ? '/' : redirect} replace />;
+    }
 
     return (
         <AuthLayout
@@ -178,6 +182,7 @@ const SignUp = () => {
                         Create account
                     </Button>
                 </form>
+                <DemoButton />
                 <p className={styles.footer}>
                     Already have an account?{' '}
                     <Link to={signInLink}>Sign in</Link>

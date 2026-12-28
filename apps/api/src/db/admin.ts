@@ -8,8 +8,10 @@ import type { Db } from '.';
 import { places, users } from './schema';
 import { containsText } from './search';
 
-// What an admin can see and do (DESIGN.md, Admin panel). System accounts are
-// left out of all of it.
+// What an admin can see and do (DESIGN.md, Admin panel). System accounts and
+// demos are left out of all of it.
+
+const isListed = and(eq(users.isSystem, false), eq(users.isDemo, false));
 
 export const isAdmin = async (db: Db, userId: string): Promise<boolean> => {
     const [user] = await db
@@ -40,7 +42,7 @@ export const listUsers = async (
         .leftJoin(places, eq(places.ownerId, users.id))
         .where(
             and(
-                eq(users.isSystem, false),
+                isListed,
                 // Ids sort by when they were made.
                 before === undefined ? undefined : lt(users.id, before),
                 q === undefined || q === ''
@@ -71,7 +73,7 @@ export const findEmail = async (
     const [user] = await db
         .select({ email: users.email })
         .from(users)
-        .where(and(eq(users.id, userId), eq(users.isSystem, false)));
+        .where(and(eq(users.id, userId), isListed));
     return user?.email;
 };
 
@@ -84,7 +86,7 @@ export const setPlan = async (
     const updated = await db
         .update(users)
         .set({ plan, updatedAt: new Date().toISOString() })
-        .where(and(eq(users.id, userId), eq(users.isSystem, false)))
+        .where(and(eq(users.id, userId), isListed))
         .returning({ id: users.id });
     return updated.length > 0;
 };
@@ -99,13 +101,7 @@ export const deleteUser = async (
 ): Promise<'deleted' | 'admin' | 'not_found'> => {
     const deleted = await db
         .delete(users)
-        .where(
-            and(
-                eq(users.id, userId),
-                eq(users.isSystem, false),
-                eq(users.isAdmin, false),
-            ),
-        )
+        .where(and(eq(users.id, userId), isListed, eq(users.isAdmin, false)))
         .returning({ id: users.id });
     if (deleted.length > 0) return 'deleted';
     return (await isAdmin(db, userId)) ? 'admin' : 'not_found';
@@ -122,7 +118,7 @@ export const setAdminQuery = (db: Db, username: string, makeAdmin: boolean) =>
         .where(
             and(
                 eq(users.username, username),
-                eq(users.isSystem, false),
+                isListed,
                 // An address nobody has shown is theirs isn't enough.
                 makeAdmin ? eq(users.emailVerified, true) : undefined,
             ),

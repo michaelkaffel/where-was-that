@@ -18,9 +18,13 @@ const directives = (policy: string) =>
 describe('APP_CSP', () => {
     const policy = directives(APP_CSP);
 
-    it('runs only our own scripts: no inline code, eval or other hosts', () => {
-        expect(policy.get('script-src')).toBe("'self'");
-        expect(APP_CSP).not.toMatch(/unsafe-inline|unsafe-eval|\*|https?:/);
+    it('runs only our own scripts and Turnstile: no inline code or eval', () => {
+        const turnstile = 'https://challenges.cloudflare.com';
+        expect(policy.get('script-src')).toBe(`'self' ${turnstile}`);
+        expect(policy.get('frame-src')).toBe(turnstile);
+        expect(APP_CSP).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
+        // No other host, in any directive.
+        expect(APP_CSP.replaceAll(turnstile, '')).not.toMatch(/https?:/);
     });
 
     it("can't be framed, and blocks plugins and <base> hijacking", () => {

@@ -45,6 +45,11 @@ for (const path of LIMITED_AUTH_PATHS) {
         rateLimit((env) => env.ACCOUNT_RATE_LIMIT, targetAccount),
     );
 }
+// Each demo is a new account with dozens of rows.
+app.post(
+    '/auth/sign-in/demo',
+    rateLimit((env) => env.DEMO_RATE_LIMIT, clientIp),
+);
 app.post(
     '/client-errors',
     rateLimit((env) => env.CLIENT_ERRORS_RATE_LIMIT, clientIp),

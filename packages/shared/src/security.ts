@@ -10,14 +10,18 @@ const csp = (directives: Record<string, string>): string =>
         .map(([name, value]) => (value ? `${name} ${value}` : name))
         .join('; ');
 
+/** Turnstile's script and the frame it opens (DESIGN.md, Demo mode). */
+const TURNSTILE = 'https://challenges.cloudflare.com';
+
 /**
  * The app's Content-Security-Policy: only our own scripts, styles, fonts and
- * connections; nothing may frame the app. It starts strict and is loosened
+ * connections, plus Turnstile's; nothing may frame the app. It starts strict and is loosened
  * one directive at a time when a feature needs it, with the reason in DESIGN.md.
  */
 export const APP_CSP = csp({
     'default-src': "'self'",
-    'script-src': "'self'",
+    'script-src': `'self' ${TURNSTILE}`,
+    'frame-src': TURNSTILE,
     'style-src': "'self'",
     'img-src': "'self' data: blob:",
     'font-src': "'self'",
