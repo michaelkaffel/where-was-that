@@ -112,10 +112,22 @@ describe('Try the demo', () => {
             screen.queryByRole('button', { name: 'Try the demo' }),
         ).toBeNull();
         expect(screen.queryByText(/This is your own demo/)).toBeNull();
+        // Nor is who built the app: that's for visitors.
+        expect(screen.queryByText(/Like this app/)).toBeNull();
     });
 });
 
 describe('in a demo', () => {
+    it('the banner says who built the app, in a new tab', async () => {
+        stubApi({}, demoUser);
+        renderAt('/');
+        const link = await screen.findByRole('link', {
+            name: 'I build websites too',
+        });
+        expect(link.getAttribute('href')).toBe('https://downbyriverdev.com');
+        expect(link.getAttribute('target')).toBe('_blank');
+    });
+
     it('settings leave out email, password, Google and deleting', async () => {
         stubApi({}, demoUser);
         renderAt('/settings');

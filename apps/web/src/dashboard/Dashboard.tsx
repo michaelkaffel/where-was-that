@@ -111,6 +111,17 @@ const Dashboard = ({ user, kept, deleted }: Props) => {
                         <Link to={KEEP_DEMO_PATH}>
                             Create an account to keep this
                         </Link>
+                        {/* Only in a demo: real accounts never see it. */}
+                        <p className={styles.maker}>
+                            Like this app?{' '}
+                            <a
+                                href="https://downbyriverdev.com"
+                                target="_blank"
+                                rel="noopener"
+                            >
+                                I build websites too
+                            </a>
+                        </p>
                     </Alert>
                 )}
                 {kept && user.isDemo !== true && (

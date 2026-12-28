@@ -26,6 +26,16 @@
     }
 }
 
+/* Under the demo's own words, and quieter. */
+.maker {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+
+    & a {
+        color: inherit;
+    }
+}
+
 /* In reach at the bottom of a phone, and at the top of the panel beside a map. */
 .add {
     composes: primary from '../components/Button.module.css';
