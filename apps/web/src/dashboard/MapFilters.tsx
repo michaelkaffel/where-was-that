@@ -1,3 +1,4 @@
+import Star from '../components/Star';
 import { useFavoritesOnly } from '../places/favorites';
 import styles from './MapFilters.module.css';
 import { useWhose, WHOSE, type Whose } from './useWhose';
@@ -49,10 +50,7 @@ const MapFilters = ({ whose: offersWhose, favorites }: Props) => {
                         onClick={toggle}
                         className={styles.choice}
                     >
-                        <span aria-hidden="true">
-                            {favoritesOnly ? '★' : '☆'}
-                        </span>{' '}
-                        Favorites
+                        <Star filled={favoritesOnly} /> Favorites
                     </button>
                 </div>
             )}

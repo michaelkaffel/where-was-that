@@ -353,7 +353,7 @@ describe('shared with me', () => {
                 .getAllByRole('button')
                 .map((each) => each.textContent),
         ).toEqual([
-            '☆Favorite',
+            'Favorite',
             'Save a copy…',
             'Remove from Shared with me…',
             // The photo itself, and the map in its corner.

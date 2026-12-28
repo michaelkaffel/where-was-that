@@ -1,6 +1,7 @@
 import type { Place } from '@wwt/shared';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import Star from '../components/Star';
 import styles from './places.module.css';
 import VisitedOn from './VisitedOn';
 
@@ -34,7 +35,7 @@ const PlaceItem = ({ place, to, photo, children }: Props) => (
                 {place.isFavorite && (
                     <span role="img" aria-label="Favorite">
                         {' '}
-                        ★
+                        <Star filled />
                     </span>
                 )}
             </span>

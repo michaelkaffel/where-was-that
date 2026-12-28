@@ -30,7 +30,7 @@ const GoogleButton = ({ returnTo, keepDemo = false }: Props) => {
         <>
             {error !== null && <Alert tone="error">{error}</Alert>}
             <Button
-                variant="secondary"
+                variant="outline"
                 busy={busy}
                 busyText="Opening Google…"
                 onClick={() => void start()}

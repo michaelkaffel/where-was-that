@@ -27,6 +27,8 @@
 
 /* The dashboard's requests to answer: a shaded band across its panel. */
 .asking {
+    --button-fill: var(--color-surface);
+
     composes: list;
     margin-inline: calc(-1 * var(--panel-padding));
     padding: var(--space-3) var(--panel-padding);

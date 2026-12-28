@@ -4,9 +4,9 @@
     min-height: 2.75rem;
     align-items: center;
     justify-content: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-md);
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
@@ -29,20 +29,32 @@
     }
 }
 
+/*
+ * A soft tint. Something already that color sets --button-fill to another.
+ * The border shows only in high contrast mode, which drops the fill.
+ */
 .secondary {
+    --fill: var(--button-fill, var(--color-well));
+
+    composes: base;
+    border: 1px solid transparent;
+    background: var(--fill);
+    color: var(--color-text);
+
+    &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--fill) 92%, var(--color-text));
+    }
+}
+
+/* For a switch that's off, and Google's, whose rules ask for a plain one. */
+.outline {
     composes: base;
     border: 1px solid var(--color-border);
     background: var(--color-surface);
     color: var(--color-text);
 
     &:hover:not(:disabled) {
-        background: var(--color-bg);
-    }
-
-    /* Switched on; its icon changes too, so it isn't shown by color alone. */
-    &[aria-pressed='true'] {
         border-color: var(--color-text);
-        background: var(--color-info-bg);
     }
 }
 
