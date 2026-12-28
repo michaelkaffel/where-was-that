@@ -2,7 +2,8 @@
 import './zod-config';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-// Tokens, then the reset; each component brings its own module.
+// The font, tokens, then the reset; each component brings its own module.
+import '@fontsource-variable/atkinson-hyperlegible-next';
 import './styles/tokens.css';
 import './styles/base.css';
 import App from './App';
