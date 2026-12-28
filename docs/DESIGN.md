@@ -564,47 +564,40 @@ The alternative to making sizes in the browser is Cloudflare's image transformat
 
 ## Brand kit
 
-This is a starting proposal to react to, not a finished identity. The direction is a field-guide feel: earthy, calm and readable outdoors in bright sun. Every color becomes a CSS custom property, so the palette can change in one place.
+Decided 2026-12-27 from mockups of three dashboard directions (map first, photo album, park sign): **map first**, clean white and pine around a map, with the sunset orange kept for what matters. It replaces the first draft (cream pages, Fraunces headings, Inter text), which looked like many other sites and was harder to read in bright sun.
 
-**Palette (from the logo, plus Bark)**
+**Palette** (`apps/web/src/styles/tokens.css`)
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `--color-pine` | #16323E | Primary: buttons, links, headers |
-| `--color-river` | #49838C | Secondary: map water, info states, focus rings. Check contrast before using it for small text |
-| `--color-sunset` | #EB8942 | Accent: favorites, highlights, the map pin. Icons and large text only, since it's too light for body text |
-| `--color-peach` | #F6B37F | Soft highlight: selected rows, badges, hover backgrounds |
-| `--color-olive` | #868B58 | Success, "synced" state |
-| `--color-cream` | #FBF5EA | Page background |
-| `--color-ink` | #0A1621 | Logo outline, dark surfaces such as the header and footer |
-| `--color-bark` | #1F2421 | Body text |
-| `--color-gray` | #868B88 | Borders, dividers, disabled states. Too light for body text on cream |
+| `--pine` | #16323E | Text, links, primary buttons and the header in light mode; the logo's mountains |
+| `--night` | #10252F | Page background in dark mode; text on orange |
+| `--river`, `--river-light` | #2F7F8C, #8CC3CB | Focus rings, light and dark |
+| `--mist` | #E4EFF0 | Behind groups of cards, info messages |
+| `--sunset`, `--sunset-light` | #EB8942, #F39A55 | Favorites, highlights, the notification count; primary buttons and links in dark mode. Too light for text on white |
+| `--white` | #FFFFFF | Page background in light mode |
+| `--red`, `--red-light` | #A3322A, #FF9D8F | Errors and deleting |
 
-Check every text and background pair for WCAG AA contrast (4.5:1 for body text) before locking the palette. The 16 category colors are set apart from it (see Custom categories).
+`tokens.test.ts` checks every text and background pair for WCAG AA contrast (4.5:1 for text, 3:1 for borders and focus rings) in both modes; a new pair is added there. The 16 category colors are set apart from the palette (see Custom categories).
 
 **Light and dark mode.** Colors work in two layers. Palette tokens (`--pine`, `--sunset`) are used only to define semantic tokens (`--color-bg`, `--color-text`, `--color-accent`), and components use only the semantic ones. Dark mode is then a second mapping of the same semantic tokens, chosen by the device setting. Both modes ship at launch: a dim screen matters at a campsite at night.
 
-**Fonts (draft, all free Google Fonts)**
+**Font: Atkinson Hyperlegible Next**, for everything. The Braille Institute designed it so similar letters and digits are easy to tell apart, which helps on a phone in bright sun and with coordinates. Headings and the "Where Was That" wordmark use its heaviest weight (800), set slightly tight. It's free (OFL) and self-hosted from the `@fontsource-variable` package: one 33 KB file holds every weight, and rarer letters are in two more that load only when a page needs them. The system font shows until it arrives. No italics are loaded. Maps keep the device's own fonts (see Maps).
 
-| Role | Font | Why |
-| --- | --- | --- |
-| Headings | Fraunces | A warm serif with a field-guide, printed-map feel |
-| Body and UI | Inter | Very readable at small sizes and on phones |
-| Coordinates and data | JetBrains Mono | Fixed-width digits, so coordinates line up |
+**Pages** (mockups approved 2026-12-27; each ships as its own PR)
 
-Self-host the fonts with the app, so they work offline and load without a third-party request.
+- **Dashboard:** the map fills the screen, with places, friends and activity as tabs in a panel on the left, or in a sheet over the map on a phone. This replaces the three equal-height panes.
+- **Place page:** the same shape, with the photo where the map was. A small map in its corner swaps with the photo, and tapping the photo shows it uncropped. A place without a photo shows its own map there, with "Add a photo" as the main button. Then the title, category and date, description, favorite and edit, notes, sharing, location, and delete last.
 
-**Logo set to design**
+**Logo set** (decided 2026-12-27)
 
 | Logo | Form | Used in |
 | --- | --- | --- |
-| Primary | Mark plus "Where Was That" wordmark, side by side | Site header, landing page, social cards |
-| Secondary | Mark above a stacked wordmark | Splash screen, about page, square spaces |
-| Tertiary | The mark alone, for example a map pin holding a small landscape | Favicon, home-screen icon (192 and 512 px, with a maskable version), notifications |
+| Primary | The sunset pin (a map pin holding pine mountains against an orange sky) beside the "Where Was That" wordmark | Site header, landing page, social cards |
+| Badge | A round ringed scene with the same peaks, a sun and a river | Larger spots: splash screen, about page, emails |
+| Icon | The sunset pin alone | Favicon, home-screen icon (192 and 512 px, with a maskable version), notifications |
 
-The mark needs to read at 16 px for the favicon, which favors one simple shape over detail.
-
-The current logo is a detailed PNG badge. The logo work starts with an SVG master of it, then the simplified mark for small sizes, then a one-page usage guide in the repo: full-color, one-color and reversed versions, minimum sizes, and clear space.
+The SVG files come in their own PR, with a one-page usage guide in the repo: full-color, one-color and reversed versions, minimum sizes, and clear space. The icon needs to read at 16 px.
 
 ## Styling: CSS Modules
 
@@ -626,7 +619,7 @@ How the frontend is set up:
 - **Build with Vite, not Create React App.** CRA is deprecated, and Vite supports CSS Modules out of the box. This applies whichever styling approach is chosen.
 - **Use unstyled accessible components** for dialogs, menus, popovers and tabs (for example Radix Primitives), styled with CSS Modules. That gives keyboard and screen-reader support without fighting a theme.
 - **Global layers:** `tokens.css` (brand colors, type scale, spacing), `base.css` (reset and typography), then one module per component.
-- **Set up 2026-12-20** with the auth pages: `apps/web/src/styles/tokens.css` (the palette, semantic tokens for light and dark mode by `prefers-color-scheme`, spacing and radii; contrast checked) and `base.css`. Fonts are system stacks until the design step self-hosts the brand fonts. Routing is React Router (library mode, `createBrowserRouter`, routes in `apps/web/src/routes.tsx`). Radix joins with the first dialog or menu; forms use native elements.
+- **Set up 2026-12-20** with the auth pages: `apps/web/src/styles/tokens.css` (the palette, semantic tokens for light and dark mode by `prefers-color-scheme`, spacing and radii; contrast checked) and `base.css`. The brand colors and font replaced the draft ones 2026-12-27 (Brand kit). Routing is React Router (library mode, `createBrowserRouter`, routes in `apps/web/src/routes.tsx`). Radix joins with the first dialog or menu; forms use native elements.
 - **zod in the browser runs `jitless`** (`apps/web/src/zod-config.ts`, imported first): zod probes `new Function` once to compile faster validators, and although it catches the CSP's refusal, the browser reports a violation on every page load, which the e2e CSP checks caught.
 
 ## Frontend state
@@ -800,7 +793,7 @@ Decisions:
 | Demo mode | A private, temporary account per visitor, pre-filled with sample places, photos, notes and demo friends, with every feature unlocked. Walled off from real users. Deleted after 24 hours, unless the visitor creates an account to keep it: their own additions stay, the sample data and demo friends go, and the plan becomes free |
 | Styling | CSS Modules, with brand tokens as CSS custom properties |
 | Frontend state | No Redux (v1 used Redux Toolkit): TanStack Query for API data, the URL for filters and the open place, component state and small contexts for the rest, Dexie for offline data. See Frontend state |
-| Heading font | Chosen during the frontend and dashboard design |
+| Font | Atkinson Hyperlegible Next for headings and text, self-hosted (see Brand kit) |
 | Repo | New monorepo (pnpm workspaces: apps/web, apps/api, packages/shared, named `@wwt/*`; the pnpm version pinned through corepack and `packageManager`); the v1 repo renamed where-was-that-v1 now and archived at launch |
 | Environments | Staging and production, each with its own Worker and D1 database, as modes of `cloudflare.config.ts` (see Environments); a preview deploy for every PR. Until launch, `main` deploys staging to `beta.where-was-that.com`; at launch, `dev` deploys staging there and `main` deploys production to the apex, with beta behind Cloudflare Access |
 | Testing | Vitest 5 for unit and API tests, one version for the workspace through the pnpm catalog (API tests run in the Workers runtime against a local D1, through `@cloudflare/vitest-plugin`; the Vitest 5 deferral logged 2026-12-18 was resolved by Dependabot's upgrade on 2026-12-20), React component tests with Testing Library in jsdom, plus Playwright end-to-end tests in Chrome and in WebKit on an iPhone profile, against a production build served locally by `vite preview` (real headers, local bindings). Smoke tests cover the app, the API and the hardening now; tests of signed-in pages sign up a new user and open a real verification link, signed with the local Worker's secret, so the Worker has no test-only way in (`e2e/test-user.ts`); v1's user journey (from its `feature/playwright-e2e` branch: sign up, log in, add a place with a photo, delete it, delete the account) is one test, `e2e/journey.spec.ts`, which also checks that the photo is gone and the old login no longer works. All run in CI on every PR |
@@ -812,7 +805,7 @@ Decisions:
 | Admin panel | At launch: list and search users, change plans, send password resets, delete users. Admins are made by a command, not in the panel (see Admin panel) |
 | Address search | At launch: autocomplete on the place form through Geoapify, called from the API so its key stays server-side. It also gives the address for "Use my location". See Places and notes |
 | Cutover | v1 stays live until v2 reaches rough parity; v2's staging deploys continuously to beta.where-was-that.com; then where-was-that.com switches to v2's production and v1 infrastructure is retired |
-| Logo | SVG master of the current logo, a simplified mark for small sizes, and a one-page usage guide |
+| Logo | The sunset pin, with a round badge for larger spots, as SVGs with a one-page usage guide (see Brand kit) |
 | Color modes | Light and dark at launch, via semantic tokens, following the device setting |
 | Existing users and data | Start fresh (no active users) |
 | Friend permissions on shared places | View only at launch |
@@ -826,7 +819,7 @@ Decisions:
 | Notifications | In-app only, no email |
 | Categories | Users can add and rename categories; each keeps its own page. Free tier: 3 custom categories beyond the three defaults; paid: unlimited |
 | Deleting a category | Blocked until it's empty; the three defaults can never be deleted |
-| Dashboard | Wireframe the layout at the frontend stage |
+| Dashboard | Map first: the map fills the screen, with places, friends and activity in a panel (see Brand kit) |
 | Offline | Add places and notes with no signal; they sync when back online |
 | Offline maps | Yes: downloadable map areas |
 

@@ -1,47 +1,47 @@
 /*
  * Design tokens (DESIGN.md, Brand kit). Two layers: the palette defines the
  * semantic tokens, and components use only the semantic ones, so dark mode
- * is a second mapping of the same names. The palette is a draft until the
- * design step (build step 9).
+ * is a second mapping of the same names. tokens.test.ts checks the contrast
+ * of every pair in both modes: add new pairs there.
  */
 
 :root {
     /* Palette: used only in this file. */
     --pine: #16323e;
-    --river: #49838c;
+    --night: #10252f;
+    --river: #2f7f8c;
+    --river-light: #8cc3cb;
+    --mist: #e4eff0;
     --sunset: #eb8942;
-    --peach: #f6b37f;
-    --olive: #868b58;
-    --cream: #fbf5ea;
-    --ink: #0a1621;
-    --bark: #1f2421;
-    --gray: #868b88;
+    --sunset-light: #f39a55;
     --white: #ffffff;
     --red: #a3322a;
-    --red-light: #f0a59f;
+    --red-light: #ff9d8f;
 
     /* Semantic colors, light mode. */
-    --color-bg: var(--cream);
+    --color-bg: var(--white);
     --color-surface: var(--white);
     /* Behind a group of surfaces, such as a dashboard pane's cards. */
-    --color-well: #f1e7d3;
+    --color-well: var(--mist);
     --color-panel: var(--pine);
-    --color-on-panel: var(--cream);
-    --color-text: var(--bark);
-    --color-text-muted: #545a56;
-    --color-border: var(--gray);
+    --color-on-panel: var(--white);
+    --color-text: var(--pine);
+    --color-text-muted: #4e636c;
+    --color-border: #74878e;
     --color-primary: var(--pine);
-    --color-on-primary: var(--cream);
+    --color-on-primary: var(--white);
     --color-primary-hover: #234a5a;
     --color-link: var(--pine);
     --color-focus: var(--river);
+    /* Favorites, highlights and the notification count. Never text on --color-bg. */
     --color-accent: var(--sunset);
+    --color-on-accent: var(--night);
     --color-danger: var(--red);
-    --color-on-danger: var(--cream);
+    --color-on-danger: var(--white);
     --color-danger-bg: #fbe9e7;
-    --color-success: #4f5331;
-    --color-success-bg: #eff0e2;
-    --color-info-bg: #e6f0f1;
+    --color-success: #2c5f48;
+    --color-success-bg: #e3f0e8;
+    --color-info-bg: var(--mist);
 
     /*
      * Category colors on the map, one for each CATEGORY_COLORS name in
@@ -64,12 +64,12 @@
     --category-charcoal: #30343a;
     --category-pink: #f7a8c8;
     --category-olive: #7f8a1f;
-    --color-marker-outline: var(--bark);
+    --color-marker-outline: var(--pine);
 
     /*
      * Behind the initials of people without a photo, one for each
      * AVATAR_COLORS name in src/avatar/person.ts. The same in both modes, and
-     * all dark enough for cream text.
+     * all dark enough for white text.
      */
     --avatar-pine: #2b5669;
     --avatar-river: #2f6670;
@@ -77,13 +77,15 @@
     --avatar-rust: #9c4a14;
     --avatar-red: #a3322a;
     --avatar-bark: #5b4636;
-    --color-on-avatar: var(--cream);
+    --color-on-avatar: var(--white);
 
-    /* Type: system fonts until the design step self-hosts the brand fonts. */
+    /* Type: one family, self-hosted (main.tsx imports it). */
     --font-body:
-        system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-        sans-serif;
-    --font-heading: Georgia, 'Times New Roman', serif;
+        'Atkinson Hyperlegible Next Variable', system-ui, -apple-system,
+        'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-heading: var(--font-body);
+    --weight-heading: 800;
+    --tracking-heading: -0.02em;
     --text-sm: 0.875rem;
     --text-base: 1rem;
     --text-lg: 1.25rem;
@@ -105,32 +107,28 @@
     color-scheme: light dark;
 }
 
-/*
- * Dark mode follows the device setting (DESIGN.md: dim screens at night).
- * Every text pair here meets WCAG AA (4.5:1), and borders and focus rings
- * meet 3:1, in both modes; check new pairs before adding them.
- */
+/* Dark mode follows the device setting (DESIGN.md: dim screens at night). */
 @media (prefers-color-scheme: dark) {
     :root {
-        --color-bg: var(--ink);
-        --color-surface: #13222d;
-        --color-well: #1c2e3a;
-        --color-panel: #102631;
-        --color-on-panel: var(--cream);
-        --color-text: #eae4d8;
-        --color-text-muted: #b3b8b5;
-        --color-border: #66706b;
-        --color-primary: var(--peach);
-        --color-on-primary: var(--ink);
-        --color-primary-hover: #f9c9a3;
-        --color-link: var(--peach);
-        --color-focus: #7fb6be;
+        --color-bg: var(--night);
+        --color-surface: #17313d;
+        --color-well: #1d3a46;
+        --color-panel: #0b1f29;
+        --color-text: #eef4f4;
+        --color-text-muted: #a9bdc4;
+        --color-border: #789099;
+        --color-primary: var(--sunset-light);
+        --color-on-primary: var(--night);
+        --color-primary-hover: #f7b581;
+        --color-link: var(--sunset-light);
+        --color-focus: var(--river-light);
+        --color-accent: var(--sunset-light);
         --color-danger: var(--red-light);
-        --color-on-danger: var(--ink);
-        --color-danger-bg: #3a1c1a;
-        --color-success: #c9cd9c;
-        --color-success-bg: #262a1a;
-        --color-info-bg: #15303a;
+        --color-on-danger: var(--night);
+        --color-danger-bg: #43231f;
+        --color-success: #9fd6b6;
+        --color-success-bg: #18392f;
+        --color-info-bg: #1d3a46;
         --color-marker-outline: var(--white);
     }
 }

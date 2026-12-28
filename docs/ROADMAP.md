@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is done: visitors can start a demo of their own, with sample places, photos and demo friends, and keep it as a real account; expired ones are deleted hourly. Step 9 (the frontend redesign) is next.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is done: visitors can start a demo of their own, with sample places, photos and demo friends, and keep it as a real account; expired ones are deleted hourly. Step 9 (the frontend redesign) is under way: its direction is chosen (map first), and the brand colors and font are in.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -108,9 +108,12 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 - [x] Dashboard panes: one height whatever is in them, on a shaded background, and on a phone each opens and closes (DESIGN.md, Dashboard) ([#70](https://github.com/michaelkaffel/where-was-that/pull/70))
 - [x] Notifications dropdown: hovering the bell opens it on a computer; clicking still goes to the page (DESIGN.md, Friends and sharing) ([#71](https://github.com/michaelkaffel/where-was-that/pull/71))
-- [ ] Brand tokens for light and dark mode; CSS Modules
-- [ ] Logo set: SVG master, simplified mark, usage guide
-- [ ] Dashboard wireframe and layout
+- [x] Brand tokens for light and dark mode, with a contrast test, and the self-hosted font (DESIGN.md, Brand kit)
+- [ ] Logo set: the sunset pin and the round badge as SVGs, icons, usage guide
+- [ ] Shared header with an account menu, and its phone layout
+- [ ] Map colors to match the brand, light and dark
+- [ ] Dashboard: the map fills the screen, with places, friends and activity in a side panel
+- [ ] Place page: the photo leads, and swaps with the map
 - [ ] Upgrade prompts at the plan limits
 
 ## 10. Offline mode

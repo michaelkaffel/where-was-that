@@ -35,6 +35,14 @@ test('the Content Security Policy is sent and nothing breaks it', async ({
     await expect(page.getByRole('status')).toHaveText('API ok');
 });
 
+test('the brand font loads from our own origin', async ({ page }) => {
+    const font = page.waitForResponse(/atkinson-hyperlegible.*\.woff2$/);
+    await page.goto('/');
+    const response = await font;
+    expect(response.ok()).toBe(true);
+    expect(new URL(response.url()).origin).toBe(new URL(page.url()).origin);
+});
+
 test('client-side routes load the app', async ({ page }) => {
     await page.goto('/sign-in');
     await expect(
