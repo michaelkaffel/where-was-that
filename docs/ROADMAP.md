@@ -109,6 +109,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Dashboard panes: one height whatever is in them, on a shaded background, and on a phone each opens and closes (DESIGN.md, Dashboard) ([#70](https://github.com/michaelkaffel/where-was-that/pull/70))
 - [x] Notifications dropdown: hovering the bell opens it on a computer; clicking still goes to the page (DESIGN.md, Friends and sharing) ([#71](https://github.com/michaelkaffel/where-was-that/pull/71))
 - [x] Brand tokens for light and dark mode, with a contrast test, and the self-hosted font (DESIGN.md, Brand kit) ([#72](https://github.com/michaelkaffel/where-was-that/pull/72))
+- [x] Keep less about sign-ins: ended ones are deleted hourly, and Google's tokens and photo link aren't saved (DESIGN.md, Authentication)
 - [ ] Logo set: the sunset pin and the round badge as SVGs, icons, usage guide
 - [ ] Shared header with an account menu, and its phone layout
 - [ ] Map colors to match the brand, light and dark

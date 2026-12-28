@@ -77,6 +77,22 @@ const MIN_SECRET_LENGTH = 44;
 /** Columns the app sets itself; no sign-up or profile request may set them. */
 const appOnly = { required: false, input: false } as const;
 
+/**
+ * Google's tokens are dropped before an account is saved: signing in needs
+ * only who the person is, and the app never calls Google for them later.
+ */
+const withoutTokens = <T extends object>(account: T) =>
+    Promise.resolve({
+        data: {
+            ...account,
+            accessToken: null,
+            refreshToken: null,
+            idToken: null,
+            accessTokenExpiresAt: null,
+            refreshTokenExpiresAt: null,
+        },
+    });
+
 const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
     betterAuth({
         appName: 'Where Was That',
@@ -197,6 +213,9 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
         },
         account: {
             modelName: 'accounts',
+            // Nothing from Google is kept but the account's id (see
+            // withoutTokens), so a sign-in has nothing to update.
+            updateAccountOnSignIn: false,
             accountLinking: {
                 // A Google sign-in links to the account with the same email
                 // only when Google reports the email as verified (Google is
@@ -227,6 +246,10 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
         ],
 
         databaseHooks: {
+            account: {
+                create: { before: withoutTokens },
+                update: { before: withoutTokens },
+            },
             user: {
                 create: {
                     // A sign-up without a username, such as Google's, gets
@@ -236,6 +259,8 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
                         data: {
                             ...user,
                             name: newDisplayName(user.name, user.email),
+                            // Google's photo: the app has its own avatars.
+                            image: null,
                             username:
                                 typeof user.username === 'string'
                                     ? user.username

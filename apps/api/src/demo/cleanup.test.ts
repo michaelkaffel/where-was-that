@@ -3,10 +3,17 @@ import { createScheduledController, env } from 'cloudflare:test';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../test/auth-client';
-import { categories, places, users } from '../db/schema';
+import {
+    categories,
+    places,
+    sessions,
+    users,
+    verifications,
+} from '../db/schema';
 import worker from '../worker';
 
-// The hourly cleanup (DESIGN.md, Demo mode), run as the schedule does.
+// The hourly cleanup (DESIGN.md, Demo mode, and Authentication for ended
+// sign-ins), run as the schedule does.
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -86,6 +93,43 @@ describe('the hourly cleanup', () => {
             expired: 1,
             deleted: 1,
         });
+    });
+
+    it('deletes sign-ins and emailed links that have ended, and no others', async () => {
+        const userId = await addAccount(null);
+        const add = async (hours: number) => {
+            const id = newId();
+            const expiresAt = fromNow(hours);
+            await db.batch([
+                db.insert(sessions).values({
+                    id,
+                    userId,
+                    token: id,
+                    expiresAt,
+                    ipAddress: '203.0.113.7',
+                    userAgent: 'A browser',
+                }),
+                db.insert(verifications).values({
+                    id,
+                    identifier: id,
+                    value: 'a link',
+                    expiresAt,
+                }),
+            ]);
+            return id;
+        };
+        const ended = await add(-1);
+        const current = await add(1);
+        await runSchedule();
+        for (const table of [sessions, verifications]) {
+            const ids = (await db.select({ id: table.id }).from(table)).map(
+                ({ id }) => id,
+            );
+            expect(ids).toContain(current);
+            expect(ids).not.toContain(ended);
+        }
+        // The account itself is untouched.
+        expect(await leftOf(userId)).toEqual(ALL);
     });
 
     it('is quiet when there’s nothing to delete', async () => {

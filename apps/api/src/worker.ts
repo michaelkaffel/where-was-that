@@ -1,3 +1,5 @@
+import { createDb } from './db';
+import { deleteExpiredSignIns } from './db/sign-ins';
 import { deleteExpiredDemos } from './demo/cleanup';
 import app from './index';
 
@@ -6,6 +8,13 @@ import app from './index';
 export default {
     fetch: app.fetch,
     scheduled: async (_controller, env) => {
-        await deleteExpiredDemos(env);
+        // Each runs whether or not the other fails.
+        const results = await Promise.allSettled([
+            deleteExpiredDemos(env),
+            deleteExpiredSignIns(createDb(env.DB)),
+        ]);
+        for (const result of results) {
+            if (result.status === 'rejected') console.error(result.reason);
+        }
     },
 } satisfies ExportedHandler<Env>;
