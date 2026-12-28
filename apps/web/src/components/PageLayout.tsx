@@ -3,6 +3,7 @@ import { type ReactNode, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../auth/session-context';
 import Avatar from '../avatar/Avatar';
+import Logo from '../brand/Logo';
 import NotificationsLink from '../notifications/NotificationsLink';
 import styles from './PageLayout.module.css';
 
@@ -24,7 +25,7 @@ const PageLayout = ({ title, wide = false, children }: Props) => {
         <div className={styles.page}>
             <header className={styles.header}>
                 <Link to="/" className={styles.brand}>
-                    {APP_NAME}
+                    <Logo />
                 </Link>
                 <nav aria-label="Main" className={styles.headerLinks}>
                     <Link to="/" className={styles.headerLink}>
