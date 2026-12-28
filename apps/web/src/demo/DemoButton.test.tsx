@@ -64,8 +64,8 @@ describe('Try the demo', () => {
     );
 
     it('says when the check fails, and can be tried again', async () => {
-        answer = (options) => options['error-callback']('300010');
-        const calls = stubApi();
+        answer = (options) => options['error-callback']('110200');
+        const calls = stubApi({ '/api/client-errors': { status: 204 } });
         renderAt('/');
         await tryDemo();
         expect((await screen.findByRole('alert')).textContent).toMatch(
@@ -74,6 +74,14 @@ describe('Try the demo', () => {
         expect(calls.some((c) => c.path === '/api/auth/sign-in/demo')).toBe(
             false,
         );
+        // With Turnstile's code, which says what went wrong.
+        expect(
+            calls.find((c) => c.path === '/api/client-errors')?.body,
+        ).toMatchObject({
+            source: 'handled',
+            message: 'Turnstile: 110200',
+            path: '/',
+        });
         expect(
             screen.getByRole('button', { name: 'Try the demo' }),
         ).toHaveProperty('disabled', false);

@@ -1,10 +1,15 @@
 import * as z from 'zod';
 
 /**
- * Where a browser error was caught: an uncaught exception (`error`) or a
- * rejected promise nobody handled (`unhandledrejection`).
+ * Where a browser error was caught: an uncaught exception (`error`), a
+ * rejected promise nobody handled (`unhandledrejection`), or one the page
+ * dealt with that's still worth knowing about (`handled`).
  */
-export const clientErrorSourceSchema = z.enum(['error', 'unhandledrejection']);
+export const clientErrorSourceSchema = z.enum([
+    'error',
+    'unhandledrejection',
+    'handled',
+]);
 
 export type ClientErrorSource = z.infer<typeof clientErrorSourceSchema>;
 

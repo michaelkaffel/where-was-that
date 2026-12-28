@@ -4,6 +4,7 @@ import { messageFor } from '../auth/messages';
 import { useSession } from '../auth/session-context';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
+import { reportClientError } from '../errors/report';
 import { checkVisitor } from './turnstile';
 
 /** "Try the demo": a private, temporary account, with nothing to fill in. */
@@ -20,7 +21,9 @@ const DemoButton = ({ inline = false }: { inline?: boolean }) => {
         let token: string;
         try {
             token = await checkVisitor(challenge.current);
-        } catch {
+        } catch (error) {
+            // The visitor only learns that it failed; the log gets why.
+            void reportClientError('handled', error);
             setError(messageFor('DEMO_CHECK_FAILED'));
             setBusy(false);
             return;
