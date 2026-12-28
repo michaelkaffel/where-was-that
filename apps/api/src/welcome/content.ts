@@ -9,7 +9,8 @@ export const welcomeFriend: SeedAccount = {
     email: 'welcome@where-was-that.invalid',
     displayName: 'Michael',
     username: 'wherewasthat',
-    avatarKey: null,
+    // Michael's own photo, with his dog.
+    avatarKey: 'seed/welcome/michael',
     places: [
         {
             id: '01a2b625-40b2-7597-afde-c686becb9dec',
