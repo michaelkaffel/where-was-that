@@ -1,14 +1,12 @@
 import { newId } from '@wwt/shared';
 import { expect, test } from '@playwright/test';
-import { signInAsNewUser } from './test-user';
+import { signInAsNewUser, startPlaceIn } from './test-user';
 
 test('a new user adds a place by tapping the map, edits and deletes it', async ({
     page,
 }) => {
     await signInAsNewUser(page);
-    await page.getByRole('link', { name: 'Hikes' }).click();
-    await expect(page.getByText('No places here yet.')).toBeVisible();
-    await page.getByRole('link', { name: 'Add a place' }).click();
+    await startPlaceIn(page, 'Hikes');
 
     await page.getByLabel('Title').fill('Suttle Lake loop');
     const pin = page.getByRole('textbox', { name: 'Pin' });
@@ -178,7 +176,12 @@ test('the favorites filter works on the map and in lists', async ({ page }) => {
     await page.goBack();
     await expect(lake).toBeVisible();
 
-    await page.getByRole('link', { name: 'Campsites' }).click();
+    const campsites = await page.evaluate(async () => {
+        const res = await fetch('/api/categories');
+        const list = (await res.json()) as { categories: { id: string }[] };
+        return list.categories[0]?.id;
+    });
+    await page.goto(`/categories/${campsites}`);
     const list = page.getByRole('list', { name: 'Places' });
     await expect(list.getByRole('listitem')).toHaveCount(2);
     await filter.click();

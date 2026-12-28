@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import CategoryLinks from '../categories/CategoryLinks';
+import CategoryToggles from '../categories/CategoryToggles';
 import Button from '../components/Button';
 import { useWide } from '../layout/useWide';
 import { useFavoritesOnly } from '../places/favorites';
@@ -20,18 +20,28 @@ type Props = {
     onSelect: (id: string, row: HTMLElement) => void;
 };
 
-const Nothing = () => {
+type Off = ReturnType<typeof usePlacesShown>['categoriesOff'];
+
+// Told what's off, rather than asking for the categories: this appears once
+// they've answered, and asking again after a failure would start them over.
+const Nothing = ({ categoriesOff }: { categoriesOff: Off }) => {
     const { favoritesOnly } = useFavoritesOnly();
     const { whose } = useWhose();
-    return (
-        <p>
-            {favoritesOnly
-                ? 'No favorites here yet. Star a place on its page.'
-                : whose === 'mine'
-                  ? 'You haven’t added a place yet.'
-                  : 'Nothing yet. The places you add show up here.'}
-        </p>
-    );
+    const reason = () => {
+        if (categoriesOff === 'all') {
+            return 'Every category is off. Turn one on to see its places.';
+        }
+        if (categoriesOff === 'some') {
+            return 'Nothing to show in the categories that are on.';
+        }
+        if (favoritesOnly) {
+            return 'No favorites here yet. Star a place on its page.';
+        }
+        return whose === 'mine'
+            ? 'You haven’t added a place yet.'
+            : 'Nothing yet. The places you add show up here.';
+    };
+    return <p>{reason()}</p>;
 };
 
 const List = ({ places, selectedId, onSelect }: Props) => {
@@ -54,7 +64,7 @@ const List = ({ places, selectedId, onSelect }: Props) => {
                 <SharedError onRetry={places.retryShared} />
             )}
             {shown.length === 0 ? (
-                <Nothing />
+                <Nothing categoriesOff={places.categoriesOff} />
             ) : (
                 <ul aria-label="Places" className={styles.list}>
                     {listed.map((place) => (
@@ -82,10 +92,10 @@ const List = ({ places, selectedId, onSelect }: Props) => {
     );
 };
 
-/** The categories, then the places on the map. */
+/** The categories to show, then the places on the map. */
 const PlacesTab = (props: Props) => (
     <>
-        <CategoryLinks />
+        <CategoryToggles />
         <List {...props} />
         <MapCoverage />
     </>

@@ -88,23 +88,80 @@
     }
 }
 
-.link {
+.chip {
     display: inline-flex;
     min-height: 2.25rem;
     align-items: center;
     gap: 0.4375rem;
     padding: var(--space-1) 0.8125rem;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-full);
     background: var(--color-well);
     color: inherit;
     overflow-wrap: anywhere;
-    text-decoration: none;
     cursor: pointer;
 
-    &:hover {
-        text-decoration: underline;
+    /* Its dot is hollow too, so it isn't shown by color alone. */
+    &[aria-pressed='false'] {
+        border-color: color-mix(in srgb, var(--color-border) 60%, transparent);
+        background: none;
+        color: var(--color-text-muted);
     }
+
+    /* All, with some of them off. */
+    &[aria-pressed='mixed'] {
+        border: 1px dashed var(--color-border);
+        background: none;
+    }
+
+    &:hover {
+        border-color: var(--color-border);
+    }
+}
+
+.manage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    margin-block: calc(-1 * var(--space-3));
+
+    & button {
+        min-height: 2.75rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-link);
+        font-size: var(--text-sm);
+        text-decoration: underline;
+        cursor: pointer;
+    }
+}
+
+.editList {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.editRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    padding-block: var(--space-2);
+    border-top: 1px solid
+        color-mix(in srgb, var(--color-border) 40%, transparent);
+}
+
+.editName {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .actions {

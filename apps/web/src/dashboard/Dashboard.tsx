@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router';
 import ActivityTab from '../activity/ActivityTab';
 import { KEEP_DEMO_PATH, type SessionUser } from '../auth/api';
+import { useCategoryFilter } from '../categories/useCategoryFilter';
 import Alert from '../components/Alert';
 import FriendsTab from '../friends/FriendsTab';
 import PanelLayout from '../layout/PanelLayout';
@@ -38,6 +39,7 @@ type Props = {
  */
 const Dashboard = ({ user, kept, deleted }: Props) => {
     const places = usePlacesShown();
+    const { only } = useCategoryFilter();
     const { shown } = places;
     const { id: selectedId, opener, ...pick } = useSelectedPlace();
     const selected = shown?.find(({ id }) => id === selectedId);
@@ -96,7 +98,7 @@ const Dashboard = ({ user, kept, deleted }: Props) => {
         >
             <h1 className={styles.heading}>Your places</h1>
             <div className={styles.top}>
-                <Link to={addPlacePath()} className={styles.add}>
+                <Link to={addPlacePath(only?.id)} className={styles.add}>
                     Add a place
                 </Link>
                 {deleted && <AccountDeleted />}

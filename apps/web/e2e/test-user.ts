@@ -84,3 +84,13 @@ export const signInAsNewUser = async (page: Page) => {
     await expect(accountMenu(page)).toBeVisible();
     return user;
 };
+
+/** From the home page to the place form, by way of one category's places. */
+export const startPlaceIn = async (page: Page, category: string) => {
+    await page.getByRole('button', { name: 'All categories' }).click();
+    await page.getByRole('button', { name: category, exact: true }).click();
+    await page.getByRole('link', { name: 'Add a place' }).click();
+    await expect(
+        page.getByLabel('Category').locator('option:checked'),
+    ).toHaveText(category);
+};

@@ -43,7 +43,7 @@ test('a visitor starts a demo, finds its places and leaves', async ({
         page.getByRole('button', { name: 'Account menu for Demo Explorer' }),
     ).toBeVisible();
     await expect(
-        page.getByRole('link', { name: 'Swimming Holes' }),
+        page.getByRole('button', { name: 'Swimming Holes', exact: true }),
     ).toBeVisible();
     await expect(
         page.getByRole('link', { name: 'Jumbo Rocks, Joshua Tree' }).first(),

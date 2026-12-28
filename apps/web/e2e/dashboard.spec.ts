@@ -83,7 +83,7 @@ test('beside the map, only the panel scrolls, and gets the bar', async ({
     expect((await tabs.boundingBox())?.y).toBe(bar.height);
 
     // What the keyboard reaches isn't under either.
-    const first = page.getByRole('link', { name: 'Campsites' });
+    const first = page.getByRole('button', { name: 'Campsites', exact: true });
     await first.focus();
     const tabsBox = await tabs.boundingBox();
     expect((await first.boundingBox())?.y).toBeGreaterThanOrEqual(

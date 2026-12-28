@@ -10,7 +10,7 @@ import {
     stubApi,
 } from '../test/harness';
 
-// The category links on the home page and the category page, against a stubbed
+// The categories on the dashboard and the category page, against a stubbed
 // API. The API's own rules are tested in apps/api.
 
 const lakes: Category = {
@@ -48,28 +48,14 @@ const heading = (name: string) =>
     screen.findByRole('heading', { level: 1, name });
 const alertText = async () => (await screen.findByRole('alert')).textContent;
 
-const linkNames = async () => {
-    const list = await screen.findByRole('list');
-    return within(list)
-        .getAllByRole('link')
-        .map((link) => link.textContent);
-};
+/** The dashboard's toggles, without All. */
+const toggles = async () =>
+    within(await screen.findByRole('list', { name: 'Categories shown' }))
+        .getAllByRole('button')
+        .slice(1);
+const names = async () => (await toggles()).map((each) => each.textContent);
 
-describe('the category links', () => {
-    it('lead to each category page', async () => {
-        const { router } = open('/');
-        expect(await linkNames()).toEqual([
-            'Campsites',
-            'Hikes',
-            'Overlooks',
-            'Lakes',
-        ]);
-        await userEvent.click(screen.getByRole('link', { name: 'Lakes' }));
-        expect(await heading('Lakes')).toBeTruthy();
-        expect(router.state.location.pathname).toBe(LAKES_PATH);
-        expect(document.title).toBe('Lakes · Where Was That');
-    });
-
+describe('the categories on the dashboard', () => {
     it("aren't loaded for a signed-out visitor", async () => {
         const calls = stubApi();
         renderAt('/');
@@ -87,12 +73,12 @@ describe('the category links', () => {
         });
         await userEvent.click(await button('New category'));
         await userEvent.type(
-            screen.getByLabelText('New category'),
+            screen.getByLabelText('New category’s name'),
             ' Caves {Enter}',
         );
-        expect(await screen.findByRole('link', { name: 'Caves' })).toBeTruthy();
-        expect((await linkNames()).at(-1)).toBe('Caves');
-        expect(screen.queryByLabelText('New category')).toBeNull();
+        expect(await button('Caves')).toBeTruthy();
+        expect((await names()).at(-1)).toBe('Caves');
+        expect(screen.queryByLabelText('New category’s name')).toBeNull();
         expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
             name: 'Caves',
             color: 'yellow',
@@ -110,7 +96,9 @@ describe('the category links', () => {
                     : { body: { categories: defaultCategories } },
         });
         await userEvent.click(await button('New category'));
-        const field = screen.getByLabelText<HTMLInputElement>('New category');
+        const field = screen.getByLabelText<HTMLInputElement>(
+            'New category’s name',
+        );
         await userEvent.type(field, 'Caves{Enter}');
         expect(await alertText()).toMatch(message);
         // What was typed is kept, to correct.
@@ -121,11 +109,37 @@ describe('the category links', () => {
         const { calls } = open('/');
         await userEvent.click(await button('New category'));
         await userEvent.type(
-            screen.getByLabelText('New category'),
+            screen.getByLabelText('New category’s name'),
             '   {Enter}',
         );
         expect(screen.getByText('Use 1 to 40 characters.')).toBeTruthy();
         expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    });
+
+    it('are renamed and deleted in the panel', async () => {
+        const ponds = { ...lakes, name: 'Ponds' };
+        const { calls } = open('/', {
+            [`/api/categories/${lakes.id}`]: (_body, method) =>
+                method === 'DELETE' ? { status: 204 } : { body: ponds },
+        });
+        await userEvent.click(await button('Edit categories'));
+        // The defaults can't be deleted.
+        expect(screen.queryByRole('button', { name: /^Delete Hikes/ })).toBe(
+            null,
+        );
+        await userEvent.click(await button('Edit Lakes'));
+        const field = screen.getByLabelText('Category name');
+        await userEvent.clear(field);
+        await userEvent.type(field, 'Ponds{Enter}');
+        await userEvent.click(await button('Delete Ponds…'));
+        expect(await names()).toContain('Ponds');
+        await userEvent.click(await button('Delete category'));
+        await vi.waitFor(async () =>
+            expect(await names()).not.toContain('Ponds'),
+        );
+        expect(calls.map(({ method }) => method)).toEqual(
+            expect.arrayContaining(['PATCH', 'DELETE']),
+        );
     });
 
     it("offer a retry when they can't be loaded", async () => {
@@ -143,7 +157,7 @@ describe('the category links', () => {
         ).toHaveLength(1);
         down = false;
         await userEvent.click(await button('Try again'));
-        expect(await linkNames()).toHaveLength(3);
+        expect(await names()).toHaveLength(3);
     });
 
     it('sign the page out when the session has ended', async () => {
@@ -185,7 +199,7 @@ describe('the category links', () => {
                 },
             }),
         });
-        expect(await linkNames()).toContain('Lakes');
+        expect(await names()).toContain('Lakes');
         await userEvent.click(await button(/^Account menu/));
         await userEvent.click(await button('Sign out'));
         await userEvent.click(
@@ -197,8 +211,8 @@ describe('the category links', () => {
             'a long password{Enter}',
         );
         await button('Account menu for Alex');
-        expect(screen.queryByRole('link', { name: 'Lakes' })).toBeNull();
-        expect(await linkNames()).toHaveLength(3);
+        expect(screen.queryByRole('button', { name: 'Lakes' })).toBeNull();
+        expect(await names()).toHaveLength(3);
     });
 });
 
@@ -236,7 +250,7 @@ describe('the category page', () => {
         await userEvent.click(
             screen.getByRole('link', { name: 'Where Was That' }),
         );
-        expect(await linkNames()).toContain('Tarns');
+        expect(await names()).toContain('Tarns');
     });
 
     it('changes the color', async () => {
@@ -267,7 +281,7 @@ describe('the category page', () => {
         await vi.waitFor(() =>
             expect(router.state.location.pathname).toBe('/'),
         );
-        expect(await linkNames()).not.toContain('Lakes');
+        expect(await names()).not.toContain('Lakes');
     });
 
     it('explains why a category with places stays', async () => {
