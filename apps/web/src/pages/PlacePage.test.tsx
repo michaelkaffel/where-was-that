@@ -103,8 +103,8 @@ const heading = (name: string) =>
     screen.findByRole('heading', { level: 1, name });
 
 describe('the place page', () => {
-    it('opens from the category page and shows the place', async () => {
-        const { router } = open({}, [], `/categories/${campsites.id}`);
+    it('opens from the dashboard and shows the place', async () => {
+        const { router } = open({}, [], '/');
         await userEvent.click(
             await screen.findByRole('link', { name: 'Suttle Lake' }),
         );
@@ -122,7 +122,12 @@ describe('the place page', () => {
             screen
                 .getByRole('link', { name: 'Campsites' })
                 .getAttribute('href'),
-        ).toBe(`/categories/${campsites.id}`);
+        ).toBe(
+            `/?off=${defaultCategories
+                .slice(1)
+                .map(({ id }) => id)
+                .join(',')}`,
+        );
     });
 
     it('shows the photo, and removes it from the edit form', async () => {
@@ -211,16 +216,14 @@ describe('the place page', () => {
         ]);
     });
 
-    it('deletes the place after confirming, and goes to its category', async () => {
+    it('deletes the place after confirming, and goes home', async () => {
         const { sent, router } = open();
         await click('Delete…');
         expect(sent('DELETE')).toHaveLength(0);
         await click('Delete place');
-        expect(await heading('Campsites')).toBeTruthy();
-        expect(screen.getByText('No places here yet.')).toBeTruthy();
-        expect(router.state.location.pathname).toBe(
-            `/categories/${campsites.id}`,
-        );
+        expect(await heading('Your places')).toBeTruthy();
+        expect(await screen.findByText(/^Nothing yet/)).toBeTruthy();
+        expect(router.state.location.pathname).toBe('/');
     });
 });
 

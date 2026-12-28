@@ -80,7 +80,7 @@ type Props = {
     categories: Category[];
     /** The place being edited; a new place without one. */
     place?: Place;
-    /** For a new place: the category page the form was opened from. */
+    /** For a new place: the one category that was on when it was opened. */
     initialCategoryId?: string;
     submitText: string;
     /** Saves what was filled in; a rejection is explained in the form. */

@@ -10,6 +10,7 @@ import { useCategories } from '../categories/queries';
 import Button from '../components/Button';
 import ConfirmDelete from '../components/ConfirmDelete';
 import PageLayout from '../components/PageLayout';
+import { onlyCategoryPath } from '../dashboard/paths';
 import NotesSection from '../notes/NotesSection';
 import { photoUrl } from '../photos/url';
 import FavoriteButton from '../places/FavoriteButton';
@@ -43,24 +44,29 @@ const Favorite = ({ place }: { place: Place }) => {
 
 const OwnPlaceDetails = ({
     place,
-    category,
+    categories,
 }: {
     place: Place;
-    category: Category | undefined;
-}) => (
-    <PlaceDetails
-        place={place}
-        photo={photoUrl(place, 'display')}
-        color={category && categoryColor(category.color)}
-    >
-        {category !== undefined && (
-            <p>
-                <CategoryDot color={category.color} />{' '}
-                <Link to={`/categories/${category.id}`}>{category.name}</Link>
-            </p>
-        )}
-    </PlaceDetails>
-);
+    categories: Category[];
+}) => {
+    const category = categories.find(({ id }) => id === place.categoryId);
+    return (
+        <PlaceDetails
+            place={place}
+            photo={photoUrl(place, 'display')}
+            color={category && categoryColor(category.color)}
+        >
+            {category !== undefined && (
+                <p>
+                    <CategoryDot color={category.color} />{' '}
+                    <Link to={onlyCategoryPath(category.id, categories)}>
+                        {category.name}
+                    </Link>
+                </p>
+            )}
+        </PlaceDetails>
+    );
+};
 
 const PlaceView = ({ id }: { id: string }) => {
     const { data: places, isPending, refetch } = usePlaces();
@@ -70,10 +76,7 @@ const PlaceView = ({ id }: { id: string }) => {
     const remove = useDeletePlace();
     const [open, setOpen] = useState<'edit' | 'delete' | null>(null);
 
-    if (remove.isSuccess) {
-        const { categoryId } = remove.variables;
-        return <Navigate to={`/categories/${categoryId}`} replace />;
-    }
+    if (remove.isSuccess) return <Navigate to="/" replace />;
     if (places === undefined) {
         return (
             <PageLayout title="Place">
@@ -126,12 +129,7 @@ const PlaceView = ({ id }: { id: string }) => {
     }
     return (
         <PageLayout title={place.title}>
-            <OwnPlaceDetails
-                place={place}
-                category={categories.data?.find(
-                    (category) => category.id === place.categoryId,
-                )}
-            />
+            <OwnPlaceDetails place={place} categories={categories.data ?? []} />
             {open === 'delete' ? (
                 <ConfirmDelete
                     question={`Delete “${place.title}” and its ${place.imageKey === null ? 'notes' : 'photo and notes'}? This can’t be undone.`}

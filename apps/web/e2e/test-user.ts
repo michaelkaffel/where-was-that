@@ -94,3 +94,10 @@ export const startPlaceIn = async (page: Page, category: string) => {
         page.getByLabel('Category').locator('option:checked'),
     ).toHaveText(category);
 };
+
+/** Opens a place from its card, which the dashboard shows after saving it. */
+export const openPlace = (page: Page, title: string) =>
+    page
+        .getByRole('region', { name: title, exact: true })
+        .getByRole('link', { name: 'View place' })
+        .click();

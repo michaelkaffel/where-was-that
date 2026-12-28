@@ -6,19 +6,13 @@ import styles from './categories.module.css';
 import CategoryForm from './CategoryForm';
 import {
     categoryMessage,
-    type useDeleteCategory,
+    useDeleteCategory,
     useUpdateCategory,
 } from './queries';
 
-type Props = {
-    category: Category;
-    remove: ReturnType<typeof useDeleteCategory>;
-    /** In a list, where each button has to say which category it's for. */
-    named?: boolean;
-};
-
 /** Edit, and for a category the user added, delete after confirming. */
-const CategoryActions = ({ category, remove, named = false }: Props) => {
+const CategoryActions = ({ category }: { category: Category }) => {
+    const remove = useDeleteCategory(category.id);
     const update = useUpdateCategory(category.id);
     const [open, setOpen] = useState<'edit' | 'delete' | null>(null);
 
@@ -60,7 +54,7 @@ const CategoryActions = ({ category, remove, named = false }: Props) => {
             <Button
                 variant="secondary"
                 inline
-                aria-label={named ? `Edit ${category.name}` : undefined}
+                aria-label={`Edit ${category.name}`}
                 onClick={() => setOpen('edit')}
             >
                 Edit
@@ -69,7 +63,7 @@ const CategoryActions = ({ category, remove, named = false }: Props) => {
                 <Button
                     variant="secondary"
                     inline
-                    aria-label={named ? `Delete ${category.name}…` : undefined}
+                    aria-label={`Delete ${category.name}…`}
                     onClick={() => setOpen('delete')}
                 >
                     Delete…

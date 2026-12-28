@@ -46,7 +46,7 @@ vi.mock('../photos/compress', () => ({
             : Promise.reject(new Error('Unreadable')),
 }));
 
-const [campsites, hikes] = defaultCategories as [Category, Category];
+const [, hikes] = defaultCategories as [Category, Category];
 
 const refusal = (status: number, code: string) => ({
     status,
@@ -83,6 +83,11 @@ const open = (replies: Replies = {}, path = '/places/new') => {
     return { calls, posts, router: renderAt(path) };
 };
 
+/** The dashboard with only Hikes on. */
+const onlyHikes = `/?off=${defaultCategories
+    .map(({ id }) => id)
+    .filter((id) => id !== hikes.id)
+    .join(',')}`;
 const fromHikes = `/places/new?category=${hikes.id}`;
 
 const field = (name: string) => screen.findByLabelText<HTMLInputElement>(name);
@@ -115,10 +120,10 @@ describe('the photo', () => {
                 await field('Photo file'),
                 new File(['x'], 'photo', { type }),
             );
-    /** From the category page, so the places are already loaded. */
+    /** From the dashboard, so the places are already loaded. */
     const openForm = async (replies: Replies = {}) => {
-        const opened = open(replies, `/categories/${hikes.id}`);
-        await screen.findByText('No places here yet.');
+        const opened = open(replies, onlyHikes);
+        await screen.findByText(/^Nothing to show/);
         await userEvent.click(
             screen.getByRole('link', { name: 'Add a place' }),
         );
@@ -267,10 +272,12 @@ describe('address search', () => {
 });
 
 describe('the place form', () => {
-    it('saves a place and shows it on its category page', async () => {
-        const { posts, router } = open({}, `/categories/${hikes.id}`);
+    it('saves a place and shows it picked on the dashboard', async () => {
+        const { posts, router } = open({}, onlyHikes);
+        // Once the categories have loaded, the link knows which is on.
+        await screen.findByText(/^Nothing to show/);
         await userEvent.click(
-            await screen.findByRole('link', { name: 'Add a place' }),
+            screen.getByRole('link', { name: 'Add a place' }),
         );
         await fillIn();
         expect((await field('Pin')).value).toBe('44.42, -121.8');
@@ -291,7 +298,15 @@ describe('the place form', () => {
         const list = await screen.findByRole('list', { name: 'Places' });
         expect(within(list).getByText('Tam McArthur Rim')).toBeTruthy();
         expect(list.querySelector('time')?.dateTime).toBe('2026-07-04');
-        expect(router.state.location.pathname).toBe(`/categories/${hikes.id}`);
+        const saved = (posts()[0]?.body as Place).id;
+        expect(router.state.location.pathname).toBe('/');
+        // Every category is on again, so it can't be hidden.
+        expect(router.state.location.search).toBe(`?place=${saved}`);
+        expect(
+            within(screen.getByRole('region', { name: 'Tam McArthur Rim' }))
+                .getByRole('link', { name: 'View place' })
+                .getAttribute('href'),
+        ).toBe(`/places/${saved}`);
         expect(posts()).toHaveLength(1);
         expect(posts()[0]?.body).toMatchObject({
             title: 'Tam McArthur Rim',
@@ -302,6 +317,13 @@ describe('the place form', () => {
             visitedOn: '2026-07-04',
             description: 'Go early.',
         });
+    });
+
+    it('goes back to the category it was opened from when cancelled', async () => {
+        const { router } = open({}, fromHikes);
+        await click('Cancel');
+        const { pathname, search } = router.state.location;
+        expect(pathname + search).toBe(onlyHikes);
     });
 
     it('starts on today, in the person’s own time zone', async () => {
@@ -416,9 +438,7 @@ describe('the place form', () => {
         down = false;
         await save();
         await vi.waitFor(() =>
-            expect(router.state.location.pathname).toBe(
-                `/categories/${caves.id}`,
-            ),
+            expect(router.state.location.pathname).toBe('/'),
         );
         const added = calls.filter(
             (call) => call.path === '/api/categories' && call.method === 'POST',
@@ -456,7 +476,7 @@ describe('the place form', () => {
         await userEvent.type(await field('Title'), ' at dawn');
         await save();
         expect(
-            await screen.findByRole('heading', { level: 1, name: 'Hikes' }),
+            await screen.findByRole('heading', { name: 'Your places' }),
         ).toBeTruthy();
         expect(edits).toMatchObject([{ title: 'Tam McArthur Rim at dawn' }]);
         expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(1);
@@ -490,37 +510,5 @@ describe('the place form', () => {
         expect(router.state.location.search).toBe(
             `?redirect=${encodeURIComponent(fromHikes)}`,
         );
-    });
-});
-
-describe('the places on a category page', () => {
-    it('are only that category’s', async () => {
-        const place = (title: string, categoryId: string) =>
-            savedFrom({
-                id: newId(),
-                categoryId,
-                title,
-                description: '',
-                lat: 44,
-                lng: -121,
-                addressText: null,
-                visitedOn: '2026-07-04',
-                capturedAt: '2026-07-04T18:30:00.000Z',
-            });
-        open(
-            {
-                '/api/places': {
-                    body: {
-                        places: [
-                            place('Green Lakes', hikes.id),
-                            place('Suttle Lake', campsites.id),
-                        ],
-                    },
-                },
-            },
-            `/categories/${hikes.id}`,
-        );
-        expect(await screen.findByText('Green Lakes')).toBeTruthy();
-        expect(screen.queryByText('Suttle Lake')).toBeNull();
     });
 });

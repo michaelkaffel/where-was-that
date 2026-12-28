@@ -6,6 +6,7 @@ import SignInGate from '../auth/SignInGate';
 import CategoriesError from '../categories/CategoriesError';
 import { useCategories } from '../categories/queries';
 import PageLayout from '../components/PageLayout';
+import { onlyCategoryPath, pickedPlacePath } from '../dashboard/paths';
 import PlaceForm from '../places/PlaceForm';
 import { useCreatePlace, useSavePhoto } from '../places/queries';
 
@@ -43,13 +44,13 @@ const AddPlaceView = () => {
                 });
                 if (photo) await savePhoto.mutateAsync({ id, photo });
                 // Replaced, so going back doesn't reopen an empty form.
-                await navigate(`/categories/${fields.categoryId}`, {
-                    replace: true,
-                });
+                await navigate(pickedPlacePath(id), { replace: true });
             }}
             onCancel={() =>
                 void navigate(
-                    from === undefined ? '/' : `/categories/${from.id}`,
+                    from === undefined
+                        ? '/'
+                        : onlyCategoryPath(from.id, categories),
                     { replace: true },
                 )
             }
@@ -57,7 +58,7 @@ const AddPlaceView = () => {
     );
 };
 
-/** The place form, at `/places/new`, or `?category=` from a category's page. */
+/** The place form, at `/places/new`, or `?category=` with one turned on. */
 const AddPlace = () => {
     const { user } = useSession();
     if (user === null) return <SignInGate title={TITLE} />;
