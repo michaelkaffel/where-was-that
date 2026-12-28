@@ -328,6 +328,16 @@ export const insertRequest = async (
     ]);
 };
 
+/**
+ * Deletes requests nobody accepted in time, with the username or email typed
+ * in each (DESIGN.md, Friends and sharing). They already count for nothing.
+ */
+export const deleteOldRequests = async (db: Db): Promise<void> => {
+    await db
+        .delete(friendRequests)
+        .where(lte(friendRequests.createdAt, daysAgo(FRIEND_REQUEST_DAYS)));
+};
+
 /** Whether the sender has a live request to the recipient, declined or not. */
 export const hasRequested = async (
     db: Db,

@@ -1,5 +1,6 @@
 .home {
     display: grid;
+    align-content: start;
     gap: var(--space-4);
     padding: var(--space-4) 1.75rem;
 }
@@ -7,4 +8,11 @@
 /* Where the landing page and the dashboard have it. */
 .name {
     font-size: 1.4375rem;
+}
+
+/* The footer at the bottom of the screen, however short the page. */
+.page {
+    display: grid;
+    min-height: 100dvh;
+    grid-template-rows: 1fr auto;
 }
