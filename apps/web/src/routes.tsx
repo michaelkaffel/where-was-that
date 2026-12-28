@@ -11,6 +11,7 @@ import KeepDemo from './pages/KeepDemo';
 import NotFound from './pages/NotFound';
 import Notifications from './pages/Notifications';
 import PlacePage from './pages/PlacePage';
+import Policy from './pages/Policy';
 import ResetPassword from './pages/ResetPassword';
 import Settings from './pages/Settings';
 import SharedPlacePage from './pages/SharedPlacePage';
@@ -18,6 +19,7 @@ import SharedWithMe from './pages/SharedWithMe';
 import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 import Verified from './pages/Verified';
+import { POLICY_PATH } from './policy/policy';
 
 /**
  * The app's pages. The auth paths are fixed by the API: emails link to
@@ -46,6 +48,7 @@ export const routes: RouteObject[] = [
             { path: '/shared', element: <SharedWithMe /> },
             { path: '/shared/:id', element: <SharedPlacePage /> },
             { path: '/admin', element: <Admin /> },
+            { path: POLICY_PATH, element: <Policy /> },
             { path: '*', element: <NotFound /> },
         ],
     },

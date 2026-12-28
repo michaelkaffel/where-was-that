@@ -119,7 +119,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Place page: the photo leads, and swaps with the map, on friends' places too (DESIGN.md, Places and notes) ([#83](https://github.com/michaelkaffel/where-was-that/pull/83))
 - [x] Buttons and fields: the mockups' filled, squarer style in place of rounded outlines, on every page (DESIGN.md, Brand kit) ([#84](https://github.com/michaelkaffel/where-was-that/pull/84))
 - [x] Landing page for signed-out visitors, with the footer and the "Where was that web designer?" section (DESIGN.md, Brand kit) ([#85](https://github.com/michaelkaffel/where-was-that/pull/85))
-- [ ] Privacy and accessibility policies: a page and a pop-up, and the 18-or-older line on sign-up
+- [x] Privacy and accessibility policies: a page and a pop-up, and the 18-or-older line on sign-up ([#86](https://github.com/michaelkaffel/where-was-that/pull/86))
 - [ ] The demo banner's link to Down By The River Development
 - [ ] Upgrade prompts at the plan limits
 
@@ -132,6 +132,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 11. Launch
 
+- [ ] Read the policy through against the app, update its date, and put `/privacy` on Google's consent screen
 - [ ] Add a `dev` branch with `main`'s ruleset: `dev` deploys staging to `beta.where-was-that.com`, `main` deploys production; Dependabot targets `dev`
 - [ ] Point `where-was-that.com` at v2's production Worker
 - [ ] Seed the welcome friend in production (`db:seed:production`) after its migrations and before anyone signs up, and on each deploy from CI

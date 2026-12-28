@@ -1,4 +1,5 @@
 import { createDb } from './db';
+import { deleteOldRequests } from './db/friends';
 import { deleteExpiredSignIns } from './db/sign-ins';
 import { deleteExpiredDemos } from './demo/cleanup';
 import app from './index';
@@ -9,9 +10,11 @@ export default {
     fetch: app.fetch,
     scheduled: async (_controller, env) => {
         // Each runs whether or not the other fails.
+        const db = createDb(env.DB);
         const results = await Promise.allSettled([
             deleteExpiredDemos(env),
-            deleteExpiredSignIns(createDb(env.DB)),
+            deleteExpiredSignIns(db),
+            deleteOldRequests(db),
         ]);
         for (const result of results) {
             if (result.status === 'rejected') console.error(result.reason);

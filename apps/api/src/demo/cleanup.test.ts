@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../test/auth-client';
 import {
     categories,
+    friendRequests,
     places,
     sessions,
     users,
@@ -12,8 +13,8 @@ import {
 } from '../db/schema';
 import worker from '../worker';
 
-// The hourly cleanup (DESIGN.md, Demo mode, and Authentication for ended
-// sign-ins), run as the schedule does.
+// The hourly cleanup (DESIGN.md, Demo mode, Authentication for ended
+// sign-ins, and Friends and sharing for old requests), run as the schedule does.
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -130,6 +131,27 @@ describe('the hourly cleanup', () => {
         }
         // The account itself is untouched.
         expect(await leftOf(userId)).toEqual(ALL);
+    });
+
+    it('deletes friend requests after 30 days, with the email in each', async () => {
+        const senderId = await addAccount(null);
+        const add = async (days: number, sentTo: string) => {
+            await db.insert(friendRequests).values({
+                id: newId(),
+                senderId,
+                sentTo,
+                createdAt: fromNow(-24 * days),
+            });
+        };
+        await add(31, 'old@example.com');
+        await add(29, 'recent@example.com');
+        await runSchedule();
+        expect(
+            await db
+                .select({ sentTo: friendRequests.sentTo })
+                .from(friendRequests)
+                .where(eq(friendRequests.senderId, senderId)),
+        ).toEqual([{ sentTo: 'recent@example.com' }]);
     });
 
     it('is quiet when there’s nothing to delete', async () => {

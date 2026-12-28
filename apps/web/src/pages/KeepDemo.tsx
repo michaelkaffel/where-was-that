@@ -11,6 +11,7 @@ import { useSession } from '../auth/session-context';
 import SessionCheck from '../auth/SessionCheck';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
+import AgeNote from '../policy/AgeNote';
 
 const TITLE = 'Keep your demo';
 
@@ -94,6 +95,7 @@ const KeepDemo = () => {
                     them, and so do the demo friends. A free account has room
                     for 50 places.
                 </p>
+                <AgeNote />
                 <GoogleButton returnTo="/?kept=demo" keepDemo />
                 <Divider />
                 <AccountForm

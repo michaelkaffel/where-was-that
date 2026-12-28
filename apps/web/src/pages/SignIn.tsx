@@ -12,6 +12,7 @@ import Alert from '../components/Alert';
 import Button from '../components/Button';
 import TextField from '../components/TextField';
 import DemoButton from '../demo/DemoButton';
+import PolicyLink from '../policy/PolicyLink';
 
 const SignIn = () => {
     const [params] = useSearchParams();
@@ -101,6 +102,9 @@ const SignIn = () => {
                 <DemoButton />
                 <p className={styles.footer}>
                     New here? <Link to={signUpLink}>Create an account</Link>
+                    <br />
+                    Accounts are for people 18 or older. See our{' '}
+                    <PolicyLink section="privacy">privacy policy</PolicyLink>.
                 </p>
             </div>
         </AuthLayout>

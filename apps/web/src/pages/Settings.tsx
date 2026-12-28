@@ -10,6 +10,8 @@ import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
 import Alert from '../components/Alert';
 import PageLayout from '../components/PageLayout';
+import { POLICY_TITLE } from '../policy/policy';
+import PolicyLink from '../policy/PolicyLink';
 import BlockedSection from '../settings/BlockedSection';
 import DeleteSection from '../settings/DeleteSection';
 import EmailSection from '../settings/EmailSection';
@@ -123,6 +125,12 @@ const Settings = () => {
 
     if (user === null) return <SignInGate title="Settings" />;
 
+    const policy = (
+        <p>
+            <PolicyLink section="privacy">{POLICY_TITLE}</PolicyLink>
+        </p>
+    );
+
     // A demo has no email, password or Google link to change.
     if (user.isDemo === true) {
         return (
@@ -136,6 +144,7 @@ const Settings = () => {
                 </Alert>
                 <ProfileSection user={user} onSaved={refresh} />
                 <BlockedSection />
+                {policy}
             </PageLayout>
         );
     }
@@ -183,6 +192,7 @@ const Settings = () => {
                     </>
                 )
             )}
+            {policy}
         </PageLayout>
     );
 };

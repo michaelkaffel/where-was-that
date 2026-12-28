@@ -8,6 +8,7 @@ import GoogleButton from '../auth/GoogleButton';
 import { safeRedirect } from '../auth/redirect';
 import { useSession } from '../auth/session-context';
 import DemoButton from '../demo/DemoButton';
+import AgeNote from '../policy/AgeNote';
 
 const SignUp = () => {
     const [params] = useSearchParams();
@@ -32,6 +33,7 @@ const SignUp = () => {
             intro="Free, with room for 50 places."
         >
             <div className={styles.stack}>
+                <AgeNote />
                 <GoogleButton returnTo={redirect} />
                 <Divider />
                 <AccountForm
