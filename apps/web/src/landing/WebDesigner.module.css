@@ -1,0 +1,113 @@
+.section {
+    display: grid;
+    background: var(--color-panel);
+    color: var(--color-on-panel);
+
+    & :focus-visible {
+        outline-color: currentColor;
+    }
+
+    @media (width >= 44rem) {
+        min-height: 30rem;
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.text {
+    display: grid;
+    max-width: 36.875rem;
+    align-content: center;
+    gap: var(--space-4);
+    padding: 3rem 1.25rem 2.125rem;
+    font-size: 1.1875rem;
+
+    & h2 {
+        font-size: 2.25rem;
+        letter-spacing: -0.03em;
+        line-height: 1.04;
+        text-wrap: balance;
+    }
+
+    @media (width >= 44rem) {
+        padding: 4.5rem 2.75rem 4.5rem 1.75rem;
+        justify-self: end;
+
+        & h2 {
+            font-size: clamp(2.25rem, 4vw, 3.25rem);
+        }
+    }
+}
+
+.links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) 1.375rem;
+    margin-top: var(--space-2);
+
+    & a {
+        display: inline-flex;
+        min-height: 2.75rem;
+        align-items: center;
+        color: inherit;
+        font-weight: 600;
+    }
+
+    & .book {
+        min-height: 3.375rem;
+        justify-content: center;
+        padding-inline: 1.625rem;
+        border-radius: var(--radius-md);
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        @media (width < 44rem) {
+            width: 100%;
+        }
+    }
+}
+
+.map {
+    position: relative;
+    min-height: 21.25rem;
+    overflow: hidden;
+
+    & img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    & p {
+        position: absolute;
+        top: calc(50% + 0.875rem);
+        left: 50%;
+        display: grid;
+        padding: 0.6875rem 1.125rem;
+        border-radius: 0.625rem;
+        background: var(--color-surface);
+        box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+        color: var(--color-text);
+        text-align: center;
+        translate: -50% 0;
+        white-space: nowrap;
+    }
+
+    & p span {
+        color: var(--color-text-muted);
+    }
+}
+
+.pin {
+    position: absolute;
+    bottom: 50%;
+    left: calc(50% - 1.25rem);
+    width: 2.5rem;
+}

@@ -10,6 +10,7 @@
         "build:preview": "CLOUDFLARE_PREVIEW_BUILD=true vite build --mode staging",
         "preview": "vite preview",
         "brand": "node scripts/brand.ts",
+        "landing-maps": "node scripts/landing-maps.ts",
         "cf-typegen": "cf workers types",
         "map:local": "cf r2 objects put 20261222.pmtiles --local --bucket-name where-was-that-map --file ../api/test/fixtures/20261222-sample.pmtiles",
         "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../api/migrations",

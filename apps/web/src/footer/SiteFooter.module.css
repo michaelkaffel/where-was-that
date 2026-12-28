@@ -1,0 +1,42 @@
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4) 2.5rem;
+    padding: 1.75rem 1.25rem;
+    background: var(--color-well);
+
+    @media (width >= 44rem) {
+        padding: 2.125rem 1.75rem 1.875rem;
+    }
+}
+
+.brand {
+    font-size: 1.4375rem;
+}
+
+.contact {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: inherit;
+    font-weight: 600;
+}
+
+.small {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) 1.75rem;
+    padding-top: 1.125rem;
+    border-top: 1px solid
+        color-mix(in srgb, var(--color-border) 40%, transparent);
+    color: var(--color-text-muted);
+    font-size: 0.9375rem;
+
+    & a {
+        color: inherit;
+    }
+}

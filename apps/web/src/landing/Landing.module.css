@@ -1,0 +1,284 @@
+.page {
+    position: relative;
+
+    & main h2 {
+        letter-spacing: -0.03em;
+        line-height: 1.04;
+        text-wrap: balance;
+    }
+}
+
+/* Scrolls away with the opening, whose photo has the whole screen. */
+.header {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.625rem;
+
+    @media (width >= 44rem) {
+        padding: var(--space-4) 1.75rem;
+    }
+}
+
+.brand {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    font-size: 1.0625rem;
+
+    /* Over the photo there. */
+    @media (width < 44rem) {
+        padding-inline: var(--space-2) var(--space-3);
+        border-radius: 0.625rem;
+        background: var(--color-surface);
+        box-shadow: 0 2px 10px rgb(10 30 40 / 18%);
+    }
+
+    @media (width >= 44rem) {
+        font-size: 1.4375rem;
+    }
+}
+
+.signIn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: 1.125rem;
+    border-radius: 0.625rem;
+    background: var(--color-surface);
+    box-shadow: 0 2px 10px rgb(10 30 40 / 18%);
+    color: var(--color-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.lead {
+    max-width: 24em;
+    margin-block: 0.875rem 1.25rem;
+    font-size: 1.125rem;
+
+    @media (width >= 44rem) {
+        margin-block: 1.375rem 1.625rem;
+        font-size: 1.25rem;
+    }
+}
+
+.fine {
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+}
+
+.everyPlace {
+    position: relative;
+}
+
+.over {
+    display: grid;
+    gap: var(--space-3);
+    padding: 1.75rem 1.25rem 0.5rem;
+    font-size: 1.1875rem;
+
+    & h2 {
+        font-size: 2.125rem;
+    }
+
+    @media (width >= 44rem) {
+        position: absolute;
+        bottom: 1.75rem;
+        left: 1.75rem;
+        width: 25rem;
+        padding: 1.625rem 1.75rem 1.75rem;
+        border-radius: 0.75rem;
+        background: var(--color-surface);
+
+        & h2 {
+            font-size: 2.75rem;
+        }
+    }
+}
+
+/* Covers its box, and what's cropped is chosen by --from. */
+.map {
+    --from: 0.2;
+
+    position: relative;
+    height: 23.75rem;
+    container-type: size;
+    overflow: hidden;
+
+    & > div {
+        --width: max(100cqw, 170cqh);
+
+        position: absolute;
+        top: 50%;
+        left: calc((100cqw - var(--width)) * var(--from));
+        width: var(--width);
+        /* A little low, so the northernmost pin has room. */
+        translate: 0 -47.5%;
+    }
+
+    & img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    @media (width >= 44rem) {
+        --from: 0.35;
+
+        height: 38.75rem;
+    }
+}
+
+.pin {
+    position: absolute;
+    width: 1.625rem;
+    translate: -50% -100%;
+}
+
+.two {
+    display: grid;
+    max-width: 73.75rem;
+    align-items: center;
+    margin-inline: auto;
+    gap: 1.75rem;
+    padding: 3.25rem 1.25rem;
+
+    @media (width >= 44rem) {
+        gap: 4rem;
+        grid-template-columns: 1fr 1fr;
+        padding: 6rem 1.75rem;
+    }
+}
+
+.tinted {
+    background: var(--color-well);
+}
+
+.text {
+    display: grid;
+    gap: var(--space-3);
+    font-size: 1.1875rem;
+
+    & h2 {
+        font-size: 2.125rem;
+    }
+
+    @media (width >= 44rem) {
+        & h2 {
+            font-size: clamp(2.125rem, 3.5vw, 2.75rem);
+        }
+    }
+}
+
+.photo {
+    display: block;
+    width: 100%;
+    border-radius: 0.75rem;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.notes {
+    display: grid;
+    gap: 0.875rem;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    font-size: var(--text-base);
+    list-style: none;
+
+    & li {
+        padding: 0.875rem 1.125rem;
+        border-radius: 0.25rem 1rem 1rem;
+        background: var(--color-well);
+    }
+
+    & span {
+        display: block;
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+    }
+}
+
+.friends {
+    margin: 0;
+    padding: var(--space-2) 1.375rem;
+    border-radius: 0.75rem;
+    background: var(--color-bg);
+    list-style: none;
+
+    & li {
+        display: flex;
+        min-height: 4.625rem;
+        align-items: center;
+        gap: 0.8125rem;
+    }
+
+    & li + li {
+        border-top: 1px solid
+            color-mix(in srgb, var(--color-border) 40%, transparent);
+    }
+}
+
+.access {
+    display: grid;
+    margin-right: auto;
+
+    & span {
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+    }
+}
+
+.ticked,
+.unticked {
+    display: grid;
+    width: 1.625rem;
+    height: 1.625rem;
+    flex: none;
+    border: 2px solid var(--color-border);
+    border-radius: 0.375rem;
+    place-items: center;
+}
+
+.ticked {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+
+    & path {
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2.6;
+    }
+}
+
+.end {
+    display: grid;
+    gap: var(--space-4);
+    padding: 4rem 1.25rem;
+    font-size: 1.1875rem;
+    justify-items: center;
+    text-align: center;
+
+    & h2 {
+        font-size: 2.5rem;
+    }
+
+    & > div {
+        justify-content: center;
+    }
+
+    @media (width >= 44rem) {
+        padding: 5.75rem 1.75rem 5.25rem;
+
+        & h2 {
+            font-size: 3.5rem;
+        }
+    }
+}

@@ -34,7 +34,7 @@ test('a visitor starts a demo, finds its places and leaves', async ({
         });
     });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Try the demo' }).click();
+    await page.getByRole('button', { name: 'Try the demo' }).first().click();
 
     await expect(page.getByText('This is your own demo')).toBeVisible({
         timeout: 20_000,
@@ -59,7 +59,7 @@ test('a visitor starts a demo, finds its places and leaves', async ({
     await openAccountMenu(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(
-        page.getByRole('button', { name: 'Try the demo' }),
+        page.getByRole('button', { name: 'Try the demo' }).first(),
     ).toBeVisible();
 });
 
@@ -68,7 +68,7 @@ test('a visitor asks to keep a demo, and can carry on until the link', async ({
     page,
 }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Try the demo' }).click();
+    await page.getByRole('button', { name: 'Try the demo' }).first().click();
     await page
         .getByRole('link', { name: 'Create an account to keep this' })
         .click({ timeout: 20_000 });

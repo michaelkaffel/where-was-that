@@ -7,8 +7,13 @@ import Button from '../components/Button';
 import { reportClientError } from '../errors/report';
 import { checkVisitor } from './turnstile';
 
+type Props = {
+    variant?: 'primary' | 'secondary';
+    inline?: boolean;
+};
+
 /** "Try the demo": a private, temporary account, with nothing to fill in. */
-const DemoButton = ({ inline = false }: { inline?: boolean }) => {
+const DemoButton = ({ variant = 'secondary', inline = false }: Props) => {
     const { refresh } = useSession();
     const challenge = useRef<HTMLDivElement>(null);
     const [busy, setBusy] = useState(false);
@@ -42,7 +47,7 @@ const DemoButton = ({ inline = false }: { inline?: boolean }) => {
         <>
             {error !== null && <Alert tone="error">{error}</Alert>}
             <Button
-                variant="secondary"
+                variant={variant}
                 inline={inline}
                 busy={busy}
                 busyText="Setting up your demo…"
