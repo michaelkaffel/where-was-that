@@ -140,8 +140,10 @@ export default defineConfig(({ mode, isPreview }) => {
             // possible, so each PR's preview gets an address.
             previewUrls: environment.previewDatabaseId !== undefined,
             // Hourly, on the hour: deletes expired demos (DESIGN.md, Demo
-            // mode). Schedules run on the deployed Worker, never previews.
-            triggers: [triggers.scheduled({ schedule: '0 * * * *' })],
+            // mode). A preview can't have a schedule: its deploy refuses one.
+            triggers: isPreview
+                ? undefined
+                : [triggers.scheduled({ schedule: '0 * * * *' })],
             assets: {
                 // Unknown paths get index.html, so client-side routes load the app.
                 notFoundHandling: 'single-page-application',

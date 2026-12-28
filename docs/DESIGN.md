@@ -400,7 +400,7 @@ A "Try the demo" button gives each visitor a private, temporary account, pre-fil
 - **Cleanup** (built 2026-12-27, `apps/api/src/demo/cleanup.ts`): a Cron Trigger deletes expired demo users every hour, with their data cascading, and the R2 photos and avatars they uploaded. Sample photos aren't in R2, so it can't delete them.
   - *Files first, then the account:* if R2 fails, the account is still there for the next run to try again. A demo that fails is logged and doesn't stop the others.
   - *At most 500 a run,* the oldest first; the next run takes the rest. Each run that finds any logs `DemoCleanup` with how many it deleted.
-  - *Not on previews:* Cloudflare runs schedules only on the deployed Worker, so demos started on a PR's preview stay in the preview database until it's next reset. That's accepted, since it holds only test data.
+  - *Not on previews:* Cloudflare runs schedules only on the deployed Worker, and refuses a preview whose config has one, so the config leaves it out there. Demos started on a PR's preview stay in the preview database until it's next reset. That's accepted, since it holds only test data.
 - **Abuse protection:** demo creation is limited to 5 a minute per IP address and protected by Cloudflare Turnstile, a free CAPTCHA alternative.
   - *Managed mode, shown only if needed* (decided 2026-12-27): most visitors see nothing, and one Turnstile isn't sure about ticks a box. Its Invisible mode never shows a box, but requires naming Cloudflare's privacy addendum in our privacy policy.
   - *Loaded on the click,* so visitors who don't ask for a demo never contact it.
