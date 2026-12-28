@@ -100,7 +100,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 ## 8. Demo mode
 
 - [x] Seed data, sample photos under `seed/`, and demo friends (DESIGN.md, Demo mode) ([#65](https://github.com/michaelkaffel/where-was-that/pull/65))
-- [x] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit (DESIGN.md, Demo mode)
+- [x] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit (DESIGN.md, Demo mode) ([#67](https://github.com/michaelkaffel/where-was-that/pull/67))
 - [ ] Hourly cleanup job (rows and uploaded photos)
 - [ ] Convert a demo into a real account
 
