@@ -57,6 +57,21 @@
     }
 }
 
+/* For what's seldom done, beside what often is. */
+.quiet {
+    composes: base;
+    padding-inline: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    text-decoration: underline;
+}
+
+.quietDanger {
+    composes: quiet;
+    color: var(--color-danger);
+}
+
 /* As wide as its text, for buttons that sit in a page rather than fill a form. */
 .inline {
     width: auto;

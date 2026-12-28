@@ -46,7 +46,7 @@ const NoteItem = ({ note }: { note: Note }) => {
             ) : (
                 <div className={styles.actions}>
                     <Button
-                        variant="secondary"
+                        variant="quiet"
                         inline
                         aria-label="Edit note"
                         onClick={() => setOpen('edit')}
@@ -54,7 +54,7 @@ const NoteItem = ({ note }: { note: Note }) => {
                         Edit
                     </Button>
                     <Button
-                        variant="secondary"
+                        variant="quiet"
                         inline
                         aria-label="Delete note…"
                         onClick={() => setOpen('delete')}

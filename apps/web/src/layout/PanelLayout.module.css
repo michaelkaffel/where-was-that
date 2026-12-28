@@ -5,7 +5,17 @@
  */
 .page {
     --panel-width: min(24.5rem, 50vw);
+    --panel-top: 4.375rem;
     --tabs-height: 3rem;
+    /* Where the sheet starts on a phone. */
+    --sheet-top: 46svh;
+}
+
+/* Lower for a photo, and the link back is under the logo in the panel. */
+.pageWithBack {
+    composes: page;
+    --panel-top: 6.75rem;
+    --sheet-top: min(56svh, 31rem);
 }
 
 /*
@@ -27,8 +37,8 @@
 .panel {
     position: relative;
     z-index: 1;
-    min-height: 54svh;
-    margin-top: 46svh;
+    min-height: calc(100svh - var(--sheet-top));
+    margin-top: var(--sheet-top);
     padding-bottom: 5.5rem;
     border-radius: 1.125rem 1.125rem 0 0;
     background: var(--color-bg);
@@ -62,7 +72,7 @@
         /* Room for the logo. Not padding, which would lower what sticks. */
         &::before {
             width: auto;
-            height: 4.375rem;
+            height: var(--panel-top);
             background: none;
             translate: none;
         }
@@ -75,7 +85,7 @@
 
     position: fixed;
     inset: 0 0 auto;
-    height: 48svh;
+    height: calc(var(--sheet-top) + 2svh);
     container-type: size;
 
     @media (width >= 44rem), ((width >= 36rem) and (height < 30rem)) {

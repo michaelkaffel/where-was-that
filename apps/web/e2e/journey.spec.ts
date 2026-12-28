@@ -52,7 +52,7 @@ test('sign up, log in, add a place with a photo, delete it, delete the account',
     const photoUrl = (await photo.getAttribute('src')) ?? '';
     expect((await page.request.get(photoUrl)).status()).toBe(200);
 
-    await page.getByRole('button', { name: 'Delete…', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete place…' }).click();
     await page.getByRole('button', { name: 'Delete place' }).click();
     await expect(page.getByText(/^Nothing yet/)).toBeVisible();
     // Its photo went with it.

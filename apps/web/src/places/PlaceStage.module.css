@@ -1,0 +1,103 @@
+.lead {
+    position: absolute;
+    inset: 0;
+    background: var(--color-well);
+    /* The map's credit stays above the sheet's round corners. */
+    --credit-bottom: var(--covered);
+}
+
+.withCorner {
+    --corner-width: 6.5rem;
+    --corner-height: 5.25rem;
+    --corner-gap: 0.75rem;
+
+    @media (width >= 44rem) and (height >= 30rem) {
+        --corner-width: 11.875rem;
+        --corner-height: 8.125rem;
+        --corner-gap: 1.5rem;
+    }
+
+    /* And above the corner, when there is one. */
+    & .lead {
+        --credit-bottom: calc(
+            var(--covered) + var(--corner-gap) + var(--corner-height)
+        );
+    }
+}
+
+.corner,
+.swap {
+    position: absolute;
+    right: var(--corner-gap);
+    bottom: calc(var(--covered) + var(--corner-gap));
+    width: var(--corner-width);
+    height: var(--corner-height);
+    border-radius: var(--radius-md);
+}
+
+.corner {
+    z-index: 1;
+    overflow: hidden;
+    border: 3px solid var(--color-surface);
+    background: var(--color-well);
+    box-shadow: 0 6px 24px rgb(10 30 40 / 35%);
+
+    /* Too small for the map's buttons and credit, which come with its size. */
+    & :global(.maplibregl-control-container) {
+        display: none;
+    }
+}
+
+/* Over the corner, whichever is in it. */
+.swap {
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+
+    & span {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        padding: 0.1875rem var(--space-3) 0.0625rem var(--space-2);
+        border-radius: 0 var(--radius-md) 0 var(--radius-md);
+        background: var(--color-surface);
+        font-weight: 600;
+    }
+}
+
+/* Fills its box, cropped at the edges, until it's asked for whole. */
+.photo,
+.whole {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.whole {
+    height: calc(100% - var(--covered));
+    background: var(--color-panel);
+    object-fit: contain;
+}
+
+/* The photo itself is the button. */
+.zoom {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+
+    &[aria-pressed='true'] {
+        cursor: zoom-out;
+    }
+
+    &:focus-visible {
+        outline-offset: -4px;
+    }
+}

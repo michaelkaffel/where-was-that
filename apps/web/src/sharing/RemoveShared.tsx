@@ -23,7 +23,7 @@ const RemoveShared = ({ place }: { place: SharedPlace }) => {
         return (
             <div className={styles.actions}>
                 <Button
-                    variant="secondary"
+                    variant="quietDanger"
                     inline
                     onClick={() => setAsking(true)}
                 >

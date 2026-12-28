@@ -1,6 +1,6 @@
 import { newId } from '@wwt/shared';
 import { expect, type Page, test } from '@playwright/test';
-import { signInAsNewUser } from './test-user';
+import { openPlace, signInAsNewUser } from './test-user';
 
 // The dashboard's layout, which only a real browser has: the map with the
 // panel beside it, or on a phone the sheet over it (DESIGN.md, Dashboard).
@@ -89,6 +89,29 @@ test('beside the map, only the panel scrolls, and gets the bar', async ({
     expect((await first.boundingBox())?.y).toBeGreaterThanOrEqual(
         (tabsBox?.y ?? Infinity) + (tabsBox?.height ?? 0),
     );
+});
+
+test('a place’s page has the way back to all of them', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await signInWithPlaces(page);
+    await page.getByRole('link', { name: 'Place 3', exact: true }).click();
+    await openPlace(page, 'Place 3');
+    const back = page.getByRole('link', { name: 'All places' });
+    const logo = page.getByRole('link', { name: 'Where Was That' });
+    const [under, above] = [await back.boundingBox(), await logo.boundingBox()];
+    expect(under?.y).toBeGreaterThan(above?.y ?? Infinity);
+    // In the bar beside the logo once the panel scrolls.
+    await page
+        .getByRole('button', { name: 'Delete place…' })
+        .scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await back.boundingBox())?.y).toBe(0);
+
+    // On a phone it's there instead of the logo, before and after.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(logo).toBeHidden();
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await back.click();
+    await expect(page.getByRole('tablist')).toBeVisible();
 });
 
 test('beside the map, a row shows its place there', async ({ page }) => {

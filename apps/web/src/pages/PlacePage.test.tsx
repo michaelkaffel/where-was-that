@@ -27,6 +27,17 @@ vi.mock('../map/MapCanvas', () => {
     return { default: MapCanvas };
 });
 
+/** Stands in for the canvas, which jsdom lacks; e2e/photos.spec.ts has it. */
+vi.mock('../photos/compress', () => ({
+    compressPhoto: (file: File) =>
+        file.type === 'image/jpeg'
+            ? Promise.resolve({
+                  display: new Blob(['large']),
+                  thumbnail: new Blob(['small']),
+              })
+            : Promise.reject(new Error('Unreadable')),
+}));
+
 const [campsites, hikes] = defaultCategories as [Category, Category];
 
 const lake: Place = {
@@ -155,6 +166,68 @@ describe('the place page', () => {
         ]);
     });
 
+    it('trades the photo for the map and back, and shows it whole', async () => {
+        const withPhoto = { ...lake, imageKey: 'photos/me/1' };
+        open({ '/api/places': { body: { places: [withPhoto] } } });
+        const map = await screen.findByRole('region', {
+            name: 'Map of Suttle Lake',
+        });
+        // Only a picture of a map while it's in the corner.
+        expect(map.closest('[inert]')).toBeTruthy();
+        await click('Show the whole photo');
+        expect(
+            screen.getByRole('button', {
+                name: 'Show the whole photo',
+                pressed: true,
+            }),
+        ).toBeTruthy();
+        await click('Show the map');
+        expect(map.isConnected).toBe(true);
+        expect(map.closest('[inert]')).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: 'Show the whole photo' }),
+        ).toBeNull();
+        await click('Show the photo');
+        expect(map.closest('[inert]')).toBeTruthy();
+    });
+
+    it('leads with the map without a photo, and takes one there', async () => {
+        let down = true;
+        open({
+            [`/api${PATH}/photo`]: () =>
+                down
+                    ? refusal(500, 'internal')
+                    : { body: { ...lake, imageKey: 'photos/me/2' } },
+        });
+        const choose = async (type: string) =>
+            userEvent
+                .setup({ applyAccept: false })
+                .upload(
+                    await screen.findByLabelText('Photo file'),
+                    new File(['x'], 'photo', { type }),
+                );
+        const alertText = async () =>
+            (await screen.findByRole('alert')).textContent;
+
+        await screen.findByRole('button', { name: 'Add a photo' });
+        expect(
+            screen.queryByRole('button', { name: 'Show the map' }),
+        ).toBeNull();
+        await choose('text/plain');
+        expect(await alertText()).toMatch(/couldn’t be read as a photo/);
+        await choose('image/jpeg');
+        await vi.waitFor(async () =>
+            expect(await alertText()).toMatch(/went wrong/),
+        );
+        down = false;
+        await choose('image/jpeg');
+        const photo = await screen.findByAltText('Photo of Suttle Lake');
+        expect(photo.getAttribute('src')).toContain('photos%2Fme%2F2');
+        expect(
+            screen.queryByRole('button', { name: 'Add a photo' }),
+        ).toBeNull();
+    });
+
     it('says when there is no such place', async () => {
         open({}, [], `/places/${newId()}`);
         expect(await heading('Place not found')).toBeTruthy();
@@ -218,7 +291,7 @@ describe('the place page', () => {
 
     it('deletes the place after confirming, and goes home', async () => {
         const { sent, router } = open();
-        await click('Delete…');
+        await click('Delete place…');
         expect(sent('DELETE')).toHaveLength(0);
         await click('Delete place');
         expect(await heading('Your places')).toBeTruthy();
