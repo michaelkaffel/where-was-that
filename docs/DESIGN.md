@@ -189,7 +189,7 @@ Decided 2026-12-22: our own copy of the map, covering North and Central America 
 
 ## Dashboard
 
-The dashboard is the home page: links to the categories, then the map, with the other panes below it, side by side on a computer and stacked on a phone. Each of those scrolls by itself, so a long one doesn't stretch the page. It needs a fuller design pass later (build step 9). At launch it holds four panes, all built 2026-12-26:
+The dashboard is the home page: links to the categories, then the map, with the other panes below it, side by side on a computer and stacked on a phone. Each of those is a shaded box of the same height, however much is in it (2026-12-27), so they line up and an empty one still shows that something goes there; a long one scrolls inside its box. Where they stack, each closes down to its heading and opens again; they start open, and the device remembers which are closed. It needs a fuller design pass later (build step 9). At launch it holds four panes, all built 2026-12-26:
 
 - **Recently added places:** a scrollable column, newest first: the latest 20, from the same cached list as the map. The rest are on their category's page.
 - **Quick links:** one per category page, custom categories included.
