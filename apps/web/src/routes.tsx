@@ -2,7 +2,6 @@ import type { RouteObject } from 'react-router';
 import ScrollToTop from './components/ScrollToTop';
 import AddPlace from './pages/AddPlace';
 import Admin from './pages/Admin';
-import CategoryPage from './pages/CategoryPage';
 import CheckEmail from './pages/CheckEmail';
 import ForgotPassword from './pages/ForgotPassword';
 import Friends from './pages/Friends';
@@ -42,7 +41,6 @@ export const routes: RouteObject[] = [
             { path: '/friends', element: <Friends /> },
             { path: '/notifications', element: <Notifications /> },
             { path: '/invite', element: <InvitePage /> },
-            { path: '/categories/:id', element: <CategoryPage /> },
             { path: '/places/new', element: <AddPlace /> },
             { path: '/places/:id', element: <PlacePage /> },
             { path: '/shared', element: <SharedWithMe /> },

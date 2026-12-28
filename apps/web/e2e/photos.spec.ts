@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { signInAsNewUser, startPlaceIn } from './test-user';
+import { openPlace, signInAsNewUser, startPlaceIn } from './test-user';
 
 /**
  * A JPEG as a phone writes one: stored sideways, 2400 by 1200, with a tag
@@ -75,7 +75,7 @@ test('a place gets a photo, upright and without its metadata', async ({
             ]),
         )
         .toEqual([200, 400]);
-    await page.getByRole('link', { name: 'Suttle Lake loop' }).click();
+    await openPlace(page, 'Suttle Lake loop');
     expect(await imageSize(page, 'Photo of Suttle Lake loop')).toEqual([
         800, 1600,
     ]);

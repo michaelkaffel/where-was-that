@@ -10,8 +10,7 @@ import {
     stubApi,
 } from '../test/harness';
 
-// The categories on the dashboard and the category page, against a stubbed
-// API. The API's own rules are tested in apps/api.
+// The categories on the dashboard, against a stubbed API. The API's own rules are tested in apps/api.
 
 const lakes: Category = {
     id: newId(),
@@ -21,8 +20,6 @@ const lakes: Category = {
     sortOrder: 3,
     createdAt: '2026-12-22T12:00:00.000Z',
 };
-const [campsites] = defaultCategories as [Category, ...Category[]];
-const LAKES_PATH = `/categories/${lakes.id}`;
 
 const refusal = (status: number, code: string) => ({
     status,
@@ -44,8 +41,6 @@ const open = (path: string, replies: Replies = {}) => {
 };
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
-const heading = (name: string) =>
-    screen.findByRole('heading', { level: 1, name });
 const alertText = async () => (await screen.findByRole('alert')).textContent;
 
 /** The dashboard's toggles, without All. */
@@ -116,30 +111,67 @@ describe('the categories on the dashboard', () => {
         expect(calls.some((call) => call.method === 'POST')).toBe(false);
     });
 
-    it('are renamed and deleted in the panel', async () => {
-        const ponds = { ...lakes, name: 'Ponds' };
+    const LAKES_API = `/api/categories/${lakes.id}`;
+    const edit = async () => userEvent.click(await button('Edit categories'));
+
+    it('are renamed in the panel', async () => {
         const { calls } = open('/', {
-            [`/api/categories/${lakes.id}`]: (_body, method) =>
-                method === 'DELETE' ? { status: 204 } : { body: ponds },
+            [LAKES_API]: { body: { ...lakes, name: 'Tarns' } },
         });
-        await userEvent.click(await button('Edit categories'));
-        // The defaults can't be deleted.
-        expect(screen.queryByRole('button', { name: /^Delete Hikes/ })).toBe(
-            null,
-        );
+        await edit();
         await userEvent.click(await button('Edit Lakes'));
-        const field = screen.getByLabelText('Category name');
+        const field = screen.getByLabelText<HTMLInputElement>('Category name');
+        expect(field.value).toBe('Lakes');
         await userEvent.clear(field);
-        await userEvent.type(field, 'Ponds{Enter}');
-        await userEvent.click(await button('Delete Ponds…'));
-        expect(await names()).toContain('Ponds');
+        await userEvent.type(field, 'Tarns{Enter}');
+        expect(await button('Edit Tarns')).toBeTruthy();
+        expect(await names()).toContain('Tarns');
+        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
+            name: 'Tarns',
+            color: 'aqua',
+        });
+    });
+
+    it('are recolored in the panel', async () => {
+        const { calls } = open('/', {
+            [LAKES_API]: { body: { ...lakes, color: 'pink' } },
+        });
+        await edit();
+        await userEvent.click(await button('Edit Lakes'));
+        const current = screen.getByRole<HTMLInputElement>('radio', {
+            name: 'Aqua',
+        });
+        expect(current.checked).toBe(true);
+        await userEvent.click(screen.getByRole('radio', { name: 'Pink' }));
+        await userEvent.click(await button('Save category'));
+        expect(await button('Edit Lakes')).toBeTruthy();
+        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
+            name: 'Lakes',
+            color: 'pink',
+        });
+    });
+
+    it('are deleted after confirming, but not the defaults', async () => {
+        const { calls } = open('/', { [LAKES_API]: { status: 204 } });
+        await edit();
+        expect(
+            screen.queryByRole('button', { name: /^Delete Hikes/ }),
+        ).toBeNull();
+        await userEvent.click(await button('Delete Lakes…'));
+        expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
         await userEvent.click(await button('Delete category'));
         await vi.waitFor(async () =>
-            expect(await names()).not.toContain('Ponds'),
+            expect(await names()).not.toContain('Lakes'),
         );
-        expect(calls.map(({ method }) => method)).toEqual(
-            expect.arrayContaining(['PATCH', 'DELETE']),
-        );
+    });
+
+    it('stay while they have places, and say why', async () => {
+        open('/', { [LAKES_API]: refusal(409, 'category_not_empty') });
+        await edit();
+        await userEvent.click(await button('Delete Lakes…'));
+        await userEvent.click(await button('Delete category'));
+        expect(await alertText()).toMatch(/still has places/);
+        expect(await names()).toContain('Lakes');
     });
 
     it("offer a retry when they can't be loaded", async () => {
@@ -213,90 +245,5 @@ describe('the categories on the dashboard', () => {
         await button('Account menu for Alex');
         expect(screen.queryByRole('button', { name: 'Lakes' })).toBeNull();
         expect(await names()).toHaveLength(3);
-    });
-});
-
-describe('the category page', () => {
-    it('sends a signed-out visitor to sign in, and back here after', async () => {
-        stubApi();
-        const router = renderAt(LAKES_PATH);
-        await vi.waitFor(() =>
-            expect(router.state.location.pathname).toBe('/sign-in'),
-        );
-        expect(router.state.location.search).toBe(
-            `?redirect=${encodeURIComponent(LAKES_PATH)}`,
-        );
-    });
-
-    it('says when there is no such category', async () => {
-        open(`/categories/${newId()}`);
-        expect(await heading('Category not found')).toBeTruthy();
-    });
-
-    it('renames the category, here and on the home page', async () => {
-        const { calls } = open(LAKES_PATH, {
-            [`/api${LAKES_PATH}`]: { body: { ...lakes, name: 'Tarns' } },
-        });
-        await userEvent.click(await button('Edit'));
-        const field = screen.getByLabelText<HTMLInputElement>('Category name');
-        expect(field.value).toBe('Lakes');
-        await userEvent.clear(field);
-        await userEvent.type(field, 'Tarns{Enter}');
-        expect(await heading('Tarns')).toBeTruthy();
-        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
-            name: 'Tarns',
-            color: 'aqua',
-        });
-        await userEvent.click(
-            screen.getByRole('link', { name: 'Where Was That' }),
-        );
-        expect(await names()).toContain('Tarns');
-    });
-
-    it('changes the color', async () => {
-        const { calls } = open(LAKES_PATH, {
-            [`/api${LAKES_PATH}`]: { body: { ...lakes, color: 'pink' } },
-        });
-        await userEvent.click(await button('Edit'));
-        const current = screen.getByRole<HTMLInputElement>('radio', {
-            name: 'Aqua',
-        });
-        expect(current.checked).toBe(true);
-        await userEvent.click(screen.getByRole('radio', { name: 'Pink' }));
-        await userEvent.click(await button('Save category'));
-        expect(await button('Edit')).toBeTruthy();
-        expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({
-            name: 'Lakes',
-            color: 'pink',
-        });
-    });
-
-    it('deletes the category after confirming, and goes home', async () => {
-        const { calls, router } = open(LAKES_PATH, {
-            [`/api${LAKES_PATH}`]: { status: 204 },
-        });
-        await userEvent.click(await button('Delete…'));
-        expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
-        await userEvent.click(await button('Delete category'));
-        await vi.waitFor(() =>
-            expect(router.state.location.pathname).toBe('/'),
-        );
-        expect(await names()).not.toContain('Lakes');
-    });
-
-    it('explains why a category with places stays', async () => {
-        open(LAKES_PATH, {
-            [`/api${LAKES_PATH}`]: refusal(409, 'category_not_empty'),
-        });
-        await userEvent.click(await button('Delete…'));
-        await userEvent.click(await button('Delete category'));
-        expect(await alertText()).toMatch(/still has places/);
-        expect(await heading('Lakes')).toBeTruthy();
-    });
-
-    it('offers no delete for a default category', async () => {
-        open(`/categories/${campsites.id}`);
-        expect(await button('Edit')).toBeTruthy();
-        expect(screen.queryByRole('button', { name: 'Delete…' })).toBeNull();
     });
 });

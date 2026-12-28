@@ -3,6 +3,7 @@ import {
     accountMenu,
     HASHING_TIMEOUT,
     openAccountMenu,
+    openPlace,
     signInAsNewUser,
     startPlaceIn,
 } from './test-user';
@@ -45,7 +46,7 @@ test('sign up, log in, add a place with a photo, delete it, delete the account',
         page.getByRole('img', { name: 'The photo for this place' }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Save place' }).click();
-    await page.getByRole('link', { name: 'Suttle Lake loop' }).click();
+    await openPlace(page, 'Suttle Lake loop');
     const photo = page.getByRole('img', { name: 'Photo of Suttle Lake loop' });
     await expect(photo).toBeVisible();
     const photoUrl = (await photo.getAttribute('src')) ?? '';
@@ -53,7 +54,7 @@ test('sign up, log in, add a place with a photo, delete it, delete the account',
 
     await page.getByRole('button', { name: 'Delete…', exact: true }).click();
     await page.getByRole('button', { name: 'Delete place' }).click();
-    await expect(page.getByText('No places here yet.')).toBeVisible();
+    await expect(page.getByText(/^Nothing yet/)).toBeVisible();
     // Its photo went with it.
     expect((await page.request.get(photoUrl)).status()).toBe(404);
 
