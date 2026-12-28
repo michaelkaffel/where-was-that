@@ -1,0 +1,76 @@
+.trigger {
+    display: inline-grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    place-items: center;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* So a dark photo or color stands out from the header. */
+.ring {
+    display: inline-flex;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+
+.menu {
+    /* Over the header and the map's controls. */
+    z-index: 10;
+    display: grid;
+    width: min(16rem, calc(100vw - 2rem));
+    max-height: var(--radix-popover-content-available-height);
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+    color: var(--color-text);
+    overflow-y: auto;
+}
+
+.who {
+    display: grid;
+    padding: var(--space-2) var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+.username {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+.links {
+    display: grid;
+    padding-block: var(--space-2);
+    border-block: 1px solid var(--color-border);
+}
+
+.links a,
+.signOut {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--color-well);
+    }
+}
+
+/* The page they're on. */
+.links a[aria-current='page'] {
+    font-weight: 700;
+}

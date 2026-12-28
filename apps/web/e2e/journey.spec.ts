@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { HASHING_TIMEOUT, signInAsNewUser } from './test-user';
+import {
+    accountMenu,
+    HASHING_TIMEOUT,
+    openAccountMenu,
+    signInAsNewUser,
+} from './test-user';
 
 // v1's user journey, from its feature/playwright-e2e branch: one person's
 // whole time with the app. The details of each page have their own tests.
@@ -18,9 +23,10 @@ test('sign up, log in, add a place with a photo, delete it, delete the account',
     };
 
     const { email, password } = await signInAsNewUser(page);
+    await openAccountMenu(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await logIn();
-    await expect(page.getByText('Signed in as Trail Tester')).toBeVisible({
+    await expect(accountMenu(page)).toBeVisible({
         timeout: HASHING_TIMEOUT,
     });
 
@@ -51,7 +57,8 @@ test('sign up, log in, add a place with a photo, delete it, delete the account',
     // Its photo went with it.
     expect((await page.request.get(photoUrl)).status()).toBe(404);
 
-    await page.getByRole('link', { name: 'Your account' }).click();
+    await openAccountMenu(page);
+    await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Delete my account…' }).click();
     await page.getByLabel('Your password').fill(password);
     await page.getByLabel('Type “delete” to confirm').fill('delete');

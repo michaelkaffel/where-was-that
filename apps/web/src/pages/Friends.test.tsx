@@ -243,6 +243,9 @@ describe('the friends page', () => {
             },
             '/',
         );
+        await userEvent.click(
+            await screen.findByRole('button', { name: /^Account menu/ }),
+        );
         const link = await screen.findByRole('link', {
             name: 'Friends (1 request)',
         });

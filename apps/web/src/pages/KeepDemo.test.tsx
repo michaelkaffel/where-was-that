@@ -110,7 +110,7 @@ describe('Keeping a demo', () => {
     it('sends a real account home', async () => {
         stubApi({}, signedInUser);
         const router = renderAt('/keep-demo');
-        await screen.findByText(/Signed in as/);
+        await screen.findByRole('button', { name: /^Account menu/ });
         expect(router.state.location.pathname).toBe('/');
     });
 

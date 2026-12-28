@@ -103,6 +103,7 @@
     --radius-md: 0.5rem;
     --radius-full: 999px;
     --width-form: 24rem;
+    --header-height: 3.5rem;
 
     color-scheme: light dark;
 }

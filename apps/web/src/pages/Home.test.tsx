@@ -72,7 +72,11 @@ describe('Home', () => {
         await userEvent.click(
             await screen.findByRole('button', { name: 'Try again' }),
         );
-        expect(await screen.findByText(/Signed in as Sam Walker/)).toBeTruthy();
+        expect(
+            await screen.findByRole('button', {
+                name: 'Account menu for Sam Walker',
+            }),
+        ).toBeTruthy();
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
@@ -85,28 +89,6 @@ describe('Home', () => {
         expect(
             screen.getByRole('link', { name: 'Create an account' }),
         ).toBeTruthy();
-    });
-
-    it('shows who is signed in, and signs out', async () => {
-        let user: typeof signedInUser | null = signedInUser;
-        const calls = stubApi({
-            '/api/auth/get-session': () => ({
-                body: user === null ? null : { session: {}, user },
-            }),
-            '/api/auth/sign-out': () => {
-                user = null;
-                return { body: { success: true } };
-            },
-        });
-        renderAt('/');
-        expect(
-            await screen.findByText('Signed in as Sam Walker (@sam_walker)'),
-        ).toBeTruthy();
-        await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-        expect(
-            await screen.findByRole('link', { name: 'Sign in' }),
-        ).toBeTruthy();
-        expect(calls.map((call) => call.path)).toContain('/api/auth/sign-out');
     });
 });
 

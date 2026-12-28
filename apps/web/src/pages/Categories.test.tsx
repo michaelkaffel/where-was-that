@@ -43,7 +43,7 @@ const open = (path: string, replies: Replies = {}) => {
     return { calls, router: renderAt(path) };
 };
 
-const button = (name: string) => screen.findByRole('button', { name });
+const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const heading = (name: string) =>
     screen.findByRole('heading', { level: 1, name });
 const alertText = async () => (await screen.findByRole('alert')).textContent;
@@ -186,6 +186,7 @@ describe('the category links', () => {
             }),
         });
         expect(await linkNames()).toContain('Lakes');
+        await userEvent.click(await button(/^Account menu/));
         await userEvent.click(await button('Sign out'));
         await userEvent.click(
             await screen.findByRole('link', { name: 'Sign in' }),
@@ -195,7 +196,7 @@ describe('the category links', () => {
             screen.getByLabelText('Password'),
             'a long password{Enter}',
         );
-        await screen.findByText(/Signed in as Alex/);
+        await button('Account menu for Alex');
         expect(screen.queryByRole('link', { name: 'Lakes' })).toBeNull();
         expect(await linkNames()).toHaveLength(3);
     });
@@ -232,7 +233,9 @@ describe('the category page', () => {
             name: 'Tarns',
             color: 'aqua',
         });
-        await userEvent.click(screen.getByRole('link', { name: 'Back home' }));
+        await userEvent.click(
+            screen.getByRole('link', { name: 'Where Was That' }),
+        );
         expect(await linkNames()).toContain('Tarns');
     });
 

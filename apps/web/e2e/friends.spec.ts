@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInAsNewUser, signUpAndVerify } from './test-user';
+import { signInAsNewUser, signUpAndVerify, openAccountMenu } from './test-user';
 
 // Two people, each in a browser of their own.
 
@@ -14,6 +14,7 @@ test('two people become friends, then one blocks and unblocks the other', async 
     const { username: samName } = await signInAsNewUser(sam);
     const { username: alexName } = await signInAsNewUser(alex);
 
+    await openAccountMenu(sam);
     await sam.getByRole('link', { name: 'Friends', exact: true }).click();
     await sam.getByLabel('Add a friend').fill(alexName);
     await sam.getByRole('button', { name: 'Send request' }).click();
@@ -48,7 +49,8 @@ test('two people become friends, then one blocks and unblocks the other', async 
     await sam.reload();
     await expect(sam.getByText('No friends yet.')).toBeVisible();
 
-    await alex.getByRole('link', { name: 'Your account' }).click();
+    await openAccountMenu(alex);
+    await alex.getByRole('link', { name: 'Settings' }).click();
     const blocked = alex.getByRole('region', { name: 'Blocked people' });
     await expect(blocked).toContainText(`@${samName}`);
     await blocked.getByRole('button', { name: /^Unblock/ }).click();
@@ -62,6 +64,7 @@ test('an invite link makes friends of someone who signs up through it', async ({
 }) => {
     test.slow();
     const { username: samName } = await signInAsNewUser(sam);
+    await openAccountMenu(sam);
     await sam.getByRole('link', { name: 'Friends', exact: true }).click();
     await sam.getByRole('button', { name: 'Make an invite link' }).click();
     const link = await sam.getByLabel('Your invite link').inputValue();
