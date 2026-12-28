@@ -54,6 +54,7 @@ const NoteForm = ({
                 label={label}
                 required
                 maxLength={5000}
+                rows={onCancel === undefined ? 2 : 5}
                 // Opened by an Edit button, which it replaces.
                 autoFocus={onCancel !== undefined}
                 value={body}

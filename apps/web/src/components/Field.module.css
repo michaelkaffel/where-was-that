@@ -52,6 +52,11 @@
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
     resize: vertical;
+
+    /* As short as it asks to be. */
+    &[rows] {
+        min-height: 0;
+    }
 }
 
 .hint,

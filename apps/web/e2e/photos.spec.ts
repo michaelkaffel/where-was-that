@@ -96,6 +96,20 @@ test('a place gets a photo, upright and without its metadata', async ({
     expect(saved.type).toBe('image/webp');
     expect(saved.secret).toBe(false);
 
+    // The map in the corner trades places with the photo, and is the real one.
+    const map = page.getByRole('region', { name: 'Map of Suttle Lake loop' });
+    const small = await map.boundingBox();
+    await page.getByRole('button', { name: 'Show the map' }).click();
+    await expect
+        .poll(async () => (await map.boundingBox())?.width)
+        .toBeGreaterThan((small?.width ?? Infinity) * 2);
+    await expect(
+        map.getByRole('img', { name: 'Suttle Lake loop' }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(map.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show the photo' }).click();
+    await expect.poll(() => map.boundingBox()).toEqual(small);
+
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByRole('button', { name: 'Remove photo' }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
@@ -107,4 +121,17 @@ test('a place gets a photo, upright and without its metadata', async ({
     await expect(
         page.getByRole('img', { name: 'Photo of Suttle Lake loop' }),
     ).toHaveCount(0);
+
+    // Without one the page asks for it, and saves it as soon as it's chosen.
+    await expect(
+        page.getByRole('button', { name: 'Add a photo' }),
+    ).toBeVisible();
+    await file.setInputFiles({
+        name: 'IMG_2.jpg',
+        mimeType: 'image/jpeg',
+        buffer: photo,
+    });
+    expect(await imageSize(page, 'Photo of Suttle Lake loop')).toEqual([
+        800, 1600,
+    ]);
 });

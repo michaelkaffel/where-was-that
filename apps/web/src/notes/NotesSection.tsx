@@ -7,7 +7,7 @@ import NoteForm from './NoteForm';
 import NoteItem from './NoteItem';
 import { useCreateNote, useNotes } from './queries';
 
-/** A place's notes, the latest first, and a form to add one. */
+/** A place's notes, the latest first, then a form to add one. */
 const NotesSection = ({ placeId }: { placeId: string }) => {
     const headingId = useId();
     const { data: notes, isPending, refetch } = useNotes(placeId);
@@ -18,20 +18,6 @@ const NotesSection = ({ placeId }: { placeId: string }) => {
     return (
         <section aria-labelledby={headingId} className={styles.section}>
             <h2 id={headingId}>Notes</h2>
-            <NoteForm
-                // A new id is a new, empty form.
-                key={nextId}
-                label="Add a note"
-                submitText="Add note"
-                onSubmit={async (body) => {
-                    await create.mutateAsync({
-                        id: nextId,
-                        body,
-                        capturedAt: new Date().toISOString(),
-                    });
-                    setNextId(newId());
-                }}
-            />
             {notes === undefined ? (
                 isPending ? (
                     <p>Loading notes…</p>
@@ -56,6 +42,20 @@ const NotesSection = ({ placeId }: { placeId: string }) => {
                     </ul>
                 )
             )}
+            <NoteForm
+                // A new id is a new, empty form.
+                key={nextId}
+                label="Add a note"
+                submitText="Add note"
+                onSubmit={async (body) => {
+                    await create.mutateAsync({
+                        id: nextId,
+                        body,
+                        capturedAt: new Date().toISOString(),
+                    });
+                    setNextId(newId());
+                }}
+            />
         </section>
     );
 };

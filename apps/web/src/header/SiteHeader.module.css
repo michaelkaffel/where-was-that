@@ -37,6 +37,16 @@
     text-decoration: none;
 }
 
+.back {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: var(--space-1);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
 .actions {
     display: flex;
     align-items: center;
@@ -61,6 +71,7 @@
     pointer-events: none;
 
     & .brand,
+    & .back,
     & .actions {
         border-radius: 0.625rem;
         background: var(--color-surface);
@@ -73,8 +84,17 @@
         font-size: 1.0625rem;
     }
 
+    & .back {
+        padding-inline: var(--space-2) var(--space-3);
+    }
+
     & .actions {
         padding-inline: var(--space-1);
+    }
+
+    /* No room for both on a phone, and both lead home. */
+    &[data-back] .brand {
+        display: none;
     }
 
     &[data-scrolled] {
@@ -83,6 +103,7 @@
         pointer-events: auto;
 
         & .brand,
+        & .back,
         & .actions {
             background: none;
             box-shadow: none;
@@ -131,6 +152,29 @@
             }
         }
 
+        &[data-back] .brand {
+            display: inline-flex;
+        }
+
+        /* Under the logo, and in the bar at its other end. */
+        & .back,
+        &[data-scrolled] .back {
+            position: absolute;
+            top: 3.75rem;
+            left: var(--space-4);
+            padding: 0 var(--space-2) 0 0;
+            background: none;
+            box-shadow: none;
+        }
+
+        &[data-scrolled] .back {
+            top: 0;
+            right: calc(100% - var(--panel-width) + var(--space-3));
+            left: auto;
+            height: var(--header-height);
+            color: var(--color-on-panel);
+        }
+
         &[data-scrolled] .brand {
             height: var(--header-height);
             background: var(--color-panel);
@@ -154,7 +198,8 @@
 
     /* The panel's bar can't scroll away, so it hides, unless it's focused. */
     @media (width >= 36rem) and (height < 24rem) {
-        &[data-scrolled] .brand:not(:focus-visible) {
+        &[data-scrolled] .brand:not(:focus-visible),
+        &[data-scrolled] .back:not(:focus-visible) {
             opacity: 0;
             pointer-events: none;
         }

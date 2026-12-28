@@ -352,7 +352,14 @@ describe('shared with me', () => {
             within(screen.getByRole('main'))
                 .getAllByRole('button')
                 .map((each) => each.textContent),
-        ).toEqual(['☆Favorite', 'Save a copy…', 'Remove from Shared with me…']);
+        ).toEqual([
+            '☆Favorite',
+            'Save a copy…',
+            'Remove from Shared with me…',
+            // The photo itself, and the map in its corner.
+            '',
+            'Map',
+        ]);
         expect(screen.queryByRole('textbox')).toBeNull();
         await click('Favorite');
         await waitFor(() =>

@@ -5,11 +5,18 @@ type Props = {
     busy: boolean;
     busyText: string;
     onPick: (file: File) => void;
+    variant?: 'primary' | 'secondary';
     children: ReactNode;
 };
 
 /** A button that asks for a photo; phones offer the camera too. */
-const PickPhoto = ({ busy, busyText, onPick, children }: Props) => {
+const PickPhoto = ({
+    busy,
+    busyText,
+    onPick,
+    variant = 'secondary',
+    children,
+}: Props) => {
     const input = useRef<HTMLInputElement>(null);
     return (
         <>
@@ -27,7 +34,7 @@ const PickPhoto = ({ busy, busyText, onPick, children }: Props) => {
                 }}
             />
             <Button
-                variant="secondary"
+                variant={variant}
                 inline
                 busy={busy}
                 busyText={busyText}

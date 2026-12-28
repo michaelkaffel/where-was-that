@@ -6,9 +6,12 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
     timeZone: 'UTC',
 });
 
-const VisitedOn = ({ day }: { day: CalendarDate }) => (
+type Props = { day: CalendarDate; midSentence?: boolean };
+
+const VisitedOn = ({ day, midSentence = false }: Props) => (
     <>
-        Visited <time dateTime={day}>{dayFormat.format(new Date(day))}</time>
+        {midSentence ? 'visited' : 'Visited'}{' '}
+        <time dateTime={day}>{dayFormat.format(new Date(day))}</time>
     </>
 );
 

@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import styles from './Button.module.css';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-    variant?: 'primary' | 'secondary' | 'danger';
+    variant?: 'primary' | 'secondary' | 'danger' | 'quiet' | 'quietDanger';
     /** As wide as its text, instead of the full width of its form. */
     inline?: boolean;
     /** Disables the button and shows this text while work is under way. */

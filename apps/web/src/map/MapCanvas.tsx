@@ -78,6 +78,13 @@ const pointsOf = (points: Coordinates[]) =>
 const FILL_PADDING = { top: 96, right: 48, bottom: 72, left: 48 };
 /** Too low to spare that much. */
 const LOW_MAP = 260;
+/** Lower still, as in a corner, there's no room for any. */
+const TINY_MAP = 160;
+
+const paddingFor = (height: number, fill: boolean) => {
+    if (height < TINY_MAP) return 0;
+    return fill && height >= LOW_MAP ? FILL_PADDING : 48;
+};
 
 /** Moves the map only if the pin is off it, or under its own details. */
 const reveal = (map: MapLibreMap, pin: Coordinates, details?: DOMRect) => {
@@ -335,10 +342,7 @@ const MapCanvas = ({
         if (points !== shown.current) {
             shown.current = points;
             map.fitBounds(bounds, {
-                padding:
-                    fill && map.getContainer().clientHeight >= LOW_MAP
-                        ? FILL_PADDING
-                        : 48,
+                padding: paddingFor(map.getContainer().clientHeight, fill),
                 maxZoom: PIN_ZOOM,
                 animate: false,
             });

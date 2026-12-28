@@ -1,0 +1,60 @@
+.content {
+    padding: var(--space-6) 1.375rem 0;
+    overflow-wrap: anywhere;
+
+    @media (width >= 44rem), ((width >= 36rem) and (height < 30rem)) {
+        padding-top: var(--space-1);
+    }
+
+    /* Each part under a line, the first right under what the place is. */
+    & > section,
+    & > .end {
+        display: grid;
+        gap: var(--space-3);
+        padding-block: var(--space-6);
+        border-top: 1px solid
+            color-mix(in srgb, var(--color-border) 40%, transparent);
+    }
+
+    & h2 {
+        font-size: var(--text-lg);
+    }
+}
+
+.about {
+    display: grid;
+    gap: var(--space-3);
+    padding-bottom: var(--space-6);
+}
+
+.title {
+    font-size: 2.5rem;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    text-wrap: balance;
+}
+
+.muted {
+    color: var(--color-text-muted);
+}
+
+/* Line breaks as they were typed. */
+.description,
+.address {
+    white-space: pre-wrap;
+}
+
+.description {
+    font-size: 1.125rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.maps {
+    font-weight: 600;
+}

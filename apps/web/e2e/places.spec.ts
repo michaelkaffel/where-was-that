@@ -65,7 +65,7 @@ test('a new user adds a place by tapping the map, edits and deletes it', async (
         page.getByRole('button', { name: 'Favorite', pressed: true }),
     ).toBeVisible();
 
-    await page.getByRole('button', { name: 'Delete…', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete place…' }).click();
     await page.getByRole('button', { name: 'Delete place' }).click();
     await expect(page.getByText(/^Nothing yet/)).toBeVisible();
 });

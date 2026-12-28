@@ -1,5 +1,5 @@
 import type { Category, Place } from '@wwt/shared';
-import { useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
@@ -12,11 +12,11 @@ import ConfirmDelete from '../components/ConfirmDelete';
 import PageLayout from '../components/PageLayout';
 import { onlyCategoryPath } from '../dashboard/paths';
 import NotesSection from '../notes/NotesSection';
+import AddPhoto from '../photos/AddPhoto';
 import { photoUrl } from '../photos/url';
 import FavoriteButton from '../places/FavoriteButton';
-import PlaceDetails from '../places/PlaceDetails';
 import PlaceForm from '../places/PlaceForm';
-import styles from '../places/places.module.css';
+import PlaceLayout from '../places/PlaceLayout';
 import PlacesError from '../places/PlacesError';
 import {
     placeMessage,
@@ -42,29 +42,54 @@ const Favorite = ({ place }: { place: Place }) => {
     );
 };
 
-const OwnPlaceDetails = ({
+const OwnPlace = ({
     place,
     categories,
+    onEdit,
+    end,
 }: {
     place: Place;
     categories: Category[];
+    onEdit: () => void;
+    end: ReactNode;
 }) => {
-    const category = categories.find(({ id }) => id === place.categoryId);
+    const { id, title, lat, lng } = place;
+    const category = categories.find((each) => each.id === place.categoryId);
+    const color = category && categoryColor(category.color);
+    // The same one each time, or the map would draw its pin again.
+    const pin = useMemo(
+        () => ({ id, label: title, lat, lng, color }),
+        [id, title, lat, lng, color],
+    );
     return (
-        <PlaceDetails
+        <PlaceLayout
             place={place}
             photo={photoUrl(place, 'display')}
-            color={category && categoryColor(category.color)}
+            pin={pin}
+            category={
+                category && (
+                    <>
+                        <CategoryDot color={category.color} />{' '}
+                        <Link to={onlyCategoryPath(category.id, categories)}>
+                            {category.name}
+                        </Link>
+                    </>
+                )
+            }
+            actions={
+                <>
+                    <Favorite place={place} />
+                    <Button variant="secondary" inline onClick={onEdit}>
+                        Edit
+                    </Button>
+                    {place.imageKey === null && <AddPhoto placeId={id} />}
+                </>
+            }
+            end={end}
         >
-            {category !== undefined && (
-                <p>
-                    <CategoryDot color={category.color} />{' '}
-                    <Link to={onlyCategoryPath(category.id, categories)}>
-                        {category.name}
-                    </Link>
-                </p>
-            )}
-        </PlaceDetails>
+            <NotesSection placeId={id} />
+            <ShareSection placeId={id} />
+        </PlaceLayout>
     );
 };
 
@@ -75,6 +100,11 @@ const PlaceView = ({ id }: { id: string }) => {
     const savePhoto = useSavePhoto();
     const remove = useDeletePlace();
     const [open, setOpen] = useState<'edit' | 'delete' | null>(null);
+    /** The page and its form are each read from the top. */
+    const show = (next: 'edit' | null) => {
+        setOpen(next);
+        window.scrollTo(0, 0);
+    };
 
     if (remove.isSuccess) return <Navigate to="/" replace />;
     if (places === undefined) {
@@ -113,9 +143,9 @@ const PlaceView = ({ id }: { id: string }) => {
                             if (photo !== undefined) {
                                 await savePhoto.mutateAsync({ id, photo });
                             }
-                            setOpen(null);
+                            show(null);
                         }}
-                        onCancel={() => setOpen(null)}
+                        onCancel={() => show(null)}
                     />
                 ) : categories.isPending ? (
                     <p>Loading…</p>
@@ -128,46 +158,40 @@ const PlaceView = ({ id }: { id: string }) => {
         );
     }
     return (
-        <PageLayout title={place.title}>
-            <OwnPlaceDetails place={place} categories={categories.data ?? []} />
-            {open === 'delete' ? (
-                <ConfirmDelete
-                    question={`Delete “${place.title}” and its ${place.imageKey === null ? 'notes' : 'photo and notes'}? This can’t be undone.`}
-                    confirmText="Delete place"
-                    error={
-                        remove.error === null
-                            ? null
-                            : placeMessage(remove.error)
-                    }
-                    busy={remove.isPending}
-                    onConfirm={() => remove.mutate(place)}
-                    onCancel={() => {
-                        remove.reset();
-                        setOpen(null);
-                    }}
-                />
-            ) : (
-                <div className={styles.actions}>
-                    <Favorite place={place} />
-                    <Button
-                        variant="secondary"
-                        inline
-                        onClick={() => setOpen('edit')}
-                    >
-                        Edit
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        inline
-                        onClick={() => setOpen('delete')}
-                    >
-                        Delete…
-                    </Button>
-                </div>
-            )}
-            <ShareSection placeId={place.id} />
-            <NotesSection placeId={place.id} />
-        </PageLayout>
+        <OwnPlace
+            place={place}
+            categories={categories.data ?? []}
+            onEdit={() => show('edit')}
+            end={
+                open === 'delete' ? (
+                    <ConfirmDelete
+                        question={`Delete “${place.title}” and its ${place.imageKey === null ? 'notes' : 'photo and notes'}? This can’t be undone.`}
+                        confirmText="Delete place"
+                        error={
+                            remove.error === null
+                                ? null
+                                : placeMessage(remove.error)
+                        }
+                        busy={remove.isPending}
+                        onConfirm={() => remove.mutate(place)}
+                        onCancel={() => {
+                            remove.reset();
+                            setOpen(null);
+                        }}
+                    />
+                ) : (
+                    <div>
+                        <Button
+                            variant="quietDanger"
+                            inline
+                            onClick={() => setOpen('delete')}
+                        >
+                            Delete place…
+                        </Button>
+                    </div>
+                )
+            }
+        />
     );
 };
 

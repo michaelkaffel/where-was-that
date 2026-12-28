@@ -1,7 +1,7 @@
-import { APP_NAME } from '@wwt/shared';
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import SiteHeader from '../header/SiteHeader';
 import styles from './PageLayout.module.css';
+import { usePageTitle } from './usePageTitle';
 
 type Props = {
     /** The page's heading, and its name in the browser tab. */
@@ -13,9 +13,7 @@ type Props = {
 
 /** A signed-in page: the header over one column. */
 const PageLayout = ({ title, wide = false, children }: Props) => {
-    useEffect(() => {
-        document.title = `${title} · ${APP_NAME}`;
-    }, [title]);
+    usePageTitle(title);
     return (
         <div className={styles.page}>
             <SiteHeader />

@@ -1,17 +1,19 @@
 import type { Note, SharedPlace } from '@wwt/shared';
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { Link, useParams } from 'react-router';
 import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
 import Avatar from '../avatar/Avatar';
 import PageLayout from '../components/PageLayout';
 import friendStyles from '../friends/friends.module.css';
+import type { Pin } from '../map/MapCanvas';
 import NoteText from '../notes/NoteText';
 import { sharedPhotoUrl } from '../photos/url';
 import FavoriteButton from '../places/FavoriteButton';
-import PlaceDetails from '../places/PlaceDetails';
+import PlaceLayout from '../places/PlaceLayout';
 import styles from '../places/places.module.css';
 import { sharedWithMePath } from '../sharing/paths';
+import { sharedPins } from '../sharing/pins';
 import {
     shareMessage,
     useSetSharedFavorite,
@@ -55,6 +57,63 @@ const FriendsNotes = ({ name, notes }: { name: string; notes: Note[] }) => {
     );
 };
 
+const FriendsPlace = ({
+    place,
+    all,
+}: {
+    place: SharedPlace;
+    /** Every place shared with the user, which decides the pin's color. */
+    all: SharedPlace[];
+}) => {
+    const { owner } = place;
+    const pin = useMemo((): Pin => {
+        const [shared] = sharedPins([place], all);
+        // Its card would only lead here.
+        return {
+            id: place.id,
+            label: place.title,
+            lat: place.lat,
+            lng: place.lng,
+            color: shared?.color,
+            shape: 'friend',
+        };
+    }, [place, all]);
+    return (
+        <PlaceLayout
+            place={place}
+            photo={sharedPhotoUrl(place, 'display')}
+            pin={pin}
+            owner={
+                <div className={friendStyles.person}>
+                    <Avatar
+                        id={owner.id}
+                        name={owner.displayName}
+                        avatarKey={owner.avatarKey}
+                    />
+                    <span>
+                        Shared by{' '}
+                        <Link to={sharedWithMePath(owner.id)}>
+                            {owner.displayName}
+                        </Link>
+                    </span>
+                </div>
+            }
+            category={place.categoryName}
+            actions={
+                <>
+                    <Favorite place={place} />
+                    <SaveCopy place={place} />
+                </>
+            }
+            end={<RemoveShared place={place} />}
+        >
+            {place.notes !== null && (
+                <FriendsNotes name={owner.displayName} notes={place.notes} />
+            )}
+        </PlaceLayout>
+    );
+};
+
 const SharedPlaceView = ({ id }: { id: string }) => {
     const { data: places, isPending, refetch } = useSharedPlaces();
     if (places === undefined) {
@@ -81,38 +140,7 @@ const SharedPlaceView = ({ id }: { id: string }) => {
             </PageLayout>
         );
     }
-    const { owner } = place;
-    return (
-        <PageLayout title={place.title}>
-            <PlaceDetails
-                place={place}
-                photo={sharedPhotoUrl(place, 'display')}
-            >
-                <div className={friendStyles.person}>
-                    <Avatar
-                        id={owner.id}
-                        name={owner.displayName}
-                        avatarKey={owner.avatarKey}
-                    />
-                    <span>
-                        Shared by{' '}
-                        <Link to={sharedWithMePath(owner.id)}>
-                            {owner.displayName}
-                        </Link>
-                    </span>
-                </div>
-                <p>{place.categoryName}</p>
-            </PlaceDetails>
-            <div className={styles.actions}>
-                <Favorite place={place} />
-            </div>
-            <SaveCopy place={place} />
-            {place.notes !== null && (
-                <FriendsNotes name={owner.displayName} notes={place.notes} />
-            )}
-            <RemoveShared place={place} />
-        </PageLayout>
-    );
+    return <FriendsPlace place={place} all={places} />;
 };
 
 /** A friend's place, to look at (DESIGN.md, Friends and sharing). */
