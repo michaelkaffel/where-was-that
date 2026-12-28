@@ -29,7 +29,7 @@ const base = () => ({ id: newId(), createdAt });
 const page = (items: ActivityEvent[], nextCursor: string | null = null) => ({
     body: { items, nextCursor },
 });
-const open = (replies: Replies, path = '/') => {
+const open = (replies: Replies, path = '/?tab=activity') => {
     stubApi(replies, signedInUser);
     return renderAt(path);
 };
@@ -68,7 +68,7 @@ describe('the activity feed', () => {
     });
 
     it('keeps the filter in the address', async () => {
-        const router = open({}, '/?show=mine');
+        const router = open({}, '/?tab=activity&show=mine');
         const group = await screen.findByRole('group', {
             name: 'Whose activity',
         });
@@ -76,7 +76,7 @@ describe('the activity feed', () => {
             within(group).getByRole('button', { name: 'Friends' }),
         );
         expect(router.state.location.search).toBe(
-            '?show=mine&activity=friends',
+            '?tab=activity&show=mine&activity=friends',
         );
         expect(
             await screen.findByText(/^Nothing yet. Places friends share/),

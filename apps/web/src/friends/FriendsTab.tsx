@@ -1,9 +1,8 @@
 import { Link } from 'react-router';
-import Pane from '../components/Pane';
+import Avatar from '../avatar/Avatar';
 import { IncomingRequest } from './FriendRequests';
 import styles from './friends.module.css';
 import FriendsError from './FriendsError';
-import Person from './Person';
 import { useFriendRequests, useFriends } from './queries';
 import SharedCount from './SharedCount';
 
@@ -26,7 +25,7 @@ const Lists = () => {
     return (
         <>
             {incoming.length > 0 && (
-                <ul className={styles.list} aria-label="Friend requests">
+                <ul className={styles.asking} aria-label="Friend requests">
                     {incoming.map((each) => (
                         <IncomingRequest key={each.user.id} {...each} />
                     ))}
@@ -35,9 +34,24 @@ const Lists = () => {
             {friends.data.length > 0 ? (
                 <ul className={styles.list} aria-label="Friends">
                     {friends.data.map(({ user }) => (
-                        <Person key={user.id} user={user}>
-                            <SharedCount friendId={user.id} />
-                        </Person>
+                        <li key={user.id} className={styles.person}>
+                            <Avatar
+                                id={user.id}
+                                name={user.displayName}
+                                avatarKey={user.avatarKey}
+                            />
+                            <div className={styles.names}>
+                                <span className={styles.name}>
+                                    {user.displayName}
+                                </span>
+                                <span className={styles.note}>
+                                    @{user.username}
+                                </span>
+                                <span className={styles.note}>
+                                    <SharedCount friendId={user.id} />
+                                </span>
+                            </div>
+                        </li>
                     ))}
                 </ul>
             ) : (
@@ -56,13 +70,13 @@ const Lists = () => {
 };
 
 /** The dashboard's friends, with any requests to answer first. */
-const FriendsPane = () => (
-    <Pane
-        title="Friends"
-        controls={<Link to="/friends">Add or manage friends</Link>}
-    >
+const FriendsTab = () => (
+    <>
         <Lists />
-    </Pane>
+        <p>
+            <Link to="/friends">Add or manage friends</Link>
+        </p>
+    </>
 );
 
-export default FriendsPane;
+export default FriendsTab;

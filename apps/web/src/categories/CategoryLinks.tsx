@@ -1,7 +1,6 @@
 import { nextCategoryColor } from '@wwt/shared';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import Button from '../components/Button';
 import CategoriesError from './CategoriesError';
 import styles from './categories.module.css';
 import CategoryDot from './CategoryDot';
@@ -17,7 +16,9 @@ const CategoryLinks = () => {
 
     return (
         <section aria-labelledby={headingId} className={styles.section}>
-            <h2 id={headingId}>Your categories</h2>
+            <h2 id={headingId} className={styles.heading}>
+                Your categories
+            </h2>
             {categories === undefined ? (
                 isPending ? (
                     <p>Loading your categories…</p>
@@ -26,7 +27,7 @@ const CategoryLinks = () => {
                 )
             ) : (
                 <>
-                    <ul className={styles.list}>
+                    <ul className={styles.chips}>
                         {categories.map((category) => (
                             <li key={category.id}>
                                 <Link
@@ -38,8 +39,20 @@ const CategoryLinks = () => {
                                 </Link>
                             </li>
                         ))}
+                        {!adding && (
+                            <li>
+                                <button
+                                    type="button"
+                                    onClick={() => setAdding(true)}
+                                    className={styles.link}
+                                >
+                                    <span aria-hidden="true">+</span>
+                                    New category
+                                </button>
+                            </li>
+                        )}
                     </ul>
-                    {adding ? (
+                    {adding && (
                         <CategoryForm
                             label="New category"
                             initialColor={nextCategoryColor(
@@ -53,16 +66,6 @@ const CategoryLinks = () => {
                             }}
                             onCancel={() => setAdding(false)}
                         />
-                    ) : (
-                        <div className={styles.actions}>
-                            <Button
-                                variant="secondary"
-                                inline
-                                onClick={() => setAdding(true)}
-                            >
-                                New category
-                            </Button>
-                        </div>
                     )}
                 </>
             )}

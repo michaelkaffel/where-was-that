@@ -41,8 +41,10 @@ test('a new user adds a place by tapping the map, edits and deletes it', async (
     await home
         .getByRole('button', { name: 'Suttle Lake loop (Hikes)' })
         .click();
-    await expect(home.getByText('Suttle Lake loop')).toBeVisible();
-    await home.getByRole('link', { name: 'View place' }).click();
+    await page
+        .getByRole('region', { name: 'Suttle Lake loop' })
+        .getByRole('link', { name: 'View place' })
+        .click();
     const title = page.getByRole('heading', { level: 1 });
     await expect(title).toHaveText('Suttle Lake loop');
 

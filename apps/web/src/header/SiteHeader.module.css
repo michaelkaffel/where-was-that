@@ -42,3 +42,121 @@
     align-items: center;
     gap: var(--space-2);
 }
+
+/*
+ * Over the map or a photo: the logo and the buttons float in boxes of their
+ * own, and once the page scrolls (data-scrolled) they're in the bar. Nothing
+ * moves as it changes.
+ */
+.floating {
+    position: fixed;
+    z-index: 5;
+    inset: 0 0 auto;
+    display: flex;
+    height: var(--header-height);
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 0.625rem;
+    /* Between the boxes, what's behind can be used. */
+    pointer-events: none;
+
+    & .brand,
+    & .actions {
+        border-radius: 0.625rem;
+        background: var(--color-surface);
+        box-shadow: 0 2px 10px rgb(10 30 40 / 18%);
+        pointer-events: auto;
+    }
+
+    & .brand {
+        padding-inline: var(--space-2) var(--space-3);
+        font-size: 1.0625rem;
+    }
+
+    & .actions {
+        padding-inline: var(--space-1);
+    }
+
+    &[data-scrolled] {
+        background: var(--color-panel);
+        color: var(--color-on-panel);
+        pointer-events: auto;
+
+        & .brand,
+        & .actions {
+            background: none;
+            box-shadow: none;
+        }
+
+        & :focus-visible {
+            outline-color: currentColor;
+        }
+    }
+
+    /* Scrolls away where there's little height, as the plain header does. */
+    @media (height < 24rem) {
+        position: absolute;
+    }
+
+    /*
+     * With the panel on the left (layout/useWide.ts), the logo heads the
+     * panel, and only there does the bar appear. The buttons keep floating.
+     */
+    @media (width >= 44rem), ((width >= 36rem) and (height < 30rem)) {
+        &,
+        &[data-scrolled] {
+            position: fixed;
+            height: 0;
+            padding: 0;
+            background: none;
+            color: inherit;
+            pointer-events: none;
+        }
+
+        & .brand,
+        &[data-scrolled] .brand {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: var(--panel-width);
+            height: 4.375rem;
+            padding-inline: 1.375rem;
+            border-radius: 0;
+            background: none;
+            box-shadow: none;
+            font-size: 1.4375rem;
+
+            &:focus-visible {
+                outline-offset: -4px;
+            }
+        }
+
+        &[data-scrolled] .brand {
+            height: var(--header-height);
+            background: var(--color-panel);
+            color: var(--color-on-panel);
+            font-size: var(--text-lg);
+        }
+
+        & .actions,
+        &[data-scrolled] .actions {
+            position: absolute;
+            top: var(--space-4);
+            right: var(--space-4);
+            background: var(--color-surface);
+            box-shadow: 0 2px 10px rgb(10 30 40 / 18%);
+
+            & :focus-visible {
+                outline-color: var(--color-focus);
+            }
+        }
+    }
+
+    /* The panel's bar can't scroll away, so it hides, unless it's focused. */
+    @media (width >= 36rem) and (height < 24rem) {
+        &[data-scrolled] .brand:not(:focus-visible) {
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+}

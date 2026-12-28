@@ -35,7 +35,7 @@ const Map = (props: MapProps) => {
     const [failed, setFailed] = useState(false);
     const [onFail] = useState(() => () => setFailed(true));
     return (
-        <div className={styles.frame}>
+        <div className={props.fill === true ? styles.fill : styles.frame}>
             {failed ? (
                 <Unavailable />
             ) : (

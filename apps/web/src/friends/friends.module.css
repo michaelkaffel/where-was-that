@@ -25,6 +25,20 @@
     overflow-wrap: anywhere;
 }
 
+/* The dashboard's requests to answer: a shaded band across its panel. */
+.asking {
+    composes: list;
+    margin-inline: calc(-1 * var(--panel-padding));
+    padding: var(--space-3) var(--panel-padding);
+    background: var(--color-well);
+
+    & > li {
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+}
+
 .person {
     display: flex;
     align-items: center;

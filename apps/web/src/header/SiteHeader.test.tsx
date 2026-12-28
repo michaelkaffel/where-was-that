@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderAt, signedInUser, stubApi } from '../test/harness';
@@ -83,5 +83,26 @@ describe('the account menu', () => {
             /Couldn’t sign you out/,
         );
         expect(router.state.location.pathname).toBe('/friends');
+    });
+});
+
+describe('the floating header', () => {
+    it('becomes the bar once the page scrolls, and an open menu stays', async () => {
+        stubApi({}, signedInUser);
+        renderAt('/');
+        await openMenu();
+        const header = document.querySelector('header');
+        const scrollTo = (top: number) => {
+            vi.stubGlobal('scrollY', top);
+            fireEvent.scroll(document);
+        };
+        expect(header?.dataset.scrolled).toBeUndefined();
+        scrollTo(300);
+        expect(header?.dataset.scrolled).toBe('true');
+        expect(
+            screen.getByRole('dialog', { name: 'Account menu' }),
+        ).toBeTruthy();
+        scrollTo(0);
+        expect(header?.dataset.scrolled).toBeUndefined();
     });
 });

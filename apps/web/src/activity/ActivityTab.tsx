@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import Avatar from '../avatar/Avatar';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
-import Pane from '../components/Pane';
 import ShowOlder from '../components/ShowOlder';
 import ToggleButton from '../components/ToggleButton';
 import listStyles from '../notifications/notifications.module.css';
@@ -98,7 +97,7 @@ const Feed = ({
                             ? event.friend
                             : event.actor;
                     return (
-                        <li key={event.id} className={listStyles.item}>
+                        <li key={event.id} className={styles.item}>
                             <Avatar
                                 id={person.id}
                                 name={person.displayName}
@@ -123,32 +122,28 @@ const Feed = ({
 };
 
 /** What the user and their friends have done lately (DESIGN.md, Dashboard). */
-const ActivityPane = ({ userId }: { userId: string }) => {
+const ActivityTab = ({ userId }: { userId: string }) => {
     const { filter, setFilter } = useActivityFilter();
     return (
-        <Pane
-            title="Activity"
-            controls={
-                <div
-                    role="group"
-                    aria-label="Whose activity"
-                    className={styles.filters}
-                >
-                    {FILTERS.map(([each, name]) => (
-                        <ToggleButton
-                            key={each}
-                            on={each === filter}
-                            onClick={() => setFilter(each)}
-                        >
-                            {name}
-                        </ToggleButton>
-                    ))}
-                </div>
-            }
-        >
+        <>
+            <div
+                role="group"
+                aria-label="Whose activity"
+                className={styles.filters}
+            >
+                {FILTERS.map(([each, name]) => (
+                    <ToggleButton
+                        key={each}
+                        on={each === filter}
+                        onClick={() => setFilter(each)}
+                    >
+                        {name}
+                    </ToggleButton>
+                ))}
+            </div>
             <Feed filter={filter} userId={userId} />
-        </Pane>
+        </>
     );
 };
 
-export default ActivityPane;
+export default ActivityTab;

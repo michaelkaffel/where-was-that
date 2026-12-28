@@ -1,0 +1,119 @@
+/*
+ * Short and wide above the sheet or on a small map, with the photo beside the
+ * text; where the map has room for it, tall, with the photo on top.
+ */
+.card {
+    position: absolute;
+    right: 0.625rem;
+    /* Above the filters. */
+    bottom: calc(var(--covered) + 3.75rem);
+    left: 0.625rem;
+    display: flex;
+    max-width: 24rem;
+    min-height: 6.5rem;
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    box-shadow: 0 8px 30px rgb(10 30 40 / 28%);
+    overflow: hidden;
+
+    @media (width >= 44rem), ((width >= 36rem) and (height < 30rem)) {
+        /* The filters are at the top; the map's credit is below it. */
+        bottom: 2.5rem;
+    }
+
+    @container (width >= 36rem) and (height >= 34rem) {
+        right: var(--space-6);
+        bottom: 3rem;
+        left: auto;
+        display: block;
+        width: 20.625rem;
+    }
+}
+
+.photo {
+    display: block;
+    flex: none;
+    width: 6.5rem;
+    object-fit: cover;
+
+    @container (width >= 36rem) and (height >= 34rem) {
+        width: 100%;
+        height: 11.875rem;
+    }
+}
+
+.text {
+    min-width: 0;
+    flex: 1;
+    padding: var(--space-3) 2.75rem var(--space-2) var(--space-3);
+    overflow-wrap: anywhere;
+
+    @container (width >= 36rem) and (height >= 34rem) {
+        padding: var(--space-4) 1.125rem var(--space-3);
+    }
+}
+
+.title {
+    font-size: 1.0625rem;
+
+    /* At most two lines, so it can't cover the little map. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+
+    @container (width >= 36rem) and (height >= 34rem) {
+        display: block;
+        font-size: 1.375rem;
+    }
+
+    /* Clear of the button when there's no photo for it to be on. */
+    .text:first-child & {
+        @container (width >= 36rem) and (height >= 34rem) {
+            padding-right: var(--space-8);
+        }
+    }
+}
+
+.detail {
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+
+    @container (width >= 36rem) and (height >= 34rem) {
+        font-size: var(--text-base);
+    }
+}
+
+.link {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    color: inherit;
+    font-weight: 600;
+    text-underline-offset: 0.18em;
+
+    @container (width >= 36rem) and (height >= 34rem) {
+        min-height: 2.75rem;
+    }
+}
+
+.close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0 0 0 0.75rem;
+    place-items: center;
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+
+    &:focus-visible {
+        outline-offset: -3px;
+    }
+}
