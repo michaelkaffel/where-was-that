@@ -106,7 +106,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 
 ## 9. Frontend redesign
 
-- [x] Dashboard panes: one height whatever is in them, on a shaded background, and on a phone each opens and closes (DESIGN.md, Dashboard)
+- [x] Dashboard panes: one height whatever is in them, on a shaded background, and on a phone each opens and closes (DESIGN.md, Dashboard) ([#70](https://github.com/michaelkaffel/where-was-that/pull/70))
 - [ ] Notifications dropdown: hovering the bell opens it on a computer; clicking still goes to the page
 - [ ] Brand tokens for light and dark mode; CSS Modules
 - [ ] Logo set: SVG master, simplified mark, usage guide
