@@ -133,4 +133,71 @@ describe('notifications', () => {
             expect(bell.textContent).toBe('99+');
         },
     );
+
+    describe('in the bell’s dropdown', () => {
+        const openWith = (count: number) => {
+            const items = Array.from({ length: count }, (_, i) =>
+                notification(`Friend ${i + 1}`, 'friend_request'),
+            );
+            const read = open(
+                {
+                    '/api/notifications': page(items, count),
+                    '/api/notifications/read': { status: 204 },
+                },
+                '/friends',
+            );
+            return { items, read };
+        };
+        const bell = () =>
+            screen.findByRole('link', { name: /^Notifications/ });
+
+        it('show the latest on hover, read once they’ve been in view', async () => {
+            const { items, read } = openWith(7);
+            await userEvent.hover(await bell());
+            const list = await screen.findByRole('list', { name: 'Latest' });
+            expect(within(list).getAllByRole('listitem')).toHaveLength(5);
+            expect(read()).toEqual([]);
+            await waitFor(
+                () =>
+                    expect(read()).toEqual([
+                        { ids: items.slice(0, 5).map(({ id }) => id) },
+                    ]),
+                { timeout: 3000 },
+            );
+        });
+
+        it('stay unread when the mouse only passes over', async () => {
+            const { read } = openWith(1);
+            await userEvent.hover(await bell());
+            await screen.findByRole('list', { name: 'Latest' });
+            await userEvent.unhover(await bell());
+            await waitFor(() =>
+                expect(screen.queryByRole('dialog')).toBeNull(),
+            );
+            await new Promise((resolve) => setTimeout(resolve, 1100));
+            expect(read()).toEqual([]);
+        });
+
+        it('open from the keyboard, and Escape returns to the button', async () => {
+            openWith(1);
+            (await bell()).focus();
+            await userEvent.tab();
+            const button = screen.getByRole('button', {
+                name: 'Show the latest notifications',
+            });
+            expect(document.activeElement).toBe(button);
+            await userEvent.keyboard('{Enter}');
+            const dialog = await screen.findByRole('dialog', {
+                name: 'Latest notifications',
+            });
+            await waitFor(() =>
+                expect(dialog.contains(document.activeElement)).toBe(true),
+            );
+            await userEvent.keyboard('{Escape}');
+            await waitFor(() =>
+                expect(screen.queryByRole('dialog')).toBeNull(),
+            );
+            await waitFor(() => expect(document.activeElement).toBe(button));
+        });
+    });
 });

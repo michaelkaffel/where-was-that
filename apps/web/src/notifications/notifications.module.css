@@ -7,6 +7,58 @@
     color: inherit;
 }
 
+/* The mouse stays in here from the bell to the dropdown. */
+.bellArea {
+    position: relative;
+    display: inline-flex;
+}
+
+.bellAnchor {
+    display: inline-flex;
+}
+
+/* Seen only when the keyboard reaches it; a mouse has the bell itself. */
+.keyboardOpen {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.25rem;
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    place-items: center;
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    &:not(:focus-visible) {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* A touch screen has no dropdown: the bell goes to the page. */
+    @media (hover: none) {
+        display: none;
+    }
+}
+
+.dropdown {
+    /* Over the map's controls. */
+    z-index: 10;
+    display: grid;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: min(32rem, var(--radix-popover-content-available-height));
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-well);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+    color: var(--color-text);
+    overflow-y: auto;
+}
+
 .badge {
     position: absolute;
     top: 0;

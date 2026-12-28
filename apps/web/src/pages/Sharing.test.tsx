@@ -349,7 +349,9 @@ describe('shared with me', () => {
         expect(within(notes).getByText('Start early.')).toBeTruthy();
         await screen.findByRole('button', { name: 'Save a copy…' });
         expect(
-            screen.getAllByRole('button').map((each) => each.textContent),
+            within(screen.getByRole('main'))
+                .getAllByRole('button')
+                .map((each) => each.textContent),
         ).toEqual(['☆Favorite', 'Save a copy…', 'Remove from Shared with me…']);
         expect(screen.queryByRole('textbox')).toBeNull();
         await click('Favorite');

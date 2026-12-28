@@ -475,8 +475,9 @@ Every new account starts with one friend: Michael, the founder, a nod to the fri
 
 In-app only, built 2026-12-26. A bell in the header counts the unread ones and opens `/notifications`.
 
+- **The bell's dropdown** (built 2026-12-27) shows the latest five when a mouse hovers over it, so checking them doesn't mean leaving the page. Clicking the bell still goes to the page, which is all a touch screen gets, having no hover. The keyboard opens it with a small button that shows beside the bell when it's reached. It's a Radix Popover, not their Hover Card, which keeps the keyboard out of what it shows.
 - **What makes one:** being asked to be friends, and someone accepting your request or invite link. Sharing a place adds its own. Declining, cancelling, unfriending and blocking never do.
-- **Seen is read.** Opening the page marks what it shows as read, by id, so anything that arrives meanwhile stays unread. Those keep a "New" label until the list next loads.
+- **Seen is read.** Opening the page marks what it shows as read, and so does the dropdown once it's been open for a second (so passing over the bell clears nothing), by id, so anything that arrives meanwhile stays unread. Those keep a "New" label until the list next loads.
 - **None outlives what it's about.** A request's notification goes when it's answered, cancelled or 30 days old, and sending again replaces it rather than adding another. Everything between two people goes when they unfriend or one blocks the other.
 - **New ones appear within a minute** while the app is open and in view, by asking for the count once a minute. Pushing them live (a WebSocket and a Durable Object) isn't worth it at this size.
 
