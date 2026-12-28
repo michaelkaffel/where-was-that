@@ -34,6 +34,7 @@ import {
     placeShares,
     users,
 } from './schema';
+import { WELCOME_FRIEND_ID } from './system-ids';
 
 // Friends, requests and blocks (DESIGN.md, Friends and sharing). Every query
 // names the signed-in user (`userId`): D1 has no row-level security, so this
@@ -149,16 +150,19 @@ export const listFriends = async (
         .select({
             user: summary,
             acceptedAt: friendships.acceptedAt,
-            isWelcome: users.isSystem,
         })
         .from(friendships)
         .innerJoin(users, isOtherOf(userId))
         .where(eq(friendships.status, 'accepted'))
         .orderBy(...byName);
-    return rows.map(({ user, acceptedAt, isWelcome }) => {
+    return rows.map(({ user, acceptedAt }) => {
         // The database sets it exactly when the status is accepted.
         if (acceptedAt === null) throw new Error('Accepted, but not when');
-        return { user, friendsSince: acceptedAt, isWelcome };
+        return {
+            user,
+            friendsSince: acceptedAt,
+            isWelcome: user.id === WELCOME_FRIEND_ID,
+        };
     });
 };
 

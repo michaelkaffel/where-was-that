@@ -1,63 +1,12 @@
-import {
-    avatarKeySchema,
-    calendarDateSchema,
-    displayNameSchema,
-    idSchema,
-    imageKeySchema,
-    latitudeSchema,
-    longitudeSchema,
-    noteBodySchema,
-    placeDescriptionSchema,
-    placeTitleSchema,
-    usernameSchema,
-} from '@wwt/shared';
-import * as z from 'zod';
+import { WELCOME_FRIEND_ID } from '../db/system-ids';
+import type { SeedAccount } from '../seed/content';
 
 // What the welcome friend is called and shares (DESIGN.md, Friends and
-// sharing). Merging a change here is all it takes: each deploy seeds it.
-//
-// Ids are fixed for good: a changed id is a different place, and everyone's
-// share of the old one goes with it. Photos are files the web app serves,
-// apps/web/public/<imageKey>/{display,thumbnail}.webp; browsers keep them for
-// a year, so a new photo needs a new key. Only use photos that are free to
-// publish, and note where each came from.
+// sharing). The rules for ids and photos are in ../seed/content.ts.
 
-/** Files under here ship with the app instead of being in R2. */
-const seedKey = z.string().startsWith('seed/welcome/');
-
-export const welcomeContentSchema = z.object({
-    displayName: displayNameSchema,
-    username: usernameSchema,
-    /** apps/web/public/<avatarKey>.webp, or null for initials. */
-    avatarKey: seedKey.pipe(avatarKeySchema).nullable(),
-    places: z
-        .array(
-            z.object({
-                id: idSchema,
-                /** Made if the account doesn't have it yet. */
-                category: z.string().trim().min(1).max(50),
-                title: placeTitleSchema,
-                description: placeDescriptionSchema,
-                lat: latitudeSchema,
-                lng: longitudeSchema,
-                visitedOn: calendarDateSchema,
-                imageKey: seedKey.pipe(imageKeySchema),
-                notes: z.array(
-                    z.object({
-                        id: idSchema,
-                        body: noteBodySchema,
-                        writtenOn: calendarDateSchema,
-                    }),
-                ),
-            }),
-        )
-        // A sign-up binds six values a place, of the 100 D1 allows a query.
-        .max(12),
-});
-
-export type WelcomeContent = z.infer<typeof welcomeContentSchema>;
-
-export const welcomeContent: WelcomeContent = {
+export const welcomeFriend: SeedAccount = {
+    id: WELCOME_FRIEND_ID,
+    email: 'welcome@where-was-that.invalid',
     displayName: 'Michael',
     username: 'wherewasthat',
     avatarKey: null,

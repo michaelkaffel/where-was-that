@@ -19,13 +19,10 @@ import {
     placeShares,
     users,
 } from '../db/schema';
-import { WELCOME_FRIEND_ID } from '../db/welcome';
-import {
-    type WelcomeContent,
-    welcomeContent,
-    welcomeContentSchema,
-} from './content';
-import { seedStatements } from './seed';
+import { WELCOME_FRIEND_ID } from '../db/system-ids';
+import { seedStatements } from '../seed/account';
+import type { SeedAccount } from '../seed/content';
+import { welcomeFriend } from './content';
 
 // The welcome friend: seeding it, and what a new account starts with
 // (DESIGN.md, Friends and sharing). The places here are made up.
@@ -35,10 +32,10 @@ const { TEST_JPEG } = env as typeof env & { TEST_JPEG: ArrayBuffer };
 const signedIn = userFactory({ ipPrefix: '198.18.13', emailPrefix: 'welcome' });
 
 /** As the script runs them: text values, in one batch. */
-const seed = async (content: WelcomeContent) => {
+const seed = async (account: SeedAccount) => {
     const d1 = env.DB;
     await d1.batch(
-        seedStatements(db, content).map(({ sql, params }) =>
+        seedStatements(db, account).map(({ sql, params }) =>
             d1.prepare(sql).bind(...params),
         ),
     );
@@ -58,7 +55,8 @@ const place = (title: string, category = 'Hikes') => ({
 
 const falls = place('Falls');
 const lake = place('Lake', 'Swimming holes');
-const content: WelcomeContent = {
+const content: SeedAccount = {
+    ...welcomeFriend,
     displayName: 'Michael',
     username: 'wherewasthat',
     avatarKey: 'seed/welcome/michael',
@@ -360,13 +358,4 @@ describe('seeding again', () => {
             .where(eq(users.id, userId));
         await expect(seed({ ...content, username: 'taken' })).rejects.toThrow();
     });
-});
-
-it('has valid content, each id used once', () => {
-    const { places } = welcomeContentSchema.parse(welcomeContent);
-    const ids = places.flatMap(({ id, notes }) => [
-        id,
-        ...notes.map((note) => note.id),
-    ]);
-    expect(new Set(ids).size).toBe(ids.length);
 });

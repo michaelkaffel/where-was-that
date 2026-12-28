@@ -63,7 +63,7 @@ export const users = sqliteTable(
         plan: enumText(planSchema.options).notNull().default('free'),
         isDemo: flag().notNull().default(false),
         demoExpiresAt: moment(),
-        /** The welcome friend's account (DESIGN.md, Friends and sharing). */
+        /** An account the app comes with: the welcome friend, or a demo's friend. */
         isSystem: flag().notNull().default(false),
         createdAt: createdAt(),
         updatedAt: moment().notNull().default(NOW),
