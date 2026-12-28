@@ -29,7 +29,10 @@ test('sign-up ends on check-your-email, and sign-in waits for verification', asy
     const username = `e2e_${Date.now() % 1e9}`;
 
     await page.goto('/');
-    await page.getByRole('link', { name: 'Create an account' }).click();
+    await page
+        .getByRole('link', { name: 'Create a free account' })
+        .first()
+        .click();
     await page.getByLabel('Your name').fill('Trail Tester');
     await page.getByLabel('Username').fill(username);
     await page.getByLabel('Email').fill(email);

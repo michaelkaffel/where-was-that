@@ -31,10 +31,15 @@ afterEach(() => {
     delete window.turnstile;
 });
 
-const tryDemo = async () =>
-    userEvent.click(
-        await screen.findByRole('button', { name: 'Try the demo' }),
-    );
+/** The first one: the landing page has another at its end. */
+const demoButton = async () => {
+    const [first] = await screen.findAllByRole('button', {
+        name: 'Try the demo',
+    });
+    if (first === undefined) throw new Error('No demo button');
+    return first;
+};
+const tryDemo = async () => userEvent.click(await demoButton());
 
 describe('Try the demo', () => {
     it.each(['/', '/sign-in?redirect=/friends', '/sign-up'])(
@@ -82,9 +87,7 @@ describe('Try the demo', () => {
             message: 'Turnstile: 110200',
             path: '/',
         });
-        expect(
-            screen.getByRole('button', { name: 'Try the demo' }),
-        ).toHaveProperty('disabled', false);
+        expect(await demoButton()).toHaveProperty('disabled', false);
     });
 
     it('explains a refusal', async () => {

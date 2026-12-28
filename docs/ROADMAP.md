@@ -118,7 +118,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Remove the category pages, pointing their links at the dashboard ([#82](https://github.com/michaelkaffel/where-was-that/pull/82))
 - [x] Place page: the photo leads, and swaps with the map, on friends' places too (DESIGN.md, Places and notes) ([#83](https://github.com/michaelkaffel/where-was-that/pull/83))
 - [x] Buttons and fields: the mockups' filled, squarer style in place of rounded outlines, on every page (DESIGN.md, Brand kit) ([#84](https://github.com/michaelkaffel/where-was-that/pull/84))
-- [ ] Landing page for signed-out visitors, with the footer and the "Where was that web designer?" section (DESIGN.md, Brand kit)
+- [x] Landing page for signed-out visitors, with the footer and the "Where was that web designer?" section (DESIGN.md, Brand kit) ([#85](https://github.com/michaelkaffel/where-was-that/pull/85))
 - [ ] Privacy and accessibility policies: a page and a pop-up, and the 18-or-older line on sign-up
 - [ ] The demo banner's link to Down By The River Development
 - [ ] Upgrade prompts at the plan limits

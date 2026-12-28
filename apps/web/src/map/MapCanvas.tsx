@@ -14,6 +14,14 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { ColorScheme } from './colors';
 import styles from './Map.module.css';
+import {
+    DOT,
+    FRIEND_SHAPE,
+    HEAD,
+    OWN_SHAPE,
+    PIN_VIEW_BOX,
+    SHOULDERS,
+} from './shapes';
 import { mapStyle } from './style';
 
 // MapLibre itself, in its own chunk: loaded by Map.tsx only when a page
@@ -174,12 +182,6 @@ const cardPopup = (
     return popup;
 };
 
-/** A teardrop, and for friends' places a square with a point. */
-const OWN_SHAPE =
-    'M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z';
-const FRIEND_SHAPE =
-    'M4 0h16a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4h-3l-5 12-5-12H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z';
-
 /** A pin whose tip is its bottom center; a button when it opens a card. */
 const pinElement = ({
     label,
@@ -203,7 +205,7 @@ const pinElement = ({
         parent.append(child);
         return child;
     };
-    const svg = add(element, 'svg', { viewBox: '-1 -1 26 38' });
+    const svg = add(element, 'svg', { viewBox: PIN_VIEW_BOX });
     const shape = add(svg, 'path', {
         class: styles.pinShape,
         d: kind === 'friend' ? FRIEND_SHAPE : OWN_SHAPE,
@@ -211,14 +213,10 @@ const pinElement = ({
     // Set from code, which the Content-Security-Policy allows.
     shape.style.fill = color;
     if (kind === 'friend') {
-        // A person: head and shoulders.
-        add(svg, 'circle', { class: styles.pinCenter, cx: 12, cy: 8, r: 3.5 });
-        add(svg, 'path', {
-            class: styles.pinCenter,
-            d: 'M5.5 19c0-4 2.9-6 6.5-6s6.5 2 6.5 6z',
-        });
+        add(svg, 'circle', { class: styles.pinCenter, ...HEAD });
+        add(svg, 'path', { class: styles.pinCenter, d: SHOULDERS });
     } else {
-        add(svg, 'circle', { class: styles.pinCenter, cx: 12, cy: 12, r: 4 });
+        add(svg, 'circle', { class: styles.pinCenter, ...DOT });
     }
     return element;
 };

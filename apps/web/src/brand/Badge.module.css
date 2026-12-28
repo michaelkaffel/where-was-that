@@ -1,0 +1,7 @@
+.badge {
+    width: 11.875rem;
+}
+
+.sun {
+    fill: var(--color-accent);
+}

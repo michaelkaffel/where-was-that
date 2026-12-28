@@ -1,0 +1,13 @@
+.pin {
+    display: block;
+    width: 100%;
+}
+
+.shape {
+    stroke: var(--color-marker-outline);
+    stroke-width: 1.5;
+}
+
+.center {
+    fill: var(--color-on-avatar);
+}

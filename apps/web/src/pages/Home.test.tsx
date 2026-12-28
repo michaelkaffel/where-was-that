@@ -1,32 +1,15 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderAt, signedInUser, stubApi } from '../test/harness';
 
 describe('Home', () => {
-    it('shows the app name and a healthy API', async () => {
-        stubApi();
-        renderAt('/');
-        expect(
-            screen.getByRole('heading', { name: 'Where Was That' }),
-        ).toBeTruthy();
-        expect(await screen.findByText('API ok')).toBeTruthy();
-    });
-
-    it('reports an API error response', async () => {
-        stubApi({ '/api/health': { status: 500 } });
-        renderAt('/');
-        expect(await screen.findByText('API unavailable')).toBeTruthy();
-    });
-
-    it('reports an unreachable API', async () => {
+    it('doesn’t take an unreachable API for signed out', async () => {
         vi.stubGlobal(
             'fetch',
             vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
         );
         renderAt('/');
-        expect(await screen.findByText('API unavailable')).toBeTruthy();
-        // Not taken for signed out.
         expect((await screen.findByRole('alert')).textContent).toMatch(
             /Couldn’t check whether you’re signed in/,
         );
@@ -80,15 +63,52 @@ describe('Home', () => {
         expect(screen.queryByRole('alert')).toBeNull();
     });
 
-    it('offers sign-in and sign-up when signed out', async () => {
+    it('offers sign-in, sign-up and the demo when signed out', async () => {
         stubApi();
         renderAt('/');
+        const linksTo = async (name: string) =>
+            (await screen.findAllByRole('link', { name })).map((link) =>
+                link.getAttribute('href'),
+            );
+        expect(await linksTo('Sign in')).toEqual(['/sign-in']);
+        // At the top, and again at the end.
+        expect(await linksTo('Create a free account')).toEqual([
+            '/sign-up',
+            '/sign-up',
+        ]);
         expect(
-            await screen.findByRole('link', { name: 'Sign in' }),
-        ).toBeTruthy();
-        expect(
-            screen.getByRole('link', { name: 'Create an account' }),
-        ).toBeTruthy();
+            screen.getAllByRole('button', { name: 'Try the demo' }),
+        ).toHaveLength(2);
+        expect(screen.getByText('Free for up to 50 places.')).toBeTruthy();
+    });
+
+    it('asks about the photo picked, once it has loaded', async () => {
+        stubApi();
+        renderAt('/');
+        await screen.findByRole('link', { name: 'Sign in' });
+        const question = screen.getByRole('heading', { level: 1 });
+        expect(question.textContent).toBe(
+            'Where was that campsite with the palm trees?',
+        );
+        const first = 'Photo of Garden Key, Dry Tortugas';
+        expect(screen.getByAltText(first)).toBeTruthy();
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'mountain at sunrise' }),
+        );
+        expect(question.textContent).toBe(
+            'Where was that mountain at sunrise?',
+        );
+        expect(screen.getByText('Oxbow Bend, Grand Teton')).toBeTruthy();
+        // The old photo stays until there's another to show.
+        expect(screen.getByAltText(first)).toBeTruthy();
+        const next = document.querySelector('img[src*="oxbow-bend/display"]');
+        if (next === null) throw new Error('No photo to load');
+        fireEvent.load(next);
+        expect(screen.getByAltText('Photo of Oxbow Bend, Grand Teton')).toBe(
+            next,
+        );
+        expect(screen.queryByAltText(first)).toBeNull();
     });
 });
 

@@ -1,12 +1,10 @@
 .home {
     display: grid;
     gap: var(--space-4);
-    padding: var(--space-8) var(--space-6);
+    padding: var(--space-4) 1.75rem;
 }
 
-.links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-4);
+/* Where the landing page and the dashboard have it. */
+.name {
+    font-size: 1.4375rem;
 }
