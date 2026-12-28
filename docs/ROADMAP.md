@@ -116,7 +116,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Dashboard: the map fills the screen, with places, friends and activity in a side panel, and a header that floats until the page scrolls (DESIGN.md, Dashboard) ([#80](https://github.com/michaelkaffel/where-was-that/pull/80))
 - [x] Category toggles on the dashboard, with an All shortcut, and adding and editing categories in the panel (DESIGN.md, Dashboard) ([#81](https://github.com/michaelkaffel/where-was-that/pull/81))
 - [x] Remove the category pages, pointing their links at the dashboard ([#82](https://github.com/michaelkaffel/where-was-that/pull/82))
-- [x] Place page: the photo leads, and swaps with the map, on friends' places too (DESIGN.md, Places and notes)
+- [x] Place page: the photo leads, and swaps with the map, on friends' places too (DESIGN.md, Places and notes) ([#83](https://github.com/michaelkaffel/where-was-that/pull/83))
 - [ ] Buttons: the mockups' filled, squarer style in place of rounded outlines, on every page
 - [ ] Landing page for signed-out visitors, with the footer and the "Where was that web designer?" section (DESIGN.md, Brand kit)
 - [ ] Privacy and accessibility policies: a page and a pop-up, and the 18-or-older line on sign-up
