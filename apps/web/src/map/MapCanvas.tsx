@@ -12,8 +12,9 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
+import type { ColorScheme } from './colors';
 import styles from './Map.module.css';
-import { type ColorScheme, mapStyle } from './style';
+import { mapStyle } from './style';
 
 // MapLibre itself, in its own chunk: loaded by Map.tsx only when a page
 // shows a map, since it's larger than the rest of the app.
