@@ -14,3 +14,7 @@ GOOGLE_CLIENT_SECRET=
 # Optional: address search on the place form, with a free key from
 # geoapify.com. Without it, search says it's unavailable.
 GEOAPIFY_API_KEY=
+
+# The demo's check that a person is asking. This is Turnstile's public test
+# key, which passes everyone; the end-to-end tests need it too.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

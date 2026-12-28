@@ -8,6 +8,7 @@ export * from './admin';
 export * from './addresses';
 export * from './categories';
 export * from './client-errors';
+export * from './demo';
 export * from './errors';
 export * from './friends';
 export * from './geo';

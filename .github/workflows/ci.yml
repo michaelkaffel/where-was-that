@@ -87,7 +87,10 @@ jobs:
             # The Worker's secrets for `vite preview`, as apps/web/.dev.vars
             # holds them locally. A random value per run: nothing outlives it.
             - name: Write local Worker secrets
-              run: printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 32)" > apps/web/.dev.vars
+              run: |
+                  printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 32)" > apps/web/.dev.vars
+                  # Turnstile's public test key, which passes everyone.
+                  echo 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA' >> apps/web/.dev.vars
             - run: pnpm --filter @wwt/web test:e2e
 
             # The HTML report, with a trace of each failed attempt.
@@ -223,15 +226,15 @@ jobs:
               id: deploy
               working-directory: apps/web
               run: |
-                  for name in BETTER_AUTH_SECRET RESEND_API_KEY GEOAPIFY_API_KEY; do
+                  for name in BETTER_AUTH_SECRET RESEND_API_KEY GEOAPIFY_API_KEY TURNSTILE_SECRET_KEY; do
                       if [ -z "${!name}" ]; then
                           echo "::error::The preview environment has no $name secret."
                           exit 1
                       fi
                   done
                   secrets="$RUNNER_TEMP/preview-secrets.json"
-                  jq -n --arg auth "$BETTER_AUTH_SECRET" --arg resend "$RESEND_API_KEY" --arg geoapify "$GEOAPIFY_API_KEY" \
-                      '{BETTER_AUTH_SECRET: $auth, RESEND_API_KEY: $resend, GEOAPIFY_API_KEY: $geoapify}' > "$secrets"
+                  jq -n --arg auth "$BETTER_AUTH_SECRET" --arg resend "$RESEND_API_KEY" --arg geoapify "$GEOAPIFY_API_KEY" --arg turnstile "$TURNSTILE_SECRET_KEY" \
+                      '{BETTER_AUTH_SECRET: $auth, RESEND_API_KEY: $resend, GEOAPIFY_API_KEY: $geoapify, TURNSTILE_SECRET_KEY: $turnstile}' > "$secrets"
                   pnpm exec cf previews deploy --prebuilt --secrets-file "$secrets" > preview.json
                   rm "$secrets"
                   url=$(jq -r '.preview_urls[0]' preview.json)
@@ -243,6 +246,7 @@ jobs:
                   BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
                   RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
                   GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
+                  TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
 
             - name: Seed the welcome friend and demo friends
               run: pnpm --filter @wwt/web db:seed:preview

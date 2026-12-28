@@ -26,6 +26,7 @@ import {
 } from './account';
 import { inBackground } from '../photos/background';
 import { deleteUserPhotos } from '../photos/storage';
+import { demo } from './demo';
 import { checkGoogleIdentity, googleProvider } from './google';
 import { hashPassword, verifyPassword } from './password';
 import { generateUsername } from './username';
@@ -222,6 +223,7 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
                     usernameSchema.safeParse(value).success,
                 displayUsername: false,
             }),
+            demo(env, db),
         ],
 
         databaseHooks: {

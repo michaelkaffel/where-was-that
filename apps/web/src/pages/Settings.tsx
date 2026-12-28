@@ -94,7 +94,7 @@ const Settings = () => {
     }, [emailChanged]);
 
     useEffect(() => {
-        if (user === null) return;
+        if (user === null || user.isDemo === true) return;
         let active = true;
         const load = async () => {
             try {
@@ -118,6 +118,20 @@ const Settings = () => {
     }, []);
 
     if (user === null) return <SignInGate title="Settings" />;
+
+    // A demo has no email, password or Google link to change.
+    if (user.isDemo === true) {
+        return (
+            <PageLayout title="Settings">
+                <Alert tone="info">
+                    This is a demo, so there’s no email, password or Google
+                    login to set.
+                </Alert>
+                <ProfileSection user={user} onSaved={refresh} />
+                <BlockedSection />
+            </PageLayout>
+        );
+    }
 
     const notice = noticeFor(params, user.email, pendingEmail);
     const hasPassword =

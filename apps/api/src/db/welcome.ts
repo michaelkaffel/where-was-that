@@ -13,15 +13,17 @@ import { WELCOME_FRIEND_ID } from './system-ids';
 
 // The welcome friend (DESIGN.md, Friends and sharing): a system account for
 // Michael, the founder, that every new account starts out friends with.
-// ../seed makes the account and its places.
+// ../seed makes the account and its places. A demo gets friends the same way
+// (./demo.ts).
 
 /**
- * Makes a new user friends with the welcome friend and shares each of
- * its places with them, notes included. Does nothing where it isn't seeded.
+ * Makes a new user friends with an account the app comes with, and shares each
+ * of its places with them, notes included. Does nothing where it isn't seeded.
  */
-export const befriendWelcomeFriend = async (
+export const befriendSystemAccount = async (
     db: Db,
     userId: string,
+    friendId: string,
 ): Promise<void> => {
     // Each of its places has one event, from when it was first shared.
     const rows = await db
@@ -37,7 +39,7 @@ export const befriendWelcomeFriend = async (
                 eq(activityEvents.type, 'place_shared'),
             ),
         )
-        .where(eq(users.id, WELCOME_FRIEND_ID))
+        .where(and(eq(users.id, friendId), eq(users.isSystem, true)))
         .orderBy(activityEvents.id);
     if (rows.length === 0) return;
     // Shared when the event says, not now, as for any share: the activity
@@ -47,8 +49,8 @@ export const befriendWelcomeFriend = async (
     );
     await db.batch([
         db.insert(friendships).values({
-            ...pairOf(WELCOME_FRIEND_ID, userId),
-            requestedBy: WELCOME_FRIEND_ID,
+            ...pairOf(friendId, userId),
+            requestedBy: friendId,
             status: 'accepted',
             acceptedAt: new Date().toISOString(),
         }),
@@ -67,10 +69,13 @@ export const befriendWelcomeFriend = async (
                           id: newId(),
                           userId,
                           type: 'place_shared' as const,
-                          actorId: WELCOME_FRIEND_ID,
+                          actorId: friendId,
                           placeId,
                       })),
                   ),
               ]),
     ]);
 };
+
+export const befriendWelcomeFriend = (db: Db, userId: string): Promise<void> =>
+    befriendSystemAccount(db, userId, WELCOME_FRIEND_ID);

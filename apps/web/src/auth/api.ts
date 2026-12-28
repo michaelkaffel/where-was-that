@@ -66,6 +66,9 @@ export const requestPasswordReset = (email: string) =>
 export const resetPassword = (token: string, newPassword: string) =>
     post('/reset-password', { token, newPassword });
 
+/** Makes a demo account and signs in to it, with Turnstile's token. */
+export const startDemo = (token: string) => post('/sign-in/demo', { token });
+
 export const signOut = () => post('/sign-out', {});
 
 /**
@@ -112,6 +115,8 @@ export type SessionUser = {
     avatarKey: string | null;
     /** Shows the way to the admin panel. The API checks for itself. */
     isAdmin?: boolean;
+    /** A temporary account, walled off from real ones. */
+    isDemo?: boolean;
 };
 
 /** How long to wait for get-session, so a stalled answer can be retried. */

@@ -2,6 +2,7 @@ import { type InviteDetails, inviteTokenSchema } from '@wwt/shared';
 import { type ReactNode, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { RequestError } from '../api/request';
+import { signOut } from '../auth/api';
 import AuthLayout from '../auth/AuthLayout';
 import styles from '../auth/forms.module.css';
 import SessionCheck from '../auth/SessionCheck';
@@ -49,10 +50,15 @@ const Invitation = ({
     token: string;
     details: InviteDetails;
 }) => {
-    const { status, user } = useSession();
+    const { status, user, refresh } = useSession();
     const navigate = useNavigate();
     const accept = useAcceptInvite();
     const name = inviter.displayName;
+
+    const leaveDemo = async () => {
+        await signOut();
+        await refresh();
+    };
 
     if (accept.isSuccess) {
         return (
@@ -104,6 +110,16 @@ const Invitation = ({
                         Already have one?{' '}
                         <Link to={`/sign-in?redirect=${HERE}`}>Sign in</Link>
                     </p>
+                </>
+            ) : user.isDemo === true ? (
+                <>
+                    <p>
+                        You’re in a demo, which can’t add real friends. Leave it
+                        to accept with an account of your own.
+                    </p>
+                    <Button onClick={() => void leaveDemo()}>
+                        Leave the demo
+                    </Button>
                 </>
             ) : (
                 <>

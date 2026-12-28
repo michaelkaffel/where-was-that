@@ -1,4 +1,4 @@
-import { APP_NAME } from '@wwt/shared';
+import { APP_NAME, DEMO_HOURS } from '@wwt/shared';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import ActivityPane from '../activity/ActivityPane';
@@ -9,6 +9,7 @@ import { useSession } from '../auth/session-context';
 import CategoryLinks from '../categories/CategoryLinks';
 import Alert from '../components/Alert';
 import ButtonLink from '../components/ButtonLink';
+import DemoButton from '../demo/DemoButton';
 import FriendsLink from '../friends/FriendsLink';
 import FriendsPane from '../friends/FriendsPane';
 import NotificationsLink from '../notifications/NotificationsLink';
@@ -71,10 +72,15 @@ const Home = () => {
             <SessionCheck />
             {sessionStatus === 'ready' &&
                 (user === null ? (
-                    <p className={styles.links}>
-                        <Link to="/sign-in">Sign in</Link>
-                        <Link to="/sign-up">Create an account</Link>
-                    </p>
+                    <>
+                        <p className={styles.links}>
+                            <Link to="/sign-in">Sign in</Link>
+                            <Link to="/sign-up">Create an account</Link>
+                        </p>
+                        <div>
+                            <DemoButton inline />
+                        </div>
+                    </>
                 ) : (
                     <p className={styles.links}>
                         <Avatar
@@ -97,6 +103,13 @@ const Home = () => {
                         </button>
                     </p>
                 ))}
+            {user?.isDemo === true && (
+                <Alert tone="info">
+                    This is your own demo, with sample places and friends.
+                    Change anything you like: nobody else sees it, and it lasts
+                    up to {DEMO_HOURS} hours, or until you close your browser.
+                </Alert>
+            )}
             {user !== null && (
                 <>
                     <div>

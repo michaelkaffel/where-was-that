@@ -36,6 +36,12 @@ const MESSAGES: Record<string, string> = {
     FAILED_TO_UNLINK_LAST_ACCOUNT:
         'Google is your only way to sign in, so it can’t be unlinked.',
     SYSTEM_ACCOUNT: 'This account can’t be deleted.',
+    // Demo mode.
+    DEMO_CHECK_FAILED:
+        'Couldn’t check that you’re a person. Reload the page and try again.',
+    DEMO_UNAVAILABLE: 'The demo isn’t available right now. Try again later.',
+    DEMO_ACCOUNT: 'A demo account can’t do that.',
+    demo_account: 'A demo account can’t do that.',
     // Linking Google, from `/settings?google=failed&error=…`.
     email_does_not_match:
         'That Google account uses a different email. Link the Google account for your email on Where Was That.',

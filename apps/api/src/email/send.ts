@@ -51,6 +51,8 @@ const sendWithResend = async (env: Env, email: Email): Promise<void> => {
  * Workers Issues picks up.
  */
 export const sendEmail = (env: Env, email: Email): void => {
+    // The app's own accounts and demos have addresses that can't get mail.
+    if (email.to.endsWith('.invalid')) return;
     if (env.EMAIL_DELIVERY === 'log') {
         console.info('Email (not sent: EMAIL_DELIVERY is log)', {
             to: email.to,
