@@ -3,8 +3,8 @@
 // Docs: https://developers.cloudflare.com/cf/projects/cloudflare-config/
 // After changing this file, run `pnpm --filter @wwt/web cf-typegen` and commit
 // .cloudflare/types; `pnpm typecheck` fails while they're stale.
-import { bindings, defineConfig } from 'cf/config';
-import * as entrypoint from '../api/src/index.ts' with { type: 'cf-worker' };
+import { bindings, defineConfig, triggers } from 'cf/config';
+import * as entrypoint from '../api/src/worker.ts' with { type: 'cf-worker' };
 
 /**
  * One environment per mode (DESIGN.md, Environments). Vite picks the mode:
@@ -139,6 +139,11 @@ export default defineConfig(({ mode, isPreview }) => {
             // Preview URLs (on workers.dev) stay on where previews are
             // possible, so each PR's preview gets an address.
             previewUrls: environment.previewDatabaseId !== undefined,
+            // Hourly, on the hour: deletes expired demos (DESIGN.md, Demo
+            // mode). A preview can't have a schedule: its deploy refuses one.
+            triggers: isPreview
+                ? undefined
+                : [triggers.scheduled({ schedule: '0 * * * *' })],
             assets: {
                 // Unknown paths get index.html, so client-side routes load the app.
                 notFoundHandling: 'single-page-application',

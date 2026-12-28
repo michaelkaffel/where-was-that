@@ -1,5 +1,5 @@
 import { newId, nextCategoryColor } from '@wwt/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, lte } from 'drizzle-orm';
 import type { Db } from '.';
 import {
     DEMO_CATEGORY,
@@ -30,6 +30,34 @@ export const isDemo = async (db: Db, userId: string): Promise<boolean> => {
         .from(users)
         .where(eq(users.id, userId));
     return user?.isDemo === true;
+};
+
+const isExpired = () =>
+    and(
+        eq(users.isDemo, true),
+        lte(users.demoExpiresAt, new Date().toISOString()),
+    );
+
+/** Demos past their end, the oldest first. */
+export const listExpiredDemos = async (
+    db: Db,
+    limit: number,
+): Promise<string[]> => {
+    const rows = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(isExpired())
+        .orderBy(asc(users.demoExpiresAt))
+        .limit(limit);
+    return rows.map(({ id }) => id);
+};
+
+/** Deletes an account only if it's an expired demo, whatever its id. */
+export const deleteExpiredDemo = async (
+    db: Db,
+    userId: string,
+): Promise<void> => {
+    await db.delete(users).where(and(eq(users.id, userId), isExpired()));
 };
 
 /**
