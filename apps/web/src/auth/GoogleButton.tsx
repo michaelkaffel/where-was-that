@@ -4,15 +4,21 @@ import Button from '../components/Button';
 import { startGoogleSignIn } from './api';
 import { messageFor } from './messages';
 
+type Props = {
+    returnTo: string;
+    /** Turns the demo this browser is in into the account. */
+    keepDemo?: boolean;
+};
+
 /** "Continue with Google": signs in, or creates the account on first use. */
-const GoogleButton = ({ returnTo }: { returnTo: string }) => {
+const GoogleButton = ({ returnTo, keepDemo = false }: Props) => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const start = async () => {
         setBusy(true);
         setError(null);
-        const result = await startGoogleSignIn(returnTo);
+        const result = await startGoogleSignIn(returnTo, { keepDemo });
         // On success the browser is already leaving for Google.
         if (!result.ok) {
             setError(messageFor(result.code));

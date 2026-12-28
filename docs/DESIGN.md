@@ -407,12 +407,20 @@ A "Try the demo" button gives each visitor a private, temporary account, pre-fil
   - *Checked by the API:* the browser's token means nothing until Cloudflare confirms it (`apps/api/src/auth/turnstile.ts`). If Cloudflare can't be reached, or the secret is missing or wrong, there are no demos (503) and the error is logged.
   - *Widgets:* one for staging and its previews, allowing `beta.where-was-that.com` and the account's `workers.dev` subdomain; production gets its own at launch. The site key is public, in `apps/web/src/demo/turnstile.ts`; the secret key is a Worker secret, `TURNSTILE_SECRET_KEY`. Local dev and tests use Cloudflare's test keys, which pass everyone.
 
-**Keeping a demo.** A "Create an account to keep this" banner turns the demo into a real account in place:
+**Keeping a demo** (built 2026-12-27, `apps/api/src/auth/keep-demo.ts`). A "Create an account to keep this" link, on the home page's demo banner and in settings, leads to `/keep-demo`, which turns the demo into a real account in place:
 
-1. The visitor adds an email and password, or links Google. The usual verification email follows.
+1. The visitor adds a name, username, email and password, or continues with Google. **Nothing changes until the email is proved theirs:** by the link sent to it, or by Google.
 2. What they added themselves stays: their places, notes, photos and categories.
-3. Sample data goes: the seeded places (marked `is_sample`), the demo friends and their shares, and the seeded notifications. The welcome friend and its shares stay, since every real account starts with them; otherwise the new account has no friends, ready for real ones.
+3. Sample data goes: the seeded places (marked `is_sample`) with anything the visitor changed or added on them, the Swimming Holes category if it's left empty, the demo friends and their shares, and the seeded notifications. The welcome friend and its shares stay, since every real account starts with them; otherwise the new account has no friends, ready for real ones.
 4. `is_demo` and `demo_expires_at` are cleared, and the plan becomes free. If they added more than the free limits, the lapse rules apply: nothing is deleted, but they can't add more until they upgrade or go under the limits.
+
+How it works:
+
+- **By email:** the details wait in Better Auth's `verifications`, with the password and the link's token hashed. Only the latest link works, and only once, so a mistyped address can be fixed. It can be opened on any device, and signs in there; the demo's own session ends.
+- **It doesn't say who has an account:** the form answers the same for an email that already has one, whose owner gets an email saying so instead of a link.
+- **The demo waits for the link:** asking moves the demo's end to 24 hours from then, but never past 48 hours from its start, or asking again and again would keep a paid-plan account for free. A demo that has ended can't be kept, since the cleanup may have deleted some of its files.
+- **With Google:** the demo's id travels in the server's part of the OAuth state, taken from the session, so a browser can't name another demo. When Google returns, the demo is given its email just before Better Auth looks for the account (in the provider's `mapProfileToUser`, the only step in between), so the account it links and signs in to is the demo. A Google login that already has an account here is refused (`DEMO_GOOGLE_TAKEN`): the visitor stays in the demo, rather than being switched to the other account and losing it.
+- **Merging a demo into an existing account isn't offered.** It would need to move places, photos and categories between accounts, for a case that should be rare. Revisit if people ask.
 
 ## Friends and sharing
 

@@ -5,6 +5,7 @@
 /** Where the links in auth emails send the browser (see the pages). */
 export const VERIFIED_PATH = '/verified';
 export const RESET_PASSWORD_PATH = '/reset-password';
+export const KEEP_DEMO_PATH = '/keep-demo';
 
 export type AuthResult =
     { ok: true; data: unknown } | { ok: false; status: number; code: string };
@@ -69,6 +70,17 @@ export const resetPassword = (token: string, newPassword: string) =>
 /** Makes a demo account and signs in to it, with Turnstile's token. */
 export const startDemo = (token: string) => post('/sign-in/demo', { token });
 
+/**
+ * Asks to keep the demo as a real account: a link is emailed, and opening it
+ * does the rest.
+ */
+export const keepDemo = (fields: {
+    name: string;
+    username: string;
+    email: string;
+    password: string;
+}) => post('/keep-demo', fields);
+
 export const signOut = () => post('/sign-out', {});
 
 /**
@@ -91,17 +103,20 @@ const goToGoogle = (result: AuthResult): AuthResult => {
 /**
  * Starts a Google sign-in: the API answers Google's address, with PKCE and a
  * state tied to this browser by a cookie, and the browser goes there. Google
- * returns to the API, which sends the browser on to `returnTo`.
+ * returns to the API, which sends the browser on to `returnTo`. `keepDemo`
+ * makes the demo this browser is in the account it signs in to.
  */
 export const startGoogleSignIn = async (
     returnTo: string,
+    { keepDemo = false } = {},
 ): Promise<AuthResult> => {
     const result = await post('/sign-in/social', {
         provider: 'google',
         callbackURL: returnTo,
-        // Failures land on the sign-in page, which explains them.
-        errorCallbackURL: '/sign-in',
+        // Failures land on a page that explains them.
+        errorCallbackURL: keepDemo ? KEEP_DEMO_PATH : '/sign-in',
         newUserCallbackURL: returnTo,
+        ...(keepDemo ? { additionalData: { keepDemo: true } } : {}),
     });
     return goToGoogle(result);
 };

@@ -65,6 +65,7 @@ export const LIMITED_AUTH_PATHS = [
     '/change-email',
     '/delete-user',
     '/is-username-available',
+    '/keep-demo',
 ] as const;
 
 /** How an account's email is counted. */

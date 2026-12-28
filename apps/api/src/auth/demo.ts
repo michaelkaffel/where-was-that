@@ -9,15 +9,14 @@ import {
 import { setSessionCookie } from 'better-auth/cookies';
 import type { Db } from '../db';
 import { addDemoContent } from '../db/demo';
+import { DEMO_NAME, DEMO_USERNAME_PREFIX } from './demo-profile';
+import { keepDemoEndpoints, keepDemoHook } from './keep-demo';
 import { passesTurnstile } from './turnstile';
 
 // Demo accounts (DESIGN.md, Demo mode), as a Better Auth plugin so a demo's
 // session is made and signed like any other.
 
 const HOUR_MS = 60 * 60 * 1000;
-
-/** How a demo's visitor appears, until they change it in settings. */
-const DEMO_NAME = 'Demo Explorer';
 
 /** What a demo account can't do: it has no email, password or Google link. */
 export const CLOSED_TO_DEMOS = [
@@ -64,7 +63,7 @@ export const demo = (env: Env, db: Db) =>
                     }
 
                     const { internalAdapter } = ctx.context;
-                    const username = `demo_${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`;
+                    const username = `${DEMO_USERNAME_PREFIX}${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`;
                     const now = new Date();
                     const user = await internalAdapter.createUser(
                         {
@@ -103,9 +102,11 @@ export const demo = (env: Env, db: Db) =>
                     return ctx.json({ status: 'started' as const });
                 },
             ),
+            ...keepDemoEndpoints(env, db),
         },
         hooks: {
             before: [
+                keepDemoHook,
                 {
                     matcher: (ctx) => isClosed(ctx.path),
                     handler: createAuthMiddleware(async (ctx) => {

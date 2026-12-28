@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-import { listSignInMethods, type SignInMethod } from '../auth/api';
+import { Link, useLocation, useNavigate } from 'react-router';
+import {
+    KEEP_DEMO_PATH,
+    listSignInMethods,
+    type SignInMethod,
+} from '../auth/api';
 import { googleMessageFor, messageFor } from '../auth/messages';
 import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
@@ -125,7 +129,10 @@ const Settings = () => {
             <PageLayout title="Settings">
                 <Alert tone="info">
                     This is a demo, so there’s no email, password or Google
-                    login to set.
+                    login to set.{' '}
+                    <Link to={KEEP_DEMO_PATH}>
+                        Create an account to keep this
+                    </Link>
                 </Alert>
                 <ProfileSection user={user} onSaved={refresh} />
                 <BlockedSection />

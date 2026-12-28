@@ -116,7 +116,7 @@ const createAuth = (env: Env, db: Db, secret: string, origin: string) =>
         // value, and keeps the state in D1 for the round trip. PR previews
         // have no client: Google only returns to the exact addresses listed
         // on it.
-        socialProviders: googleProvider(env),
+        socialProviders: googleProvider(env, db),
         // A failed Google sign-in returns to the sign-in page, with the
         // reason in `?error=`.
         onAPIError: { errorURL: `${origin}/sign-in` },

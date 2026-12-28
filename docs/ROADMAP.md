@@ -2,7 +2,7 @@
 
 Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-next-steps). DESIGN.md says *what* each step is and why; this file tracks *where things stand*. Each PR ticks its own items here, in the same PR. Items are planned PRs unless marked otherwise, and may split or merge as work starts.
 
-**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is under way: visitors can start a demo of their own, with sample places, photos and demo friends, and expired ones are deleted hourly.
+**Now:** step 5, porting the existing features, is done. Step 6 (friends, sharing and notifications) is done too: friend requests, invite links, in-app notifications, view-only sharing, friends' places on the map, saved copies, and the welcome friend. Step 7 (dashboard, activity and admin) is done as well: the home page is the dashboard, with recent places, category links, friends and the activity feed around the map, and admins have a panel for accounts and plans. Step 8 (demo mode) is done: visitors can start a demo of their own, with sample places, photos and demo friends, and keep it as a real account; expired ones are deleted hourly. Step 9 (the frontend redesign) is next.
 
 | Step | | Status |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Seed data, sample photos under `seed/`, and demo friends (DESIGN.md, Demo mode) ([#65](https://github.com/michaelkaffel/where-was-that/pull/65))
 - [x] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit (DESIGN.md, Demo mode) ([#67](https://github.com/michaelkaffel/where-was-that/pull/67))
 - [x] Hourly cleanup job (rows and uploaded photos) (DESIGN.md, Demo mode) ([#68](https://github.com/michaelkaffel/where-was-that/pull/68))
-- [ ] Convert a demo into a real account
+- [x] Convert a demo into a real account, by email or with Google (DESIGN.md, Demo mode)
 
 ## 9. Frontend redesign
 

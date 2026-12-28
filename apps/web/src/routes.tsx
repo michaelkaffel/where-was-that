@@ -7,6 +7,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import Friends from './pages/Friends';
 import Home from './pages/Home';
 import InvitePage from './pages/InvitePage';
+import KeepDemo from './pages/KeepDemo';
 import NotFound from './pages/NotFound';
 import Notifications from './pages/Notifications';
 import PlacePage from './pages/PlacePage';
@@ -20,7 +21,8 @@ import Verified from './pages/Verified';
 
 /**
  * The app's pages. The auth paths are fixed by the API: emails link to
- * /verified and /reset-password, and Google failures return to /sign-in
+ * /verified and /reset-password, and Google failures return to /sign-in,
+ * or to /keep-demo, as does a demo's confirmation link that fails
  * (DESIGN.md, Authentication, Auth pages).
  */
 export const routes: RouteObject[] = [
@@ -31,6 +33,7 @@ export const routes: RouteObject[] = [
     { path: '/verified', element: <Verified /> },
     { path: '/forgot-password', element: <ForgotPassword /> },
     { path: '/reset-password', element: <ResetPassword /> },
+    { path: '/keep-demo', element: <KeepDemo /> },
     { path: '/settings', element: <Settings /> },
     { path: '/friends', element: <Friends /> },
     { path: '/notifications', element: <Notifications /> },

@@ -92,3 +92,33 @@ export const newEmailVerificationEmail = (
         html: html(lines, { url, label: 'Confirm my new email' }),
     };
 };
+
+/** The link that turns a demo into a real account (DESIGN.md, Demo mode). */
+export const keepDemoEmail = (user: Recipient, url: string): Email => {
+    const lines = [
+        `Hi ${user.name},`,
+        'Confirm your email address to keep your Where Was That demo as your own account. The places you added stay, and the sample ones go. The link works once, for up to 24 hours.',
+        "If you didn't ask for this, ignore this email: no account is made.",
+    ];
+    return {
+        to: user.email,
+        subject: 'Confirm your email to keep your Where Was That demo',
+        text: [...lines, url].join('\n\n'),
+        html: html(lines, { url, label: 'Keep my demo' }),
+    };
+};
+
+/** Sent instead when the address already has an account. */
+export const keepDemoTakenEmail = (email: string, url: string): Email => {
+    const lines = [
+        'Someone tried to keep a Where Was That demo with this email address, but it already has an account. Nothing has changed.',
+        "If it was you, sign in to that account, or keep the demo with another address. If you've forgotten the password, you can reset it from the sign-in page.",
+        "If it wasn't you, you can ignore this email.",
+    ];
+    return {
+        to: email,
+        subject: 'You already have a Where Was That account',
+        text: [...lines, url].join('\n\n'),
+        html: html(lines, { url, label: 'Sign in' }),
+    };
+};
