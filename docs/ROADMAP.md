@@ -102,7 +102,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [x] Seed data, sample photos under `seed/`, and demo friends (DESIGN.md, Demo mode) ([#65](https://github.com/michaelkaffel/where-was-that/pull/65))
 - [x] Per-visitor demo accounts, walled off from real users; Turnstile and per-IP rate limit (DESIGN.md, Demo mode) ([#67](https://github.com/michaelkaffel/where-was-that/pull/67))
 - [x] Hourly cleanup job (rows and uploaded photos) (DESIGN.md, Demo mode) ([#68](https://github.com/michaelkaffel/where-was-that/pull/68))
-- [x] Convert a demo into a real account, by email or with Google (DESIGN.md, Demo mode)
+- [x] Convert a demo into a real account, by email or with Google (DESIGN.md, Demo mode) ([#69](https://github.com/michaelkaffel/where-was-that/pull/69))
 
 ## 9. Frontend redesign
 
