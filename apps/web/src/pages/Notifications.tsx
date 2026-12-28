@@ -1,92 +1,19 @@
-import type { Notification } from '@wwt/shared';
-import { useEffect, useRef } from 'react';
-import { Link } from 'react-router';
 import { useSession } from '../auth/session-context';
 import SignInGate from '../auth/SignInGate';
-import Avatar from '../avatar/Avatar';
 import Alert from '../components/Alert';
 import Button from '../components/Button';
 import PageLayout from '../components/PageLayout';
 import ShowOlder from '../components/ShowOlder';
+import NotificationItem from '../notifications/NotificationItem';
 import styles from '../notifications/notifications.module.css';
-import { sharedPlacePath } from '../sharing/paths';
-import { useMarkRead, useNotifications } from '../notifications/queries';
-
-const when = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-});
-
-const Message = ({ notification }: { notification: Notification }) => {
-    const { displayName } = notification.actor;
-    switch (notification.type) {
-        case 'friend_request':
-            return (
-                <span>
-                    {displayName} wants to be friends.{' '}
-                    <Link to="/friends">Answer the request</Link>
-                </span>
-            );
-        case 'friend_accepted':
-            return (
-                <span>
-                    You and {displayName} are friends now.{' '}
-                    <Link to="/friends">See your friends</Link>
-                </span>
-            );
-        case 'place_shared':
-            return (
-                <span>
-                    {displayName} shared{' '}
-                    <Link to={sharedPlacePath(notification.place.id)}>
-                        {notification.place.title}
-                    </Link>{' '}
-                    with you.
-                </span>
-            );
-    }
-};
-
-const Item = ({ notification }: { notification: Notification }) => {
-    const { actor, createdAt, readAt } = notification;
-    return (
-        <li className={readAt === null ? styles.unread : styles.item}>
-            <Avatar
-                id={actor.id}
-                name={actor.displayName}
-                avatarKey={actor.avatarKey}
-            />
-            <div className={styles.text}>
-                <Message notification={notification} />
-                <time dateTime={createdAt} className={styles.note}>
-                    {when.format(new Date(createdAt))}
-                </time>
-            </div>
-            {readAt === null && <span className={styles.new}>New</span>}
-        </li>
-    );
-};
+import { useNotifications } from '../notifications/queries';
+import { useReadWhenShown } from '../notifications/useReadWhenShown';
 
 const NotificationsList = () => {
     const list = useNotifications();
-    const { mutate: markRead } = useMarkRead();
     const items = list.data?.pages.flatMap((page) => page.items);
 
-    // Shown, so read. They keep their “New” until the list next loads.
-    const sent = useRef(new Set<string>());
-    useEffect(() => {
-        const ids = (list.data?.pages ?? [])
-            .flatMap((page) => page.items)
-            .filter(
-                ({ id, readAt }) => readAt === null && !sent.current.has(id),
-            )
-            .map(({ id }) => id)
-            // The most the API takes at once; a page is fewer.
-            .slice(0, 50);
-        if (ids.length === 0) return;
-        for (const id of ids) sent.current.add(id);
-        markRead(ids);
-    }, [list.data, markRead]);
+    useReadWhenShown(items);
 
     if (items === undefined) {
         return list.isPending ? (
@@ -114,7 +41,7 @@ const NotificationsList = () => {
         <>
             <ul className={styles.list} aria-label="Notifications">
                 {items.map((each) => (
-                    <Item key={each.id} notification={each} />
+                    <NotificationItem key={each.id} notification={each} />
                 ))}
             </ul>
             <ShowOlder list={list} />
