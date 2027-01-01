@@ -36,3 +36,8 @@ overrides:
     # esbuild 0.18 (GHSA-67mh-4wv8-2f99, its dev server). drizzle-kit never
     # loads it; this lifts it to a patched esbuild so audits stay clean.
     '@esbuild-kit/core-utils>esbuild': ^0.25.12
+    # Cloudflare's tools (miniflare and the Vite plugin) pin ws 8.23.1, which
+    # has four denial-of-service advisories (GHSA-25qv-j4h4-x525 and others).
+    # Local dev and tests only. Does nothing once they pin 8.23.4 or later;
+    # remove it then.
+    'ws@<8.23.4': ^8.23.4

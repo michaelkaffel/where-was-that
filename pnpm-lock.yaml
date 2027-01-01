@@ -195,6 +195,7 @@ catalogs:
 
 overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.25.12
+  ws@<8.23.4: ^8.23.4
 
 importers:
 
@@ -2980,8 +2981,8 @@ packages:
     engines: {node: '>=16'}
     hasBin: true
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -3243,7 +3244,7 @@ snapshots:
       miniflare: 5.20261217.1(@types/node@24.19.5)
       unenv: 2.0.0-rc.24
       vite: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.16)
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
@@ -4832,7 +4833,7 @@ snapshots:
       sharp: 0.35.5(@types/node@24.19.5)
       undici: 8.13.1
       workerd: 1.20261217.1
-      ws: 8.23.1
+      ws: 8.23.4
       youch: 4.1.0-beta.10
       zod: 4.6.6
     transitivePeerDependencies:
@@ -5242,7 +5243,7 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20261217.1
       '@cloudflare/workerd-windows-64': 1.20261217.1
 
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   xml-name-validator@5.0.0: {}
 
