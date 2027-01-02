@@ -864,6 +864,21 @@ No open questions remain.
 | Community map and bios | Places are shared with friends only, and profiles have no bio | After launch, once there are enough users to fill a map. A bio only friends see could come sooner | It extends what sharing already does, but strangers seeing each other's places needs moderation, wider blocking and location safety first, and the map would look empty at launch. Nothing in the current design blocks it (Community map, below). Logged 2027-01-01 |
 | Prettier on Markdown | Markdown is excluded from Prettier | Never, unless the docs move to generated tables | Prettier re-pads every table, which would turn small DESIGN.md edits into large diffs |
 
+### Terms of use
+
+Wanted before launch, and still to be worked out (logged 2027-01-01): terms people agree to when they sign up.
+
+**Decided:** no explicit photos can be uploaded, and an account that breaks the rules can be terminated. Someone who breaks them gets a warning first, except for illegal content: that ends the account at once.
+
+**To work out:**
+
+- **The other rules,** such as illegal content, harassment, and photos someone has no right to share.
+- **How people agree:** a checkbox, or a line by the button like the age one. It has to cover every way in: email sign-up, a first Google sign-in, keeping a demo, and demo accounts, which can upload photos without signing up. Whether to record which version someone agreed to, and when, and how to tell people about changes.
+- **How we'd find out:** admins can't see anyone's photos, on purpose (Admin panel), and there's no way to report one. A friend who is shared a photo is the likely reporter. The least is a contact address in the terms; a Report button is more work, and the community map needs one anyway.
+- **Warnings:** how one is sent (an email, by hand to start), whether the photo is removed at the same time (admins can't remove a single photo today), and how many someone gets.
+- **What terminating means:** today an admin can only delete an account, for good and without telling the person, who could sign up again. Suspending, a notice, or blocking the email may be needed.
+- **Legal duties,** to check with the lawyer who reads the privacy policy: what has to be reported or kept when content is illegal, above all anything involving minors, and how copyright complaints are handled.
+
 ### Community map
 
 An idea for after launch, not yet a decided design (logged 2027-01-01): people can choose to publish single places to a map every signed-in user can see, and can become friends with people they find there, through a short bio page.
