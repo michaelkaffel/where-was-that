@@ -861,4 +861,28 @@ No open questions remain.
 | Comped plans | The admin panel sets `users.plan` directly | Charging starts (step 12) | Once webhooks set the plan, a subscription ending would overwrite a plan an admin gave for free. The choices then are a flag the webhook leaves alone, or comping through Stripe (a 100% coupon) so every paid plan has a subscription. Nobody pays yet, so either can wait. Logged 2026-12-20 |
 | Sentry | Workers Logs and Workers Issues only; browser errors reported through our API | Browser errors are hard to debug from minified stacks, or alerts and session details are needed | Cloudflare's tools need no account, no SDK in the bundle and no change to the CSP, and keep error data, which can include places, with the host we already trust. Sentry adds readable browser stacks (with private source map uploads), breadcrumbs and alerts, at the cost of a third party and about 25 KB in the app. Logged 2026-12-20 |
 | Bot Fight Mode on `where-was-that.com` | Left on, zone-wide, as v1 has it. On v2's pages it injects an inline JavaScript-detections script that the CSP blocks (a console error only; its hash changes per request, so it can't be allowed) | Launch (step 11), when the zone becomes v2's alone, and before payment webhooks (step 12) | It can't be turned off for one hostname, and its JavaScript detections can't be turned off while it's on. It can also challenge requests no rule can exempt, such as Stripe's webhooks. v2's own defenses are rate limits and Turnstile. Logged 2026-12-19 |
+| Community map and bios | Places are shared with friends only, and profiles have no bio | After launch, once there are enough users to fill a map. A bio only friends see could come sooner | It extends what sharing already does, but strangers seeing each other's places needs moderation, wider blocking and location safety first, and the map would look empty at launch. Nothing in the current design blocks it (Community map, below). Logged 2027-01-01 |
 | Prettier on Markdown | Markdown is excluded from Prettier | Never, unless the docs move to generated tables | Prettier re-pads every table, which would turn small DESIGN.md edits into large diffs |
+
+### Community map
+
+An idea for after launch, not yet a decided design (logged 2027-01-01): people can choose to publish single places to a map every signed-in user can see, and can become friends with people they find there, through a short bio page.
+
+**What it changes:** today nobody can browse users, and a place is seen only by friends its owner picked (Friends and sharing). This opens both, for people who opt in.
+
+**What it needs beyond today's sharing:**
+
+- **Moderation:** reporting places and bios, admin takedown, and content rules. Michael would handle the reports.
+- **Blocking anyone:** today only a friend, or someone who sent a request, can be blocked. A block would also hide public places and bios in both directions.
+- **Location safety:** friends always get the exact pin. Publishing should offer an approximate one, and warn about homes and fragile spots.
+- **No publishing of saved copies:** otherwise a friend's private place could be made public by someone else. `copied_from_place_id` clears when the original is deleted, so this needs a permanent marker.
+- **A map that scales:** loading by visible area, with nearby pins grouped.
+- **The privacy policy**, updated in the same PRs.
+
+**Build order**, each step one or more PRs:
+
+1. Bios, seen by friends only.
+2. Blocking anyone, reporting and admin takedown.
+3. Publishing a place: off to start, one place at a time, never with its notes.
+4. The community map, for signed-in users only. Demo accounts can't publish.
+5. Public bios, with "Add friend".
