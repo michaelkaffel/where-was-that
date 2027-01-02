@@ -138,6 +138,7 @@ Progress through the build order in [`DESIGN.md`](DESIGN.md#recommendation-and-n
 - [ ] Seed the welcome friend in production (`db:seed:production`) after its migrations and before anyone signs up, and on each deploy from CI
 - [ ] Make production's Turnstile widget: its site key in `apps/web/src/demo/turnstile.ts`, its secret key on the Worker (DESIGN.md, Demo mode)
 - [ ] Put the launch date on the privacy and accessibility policies, after a lawyer's look, and the privacy page's address on the Google consent screen
+- [ ] Terms of use, agreed to at sign-up: no explicit photos, and breaking the rules can end an account (DESIGN.md, Terms of use; open questions there first)
 - [ ] Make Michael's production account an admin (`admin:production`), once it exists
 - [ ] Put `beta.where-was-that.com`, and the staging Worker's preview URLs, behind Cloudflare Access
 - [ ] Retire Firebase, the Cloud Function, Atlas, GCS and the `api-proxy` Worker
