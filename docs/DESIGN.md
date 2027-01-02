@@ -868,14 +868,14 @@ No open questions remain.
 
 Wanted before launch, and still to be worked out (logged 2027-01-01): terms people agree to when they sign up.
 
-**Decided:** no explicit photos can be uploaded, and an account that breaks the rules can be terminated. Someone who breaks them gets a warning first.
+**Decided:** no explicit photos can be uploaded, and an account that breaks the rules can be terminated. Someone who breaks them gets a warning first, except for illegal content: that ends the account at once.
 
 **To work out:**
 
 - **The other rules,** such as illegal content, harassment, and photos someone has no right to share.
 - **How people agree:** a checkbox, or a line by the button like the age one. It has to cover every way in: email sign-up, a first Google sign-in, keeping a demo, and demo accounts, which can upload photos without signing up. Whether to record which version someone agreed to, and when, and how to tell people about changes.
 - **How we'd find out:** admins can't see anyone's photos, on purpose (Admin panel), and there's no way to report one. A friend who is shared a photo is the likely reporter. The least is a contact address in the terms; a Report button is more work, and the community map needs one anyway.
-- **Warnings:** how one is sent (an email, by hand to start), whether the photo is removed at the same time, how many someone gets, and what skips the warning, such as illegal content.
+- **Warnings:** how one is sent (an email, by hand to start), whether the photo is removed at the same time (admins can't remove a single photo today), and how many someone gets.
 - **What terminating means:** today an admin can only delete an account, for good and without telling the person, who could sign up again. Suspending, a notice, or blocking the email may be needed.
 - **Legal duties,** to check with the lawyer who reads the privacy policy: what has to be reported or kept when content is illegal, above all anything involving minors, and how copyright complaints are handled.
 
